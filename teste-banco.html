@@ -62,7 +62,8 @@
           const ok = r.linhas && r.linhas.length > 0;
           if (!ok) problemas++;
           linha(tabela + ': ' + (ok ? r.linhas.length + ' ' + nome + ' (certo, é público)'
-                                    : 'não consegui ler. Rodou o 02-dados-iniciais.sql?'), ok);
+                                    : r.bloqueado ? 'bloqueada (erro ' + r.codigo + '). Rode o 03-permissoes.sql.'
+                                    : 'vazia. Rode o 02-dados-iniciais.sql.'), ok);
         }
         for (const tabela of PRIVADAS) {
           const r = await ler(tabela);
