@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste do banco · Caronas Itamaraty</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Teste do banco</h1>
+    <p class="subtitulo">O que alguém sem login consegue ver</p>
+  </header>
+
+  <main class="pagina">
+    <p>Esta página abre o banco <strong>sem login</strong>, como faria um estranho.
+      As tabelas públicas devem mostrar dados. Todas as outras devem aparecer como <strong>protegidas</strong>.</p>
+    <button id="testar" class="botao-ok">Testar agora</button>
+    <p id="resumo" class="resumo" role="status"></p>
+    <ul id="lista" class="lista-teste"></ul>
+    <p><a href="./">Voltar para o início</a></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    // Tabelas que qualquer um pode ler, e quantas linhas devem ter
+    const PUBLICAS = { lugar: 'lugares', rota: 'rotas', configuracao: 'configuração' };
+    const PRIVADAS = ['perfil', 'contato', 'veiculo', 'viagem', 'pedido_mural', 'reserva',
+                      'avaliacao', 'denuncia', 'bloqueio', 'aviso'];
+
+    const lista = document.getElementById('lista');
+    const resumo = document.getElementById('resumo');
+
+    function linha(texto, ok) {
+      const li = document.createElement('li');
+      li.className = ok ? 'ok' : 'erro';
+      li.textContent = (ok ? '✅ ' : '❌ ') + texto;
+      lista.appendChild(li);
+    }
+
+    // Busca uma tabela sem login. Devolve { linhas } ou { bloqueado }.
+    async function ler(tabela) {
+      const resposta = await fetch(SUPABASE_URL + '/rest/v1/' + tabela + '?select=*&limit=50', {
+        headers: { apikey: SUPABASE_CHAVE_PUBLICA }
+      });
+      if (!resposta.ok) return { bloqueado: true, codigo: resposta.status };
+      return { linhas: await resposta.json() };
+    }
+
+    async function testar() {
+      lista.innerHTML = '';
+      if (SUPABASE_URL.startsWith('COLE')) {
+        resumo.textContent = 'Primeiro preencha o arquivo config.js com o endereço e a chave pública do Supabase.';
+        return;
+      }
+      resumo.textContent = 'Testando...';
+      let problemas = 0;
+      try {
+        for (const [tabela, nome] of Object.entries(PUBLICAS)) {
+          const r = await ler(tabela);
+          const ok = r.linhas && r.linhas.length > 0;
+          if (!ok) problemas++;
+          linha(tabela + ': ' + (ok ? r.linhas.length + ' ' + nome + ' (certo, é público)'
+                                    : 'não consegui ler. Rodou o 02-dados-iniciais.sql?'), ok);
+        }
+        for (const tabela of PRIVADAS) {
+          const r = await ler(tabela);
+          const ok = r.bloqueado || r.linhas.length === 0;
+          if (!ok) problemas++;
+          linha(tabela + ': ' + (ok ? 'protegida' : 'ATENÇÃO, ' + r.linhas.length + ' linhas à mostra!'), ok);
+        }
+        resumo.textContent = problemas === 0
+          ? 'Tudo certo! Sem login, só aparecem lugares, rotas e configuração.'
+          : problemas + ' problema(s). Veja os itens com ❌.';
+      } catch (erro) {
+        resumo.textContent = 'Não consegui falar com o Supabase. Confira o endereço no config.js e a internet. (' + erro.message + ')';
+      }
+    }
+
+    document.getElementById('testar').addEventListener('click', testar);
+  </script>
+</body>
+</html>

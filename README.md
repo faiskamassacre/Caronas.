@@ -13,6 +13,10 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
 | `sw.js` | Guarda o app no aparelho para abrir sem internet |
 | `icons/` | Ícones do app |
+| `config.js` | Endereço e chave pública do Supabase |
+| `banco/01-estrutura.sql` | Tabelas e regras de segurança (RLS) do banco |
+| `banco/02-dados-iniciais.sql` | Cidades, distâncias e valor por km |
+| `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
 
@@ -28,6 +32,25 @@ Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caron
 1. Abra o endereço do app no **Chrome**.
 2. Toque nos três pontinhos e em **Adicionar à tela inicial** (ou **Instalar app**).
 
+## Mudar o visual
+
+Cores, fonte, tamanho das letras e cantos ficam no começo do `estilo.css`, dentro de `:root`.
+Trocando esses valores, o app inteiro muda junto.
+
+## Criar o banco no Supabase (grátis)
+
+1. Entre em supabase.com, toque em **Start your project** e entre com sua conta do GitHub.
+2. Toque em **New project**. Nome: `caronas`. Crie uma senha forte para o banco e guarde. Região: **South America (São Paulo)**. Plano: **Free**.
+3. Espere o projeto ficar pronto (uns 2 minutos).
+4. No menu da esquerda, abra o **SQL Editor**. Cole todo o conteúdo de `banco/01-estrutura.sql` e toque em **Run**. Deve aparecer "Success".
+5. Antes do próximo passo, confira as distâncias em `banco/02-dados-iniciais.sql`: são aproximadas. Depois cole o arquivo num SQL novo e toque em **Run**.
+6. Toque em **Connect** (no topo) ou vá em **Project Settings > API Keys**. Copie o endereço do projeto (Project URL) e a chave pública (**publishable** ou **anon**). Nunca use a chave **secret** / **service_role**.
+7. No GitHub, edite `config.js` e cole os dois valores no lugar de `COLE-AQUI...`.
+8. Abra `teste-banco.html` no endereço do app (por exemplo `.../teste-banco.html`) e toque em **Testar agora**. Tudo deve ficar com ✅.
+
+O projeto grátis do Supabase pausa depois de 7 dias sem uso. Se pausar, é só reativar no painel.
+
 ## Progresso
 
 - [x] Etapa 1: tela inicial publicada e instalável
+- [x] Etapa 2: banco, RLS, lugares e rotas (falta rodar no Supabase)
