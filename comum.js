@@ -133,6 +133,51 @@ function telefoneBonito(numeros) {
   return n;
 }
 
+// "2026-12-17" com a data do aparelho (sem mudar o fuso)
+function dataLocal(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// 30 vira "R$ 30,00"
+function dinheiro(valor) {
+  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
+}
+
+// Lista de cidades e povoados, em ordem alfabética
+async function carregarLugares() {
+  const { data, error } = await banco.from('lugar').select('id, nome, tipo').order('nome');
+  if (error) throw error;
+  return data;
+}
+
+// Preenche uma caixa de escolha (select) com os lugares
+function preencherLugares(select, lugares) {
+  select.innerHTML = '<option value="">Escolha...</option>';
+  lugares.forEach(function (l) {
+    const op = document.createElement('option');
+    op.value = l.id;
+    op.textContent = l.nome;
+    select.appendChild(op);
+  });
+}
+
+// Preço sugerido e teto de uma rota: { distancia_km, sugerido, teto } ou null
+async function buscarPreco(origem, destino) {
+  const { data, error } = await banco.rpc('preco_sugerido', { p_origem: origem, p_destino: destino });
+  if (error) throw error;
+  return data && data.length ? data[0] : null;
+}
+
+// Mostra uma lista de "nome: valor" num <dl>
+function preencherResumo(lista, linhas) {
+  lista.innerHTML = '';
+  linhas.forEach(function (l) {
+    const dt = document.createElement('dt'); dt.textContent = l[0];
+    const dd = document.createElement('dd'); dd.textContent = l[1];
+    lista.appendChild(dt); lista.appendChild(dd);
+  });
+}
+
 // Endereço da foto: a pessoa escolhida, ou um desenho padrão
 function enderecoDaFoto(foto) { return foto || 'icons/sem-foto.svg'; }
 

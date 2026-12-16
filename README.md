@@ -15,6 +15,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `cadastro.html` / `cadastro.js` | Nome, foto, telefone e o aviso de 18 anos |
 | `perfil.html` / `perfil.js` | Ver e editar perfil, veículo, sair e excluir conta |
 | `viagem-nova.html` / `viagem-nova.js` | Publicar viagem em 3 passos: rota, detalhes e resumo |
+| `pedido-novo.html` / `pedido-novo.js` | Publicar pedido de carona |
 | `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
 | `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
@@ -26,6 +27,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/03-permissoes.sql` | Permissões da API (projetos novos do Supabase vêm sem) |
 | `banco/04-cadastro.sql` | Fotos, excluir conta e regra dos 18 anos |
 | `banco/05-viagem.sql` | Preço sugerido, teto e regras da viagem |
+| `banco/06-pedido.sql` | Regras do pedido de carona |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -96,4 +98,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 1: tela inicial publicada e instalável
 - [x] Etapa 2: banco, RLS, lugares e rotas
 - [x] Etapa 3: cadastro, perfil, termos e excluir conta
-- [x] Etapa 4: publicar viagem com preço sugerido (rode `banco/05-viagem.sql`)
+- [x] Etapa 4: publicar viagem com preço sugerido
+- [x] Etapa 5: publicar pedido de carona (rode `banco/06-pedido.sql`)

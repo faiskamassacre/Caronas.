@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Preciso de carona · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" id="voltar" href="./" aria-label="Voltar">‹</a>
+    <h1>Preciso de carona</h1>
+    <p class="subtitulo" id="passo-texto">Passo 1 de 2</p>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque">Carregando...</p>
+
+    <!-- Passo 1: o pedido -->
+    <form id="passo-1" class="formulario" hidden novalidate>
+      <label class="campo">
+        <span>Saindo de</span>
+        <select id="origem" required></select>
+      </label>
+      <label class="campo">
+        <span>Indo para</span>
+        <select id="destino" required></select>
+      </label>
+
+      <label class="campo">
+        <span>Dia</span>
+        <input id="data" type="date" required>
+      </label>
+
+      <div class="campo">
+        <span id="vagas-rotulo">Quantas vagas você precisa?</span>
+        <div class="contador" role="group" aria-labelledby="vagas-rotulo">
+          <button type="button" id="vagas-menos" aria-label="Menos uma vaga">−</button>
+          <output id="vagas" aria-live="polite">1</output>
+          <button type="button" id="vagas-mais" aria-label="Mais uma vaga">+</button>
+        </div>
+      </div>
+
+      <label class="campo">
+        <span>Quanto quer pagar por vaga? (R$)</span>
+        <input id="valor" type="number" inputmode="decimal" min="0" step="0.5">
+        <small id="valor-ajuda">Escolha a rota para ver o preço sugerido.</small>
+      </label>
+
+      <label class="opcao">
+        <input id="carga" type="checkbox"> Levo carga ou mercadoria
+      </label>
+
+      <label class="campo">
+        <span>Observações (opcional)</span>
+        <textarea id="obs" maxlength="300" rows="3" placeholder="Ex.: Levo duas malas. Posso sair a partir das 6h."></textarea>
+      </label>
+
+      <p class="erro-texto" role="alert"></p>
+      <button type="submit" class="botao-ok">Continuar</button>
+    </form>
+
+    <!-- Passo 2: resumo -->
+    <section id="passo-2" hidden>
+      <dl id="resumo" class="resumo-lista"></dl>
+      <button id="publicar" class="botao-ok">Publicar pedido</button>
+    </section>
+
+    <!-- Pronto -->
+    <section id="pronto" class="cartao-perfil" hidden>
+      <p class="icone-grande" aria-hidden="true">✅</p>
+      <h2>Pedido publicado!</h2>
+      <p>Os motoristas dessa rota já podem ver seu pedido e oferecer uma vaga.</p>
+      <a class="botao-ok botao-link" href="./">Voltar para o início</a>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="pedido-novo.js"></script>
+</body>
+</html>
