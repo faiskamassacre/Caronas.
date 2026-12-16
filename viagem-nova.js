@@ -20,16 +20,15 @@ const viagem = { paradas: [], vagas: 1 };
 
     const [rv, rl] = await Promise.all([
       banco.from('veiculo').select('*').eq('dono', eu.usuario.id).maybeSingle(),
-      banco.from('lugar').select('id, nome, tipo').order('nome')
+      carregarLugares()
     ]);
     if (rv.error) throw rv.error;
-    if (rl.error) throw rl.error;
     $('carregando').hidden = true;
 
     veiculo = rv.data;
     if (!veiculo) { $('sem-veiculo').hidden = false; $('passo-texto').hidden = true; return; }
 
-    lugares = rl.data;
+    lugares = rl;
     montarListas();
     const hoje = dataLocal(new Date());
     $('data').min = hoje;
@@ -41,17 +40,9 @@ const viagem = { paradas: [], vagas: 1 };
   }
 })();
 
-function dataLocal(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-
 function nomeDoLugar(id) {
   const l = lugares.find(function (x) { return x.id === Number(id); });
   return l ? l.nome : '';
-}
-
-function dinheiro(valor) {
-  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
 }
 
 // ---------- Passos ----------
@@ -69,15 +60,8 @@ $('voltar').addEventListener('click', function (e) {
 
 // ---------- Passo 1: rota ----------
 function montarListas() {
-  [$('origem'), $('destino')].forEach(function (select) {
-    select.innerHTML = '<option value="">Escolha...</option>';
-    lugares.forEach(function (l) {
-      const op = document.createElement('option');
-      op.value = l.id;
-      op.textContent = l.nome;
-      select.appendChild(op);
-    });
-  });
+  preencherLugares($('origem'), lugares);
+  preencherLugares($('destino'), lugares);
   montarParadas();
 }
 
@@ -125,9 +109,7 @@ $('passo-1').addEventListener('submit', async function (e) {
 
   // Busca o preço sugerido dessa rota
   try {
-    const { data, error } = await banco.rpc('preco_sugerido', { p_origem: origem, p_destino: destino });
-    if (error) throw error;
-    preco = data && data.length ? data[0] : null;
+    preco = await buscarPreco(origem, destino);
   } catch (err) {
     mostrarErro(err);
     return;
@@ -199,13 +181,7 @@ function mostrarResumo() {
     ['Leva carga', viagem.carga ? 'Sim' : 'Não'],
     ['Observações', viagem.obs || 'Nenhuma']
   ];
-  const lista = $('resumo');
-  lista.innerHTML = '';
-  linhas.forEach(function (l) {
-    const dt = document.createElement('dt'); dt.textContent = l[0];
-    const dd = document.createElement('dd'); dd.textContent = l[1];
-    lista.appendChild(dt); lista.appendChild(dd);
-  });
+  preencherResumo($('resumo'), linhas);
 }
 
 $('publicar').addEventListener('click', async function () {

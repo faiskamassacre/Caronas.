@@ -1,0 +1,143 @@
+// Publicar pedido de carona: o pedido e depois o resumo.
+
+const $ = function (id) { return document.getElementById(id); };
+const MAX_VAGAS = 4;
+
+let eu = null;
+let lugares = [];
+let preco = null;   // { distancia_km, sugerido, teto } ou null
+let valorMexido = false;   // a pessoa já mudou o valor? então não troca sozinho
+const pedido = { vagas: 1 };
+
+(async function comecar() {
+  try {
+    eu = await exigirCadastro();
+    if (!eu) return;
+    lugares = await carregarLugares();
+    preencherLugares($('origem'), lugares);
+    preencherLugares($('destino'), lugares);
+    const hoje = dataLocal(new Date());
+    $('data').min = hoje;
+    $('data').value = hoje;
+    atualizarVagas();
+    $('carregando').hidden = true;
+    irPara(1);
+  } catch (erro) {
+    $('carregando').textContent = 'Não consegui carregar.';
+    mostrarErro(erro);
+  }
+})();
+
+function nomeDoLugar(id) {
+  const l = lugares.find(function (x) { return x.id === Number(id); });
+  return l ? l.nome : '';
+}
+
+function irPara(passo) {
+  $('passo-1').hidden = passo !== 1;
+  $('passo-2').hidden = passo !== 2;
+  $('passo-texto').textContent = 'Passo ' + passo + ' de 2';
+  window.scrollTo(0, 0);
+}
+
+$('voltar').addEventListener('click', function (e) {
+  if (!$('passo-2').hidden) { e.preventDefault(); irPara(1); }
+});
+
+// ---------- Vagas ----------
+function atualizarVagas() {
+  $('vagas').textContent = pedido.vagas;
+  $('vagas-menos').disabled = pedido.vagas <= 1;
+  $('vagas-mais').disabled = pedido.vagas >= MAX_VAGAS;
+}
+$('vagas-menos').addEventListener('click', function () { pedido.vagas--; atualizarVagas(); });
+$('vagas-mais').addEventListener('click', function () { pedido.vagas++; atualizarVagas(); });
+
+// ---------- Preço sugerido: aparece quando a rota é escolhida ----------
+async function atualizarPreco() {
+  const origem = Number($('origem').value);
+  const destino = Number($('destino').value);
+  preco = null;
+  if (!origem || !destino || origem === destino) {
+    $('valor-ajuda').textContent = 'Escolha a rota para ver o preço sugerido.';
+    return;
+  }
+  try {
+    preco = await buscarPreco(origem, destino);
+  } catch (erro) {
+    console.log(erro);
+  }
+  if (preco) {
+    if (!valorMexido) $('valor').value = Number(preco.sugerido);
+    $('valor-ajuda').textContent = 'Preço sugerido para essa rota: ' + dinheiro(preco.sugerido) +
+      ' (' + Number(preco.distancia_km) + ' km).';
+  } else {
+    $('valor-ajuda').textContent = 'Ainda não temos preço sugerido para essa rota. Ofereça um valor justo.';
+  }
+}
+$('origem').addEventListener('change', atualizarPreco);
+$('destino').addEventListener('change', atualizarPreco);
+$('valor').addEventListener('input', function () { valorMexido = true; });
+
+// ---------- Continuar ----------
+$('passo-1').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const erro = this.querySelector('.erro-texto');
+  erro.textContent = '';
+
+  const origem = Number($('origem').value);
+  const destino = Number($('destino').value);
+  if (!origem || !destino) { erro.textContent = 'Escolha de onde sai e para onde vai.'; return; }
+  if (origem === destino) { erro.textContent = 'A saída e o destino precisam ser diferentes.'; return; }
+  if (!$('data').value) { erro.textContent = 'Escolha o dia.'; return; }
+  if ($('data').value < dataLocal(new Date())) { erro.textContent = 'Esse dia já passou.'; return; }
+
+  const valor = Number(String($('valor').value).replace(',', '.'));
+  if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva quanto quer pagar por vaga.'; return; }
+
+  pedido.origem = origem;
+  pedido.destino = destino;
+  pedido.data = $('data').value;
+  pedido.valor = valor;
+  pedido.carga = $('carga').checked;
+  pedido.obs = $('obs').value.trim();
+
+  const dia = new Date(pedido.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  preencherResumo($('resumo'), [
+    ['Rota', nomeDoLugar(origem) + ' → ' + nomeDoLugar(destino)],
+    ['Dia', dia],
+    ['Vagas', pedido.vagas + (pedido.vagas === 1 ? ' vaga' : ' vagas')],
+    ['Quero pagar por vaga', dinheiro(valor)],
+    ['Levo carga', pedido.carga ? 'Sim' : 'Não'],
+    ['Observações', pedido.obs || 'Nenhuma']
+  ]);
+  irPara(2);
+});
+
+// ---------- Publicar ----------
+$('publicar').addEventListener('click', async function () {
+  if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para publicar.'); return; }
+  const botao = this;
+  botao.disabled = true;
+  botao.textContent = 'Publicando...';
+  try {
+    const { error } = await banco.from('pedido_mural').insert({
+      passageiro: eu.usuario.id,
+      origem: pedido.origem,
+      destino: pedido.destino,
+      data: pedido.data,
+      vagas: pedido.vagas,
+      valor_oferecido: pedido.valor,
+      leva_carga: pedido.carga,
+      observacoes: pedido.obs || null
+    });
+    if (error) throw error;
+    $('passo-2').hidden = true;
+    $('passo-texto').textContent = 'Pronto';
+    $('pronto').hidden = false;
+  } catch (erro) {
+    botao.disabled = false;
+    botao.textContent = 'Publicar pedido';
+    mostrarErro(erro);
+  }
+});
