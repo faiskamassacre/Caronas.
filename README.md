@@ -14,6 +14,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `entrar.html` | Botão "Entrar com Google" |
 | `cadastro.html` / `cadastro.js` | Nome, foto, telefone e o aviso de 18 anos |
 | `perfil.html` / `perfil.js` | Ver e editar perfil, veículo, sair e excluir conta |
+| `viagem-nova.html` / `viagem-nova.js` | Publicar viagem em 3 passos: rota, detalhes e resumo |
 | `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
 | `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
@@ -24,6 +25,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/02-dados-iniciais.sql` | Cidades, distâncias e valor por km |
 | `banco/03-permissoes.sql` | Permissões da API (projetos novos do Supabase vêm sem) |
 | `banco/04-cadastro.sql` | Fotos, excluir conta e regra dos 18 anos |
+| `banco/05-viagem.sql` | Preço sugerido, teto e regras da viagem |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -87,10 +89,11 @@ update public.perfil set eh_moderador = true
 where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 ```
 
-**Contato na privacidade:** em `config.js`, troque `CONTATO-A-DEFINIR` por um e-mail ou WhatsApp seu.
+**Contato na privacidade:** fica em `config.js` (`CONTATO_DO_RESPONSAVEL`).
 
 ## Progresso
 
 - [x] Etapa 1: tela inicial publicada e instalável
 - [x] Etapa 2: banco, RLS, lugares e rotas
 - [x] Etapa 3: cadastro, perfil, termos e excluir conta
+- [x] Etapa 4: publicar viagem com preço sugerido (rode `banco/05-viagem.sql`)

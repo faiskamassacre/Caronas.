@@ -9,4 +9,4 @@ const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_FKgLW_197DfVlWfyykLD9g_RGYqlOGr';
 
 // Contato do responsável pelo app (aparece na tela de privacidade).
 // Coloque um e-mail ou WhatsApp para as pessoas pedirem coisas sobre os seus dados.
-const CONTATO_DO_RESPONSAVEL = 'CONTATO-A-DEFINIR';
+const CONTATO_DO_RESPONSAVEL = 'WhatsApp (73) 99906-8908';
