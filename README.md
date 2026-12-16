@@ -16,6 +16,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `config.js` | Endereço e chave pública do Supabase |
 | `banco/01-estrutura.sql` | Tabelas e regras de segurança (RLS) do banco |
 | `banco/02-dados-iniciais.sql` | Cidades, distâncias e valor por km |
+| `banco/03-permissoes.sql` | Permissões da API (projetos novos do Supabase vêm sem) |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -43,10 +44,11 @@ Trocando esses valores, o app inteiro muda junto.
 2. Toque em **New project**. Nome: `caronas`. Crie uma senha forte para o banco e guarde. Região: **South America (São Paulo)**. Plano: **Free**.
 3. Espere o projeto ficar pronto (uns 2 minutos).
 4. No menu da esquerda, abra o **SQL Editor**. Cole todo o conteúdo de `banco/01-estrutura.sql` e toque em **Run**. Deve aparecer "Success".
-5. Antes do próximo passo, confira as distâncias em `banco/02-dados-iniciais.sql`: são aproximadas. Depois cole o arquivo num SQL novo e toque em **Run**.
-6. Toque em **Connect** (no topo) ou vá em **Project Settings > API Keys**. Copie o endereço do projeto (Project URL) e a chave pública (**publishable** ou **anon**). Nunca use a chave **secret** / **service_role**.
-7. No GitHub, edite `config.js` e cole os dois valores no lugar de `COLE-AQUI...`.
-8. Abra `teste-banco.html` no endereço do app (por exemplo `.../teste-banco.html`) e toque em **Testar agora**. Tudo deve ficar com ✅.
+5. Num SQL novo, cole `banco/03-permissoes.sql` e toque em **Run**.
+6. Antes do próximo passo, confira as distâncias em `banco/02-dados-iniciais.sql`: são aproximadas. Depois cole o arquivo num SQL novo e toque em **Run**.
+7. Toque em **Connect** (no topo) ou vá em **Project Settings > API Keys**. Copie o endereço do projeto (Project URL) e a chave pública (**publishable** ou **anon**). Nunca use a chave **secret** / **service_role**.
+8. No GitHub, edite `config.js` e cole os dois valores no lugar de `COLE-AQUI...`.
+9. Abra `teste-banco.html` no endereço do app (por exemplo `.../teste-banco.html`) e toque em **Testar agora**. Tudo deve ficar com ✅.
 
 O projeto grátis do Supabase pausa depois de 7 dias sem uso. Se pausar, é só reativar no painel.
 
