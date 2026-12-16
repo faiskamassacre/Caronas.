@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caronas Itamaraty</title>
+  <meta name="description" content="Caronas comunitárias para Itamaraty, Ibirapitanga e região.">
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Faixa que aparece quando o aparelho fica sem internet -->
+  <div id="faixa-sem-internet" class="faixa" role="status" hidden>
+    Sem internet. Mostrando o que já foi carregado.
+  </div>
+
+  <header class="topo">
+    <h1>Caronas Itamaraty</h1>
+    <p class="subtitulo">Viaje junto e divida o custo.</p>
+  </header>
+
+  <main class="inicio">
+    <!-- Os dois botões principais -->
+    <button class="botao-grande botao-motorista" data-destino="Vou viajar">
+      <span class="botao-icone" aria-hidden="true">🚗</span>
+      <span class="botao-texto">
+        <strong>Vou viajar</strong>
+        <small>Tenho vagas no carro ou na moto</small>
+      </span>
+    </button>
+
+    <button class="botao-grande botao-passageiro" data-destino="Preciso de carona">
+      <span class="botao-icone" aria-hidden="true">🙋</span>
+      <span class="botao-texto">
+        <strong>Preciso de carona</strong>
+        <small>Quero ir para algum lugar</small>
+      </span>
+    </button>
+  </main>
+
+  <!-- Atalhos embaixo -->
+  <nav class="atalhos" aria-label="Atalhos">
+    <button class="atalho" data-destino="Minhas viagens">
+      <span aria-hidden="true">📅</span>
+      Minhas viagens
+    </button>
+    <button class="atalho" data-destino="Perfil">
+      <span aria-hidden="true">👤</span>
+      Perfil
+    </button>
+  </nav>
+
+  <!-- Aviso simples para telas que ainda não existem -->
+  <div id="aviso" class="aviso" role="alertdialog" aria-modal="true" aria-labelledby="aviso-titulo" hidden>
+    <div class="aviso-caixa">
+      <h2 id="aviso-titulo">Em breve</h2>
+      <p id="aviso-texto"></p>
+      <button id="aviso-ok" class="botao-ok">Entendi</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

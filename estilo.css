@@ -1,0 +1,158 @@
+/* Cores do app: tons de verde com bom contraste */
+:root {
+  --verde-escuro: #14532d;
+  --verde: #1b7a3d;
+  --verde-claro: #e8f5ec;
+  --verde-medio: #2e9e55;
+  --texto: #1a2e1f;
+  --branco: #ffffff;
+  --alerta: #8a4b00;
+  --alerta-fundo: #fff4e0;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 20px; } /* letras grandes em todo o app */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--verde-claro);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Topo */
+.topo {
+  background: var(--verde);
+  color: var(--branco);
+  text-align: center;
+  padding: 1.4rem 1rem 1.2rem;
+  border-radius: 0 0 1.5rem 1.5rem;
+}
+.topo h1 { margin: 0; font-size: 1.6rem; }
+.subtitulo { margin: .4rem 0 0; font-size: 1rem; opacity: .95; }
+
+/* Faixa sem internet */
+.faixa {
+  background: var(--alerta-fundo);
+  color: var(--alerta);
+  text-align: center;
+  padding: .6rem 1rem;
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+/* Área dos dois botões grandes */
+.inicio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 1.5rem 1.2rem;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+.botao-grande {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 7rem;
+  padding: 1.2rem 1.3rem;
+  border: none;
+  border-radius: 1.3rem;
+  text-align: left;
+  color: var(--branco);
+  box-shadow: 0 .25rem .6rem rgba(20, 83, 45, .25);
+  transition: transform .1s;
+}
+.botao-grande:active { transform: scale(.97); }
+.botao-motorista { background: var(--verde); }
+.botao-passageiro { background: var(--verde-escuro); }
+
+.botao-icone { font-size: 2.6rem; line-height: 1; }
+.botao-texto { display: flex; flex-direction: column; gap: .25rem; }
+.botao-texto strong { font-size: 1.45rem; }
+.botao-texto small { font-size: .95rem; opacity: .95; }
+
+/* Atalhos embaixo */
+.atalhos {
+  display: flex;
+  gap: .8rem;
+  padding: 0 1.2rem 1.4rem;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.atalho {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  min-height: 4.2rem;
+  padding: .8rem .5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--verde-escuro);
+  background: var(--branco);
+  border: 2px solid var(--verde-medio);
+  border-radius: 1rem;
+}
+.atalho span { font-size: 1.5rem; }
+.atalho:active { background: var(--verde-claro); }
+
+/* Contorno bem visível para quem navega pelo teclado */
+button:focus-visible {
+  outline: 4px solid #f5b700;
+  outline-offset: 3px;
+}
+
+/* Aviso na tela */
+.aviso {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+}
+.aviso[hidden] { display: none; }
+.aviso-caixa {
+  background: var(--branco);
+  border-radius: 1.3rem;
+  padding: 1.5rem;
+  max-width: 24rem;
+  width: 100%;
+  text-align: center;
+}
+.aviso-caixa h2 { margin: 0 0 .6rem; color: var(--verde-escuro); }
+.aviso-caixa p { margin: 0 0 1.2rem; font-size: 1.05rem; line-height: 1.4; }
+.botao-ok {
+  width: 100%;
+  min-height: 3.4rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--branco);
+  background: var(--verde);
+  border: none;
+  border-radius: 1rem;
+}
+
+/* Tablet deitado: botões lado a lado */
+@media (min-width: 900px) and (orientation: landscape) {
+  .inicio { flex-direction: row; max-width: 56rem; }
+  .botao-grande { min-height: 12rem; flex-direction: column; justify-content: center; text-align: center; }
+  .botao-texto { align-items: center; }
+  .atalhos { max-width: 56rem; }
+}
