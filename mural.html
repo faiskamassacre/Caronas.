@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mural · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1 id="titulo">Mural</h1>
+    <p class="subtitulo" id="subtitulo"></p>
+  </header>
+
+  <main class="pagina">
+    <!-- Filtro: rota e dia -->
+    <form id="filtro" class="filtro" novalidate>
+      <div class="lado-a-lado">
+        <label class="campo">
+          <span>Saindo de</span>
+          <select id="origem"></select>
+        </label>
+        <label class="campo">
+          <span>Indo para</span>
+          <select id="destino"></select>
+        </label>
+      </div>
+      <label class="campo">
+        <span>Dia</span>
+        <input id="data" type="date">
+        <small id="todos-os-dias">Mostrando todos os próximos dias.</small>
+        <small><button type="button" id="qualquer-dia" class="link-botao">Ver todos os próximos dias</button></small>
+      </label>
+    </form>
+
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+    <ul id="lista" class="lista-cartoes" aria-live="polite"></ul>
+    <p id="vazio" class="vazio" hidden></p>
+
+    <!-- Fim do mural de motoristas -->
+    <a id="publicar-pedido" class="botao-secundario botao-link" href="pedido-novo.html" hidden>
+      Não achei. Publicar meu pedido
+    </a>
+    <!-- Fim do mural de passageiros -->
+    <a id="publicar-viagem" class="botao-secundario botao-link" href="viagem-nova.html" hidden>
+      Publicar minha viagem
+    </a>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="mural.js"></script>
+</body>
+</html>

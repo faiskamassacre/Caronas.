@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Detalhes da viagem · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="javascript:history.back()" aria-label="Voltar">‹</a>
+    <h1>Detalhes da viagem</h1>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+
+    <section id="conteudo" hidden>
+      <a id="pessoa" class="cartao-perfil cartao-pessoa-grande">
+        <img id="foto" class="foto-grande" src="icons/sem-foto.svg" alt="" width="120" height="120">
+        <h2 id="nome"></h2>
+        <p class="nota" id="nota">Novo no app</p>
+        <p class="miudo">Toque para ver o perfil</p>
+      </a>
+
+      <dl id="detalhes" class="resumo-lista"></dl>
+
+      <button id="pedir-vaga" class="botao-ok">Pedir vaga</button>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="viagem.js"></script>
+</body>
+</html>

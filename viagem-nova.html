@@ -27,6 +27,7 @@
 
     <!-- Passo 1: rota -->
     <form id="passo-1" class="formulario" hidden novalidate>
+      <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos">👀 Ver quem precisa de carona</a>
       <label class="campo">
         <span>Saindo de</span>
         <select id="origem" required></select>
@@ -104,7 +105,8 @@
       <p class="icone-grande" aria-hidden="true">✅</p>
       <h2>Viagem publicada!</h2>
       <p>Ela já aparece para quem procura carona nessa rota.</p>
-      <a class="botao-ok botao-link" href="./">Voltar para o início</a>
+      <a class="botao-ok botao-link" id="ver-pedidos" href="mural.html?tipo=pedidos">Ver quem precisa de carona nessa rota</a>
+      <a class="botao-secundario botao-link" href="./">Voltar para o início</a>
     </section>
   </main>
 
