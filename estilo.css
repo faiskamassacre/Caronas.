@@ -288,6 +288,63 @@ button:disabled { opacity: .6; }
 .lista-botoes { display: flex; flex-direction: column; gap: .8rem; }
 .links-rodape { text-align: center; margin: .6rem 0; }
 
+/* Publicar viagem */
+.campo select, .campo input[type=date], .campo input[type=time], .campo input[type=number], .campo textarea {
+  font: inherit;
+  min-height: 3.2rem;
+  padding: .5rem .8rem;
+  border: 2px solid #9cc5a8;
+  border-radius: .8rem;
+  background: var(--branco);
+  color: var(--texto);
+  width: 100%;
+}
+.campo textarea { resize: vertical; }
+.campo select:focus, .campo textarea:focus { outline: 3px solid #f5b700; border-color: var(--verde); }
+.lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.8rem;
+  padding: .3rem .9rem;
+  background: var(--branco);
+  border: 2px solid #9cc5a8;
+  border-radius: 2rem;
+  font-size: .95rem;
+}
+.chip input { width: 1.1rem; height: 1.1rem; accent-color: var(--verde); }
+.chip:has(input:checked) { border-color: var(--verde); background: #d4eedc; font-weight: 700; }
+
+.contador { display: flex; align-items: center; gap: 1rem; }
+.contador button {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  border: 2px solid var(--verde-medio);
+  background: var(--branco);
+  color: var(--verde-escuro);
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.contador output { font-size: 1.8rem; font-weight: 700; min-width: 2rem; text-align: center; }
+
+.resumo-lista {
+  background: var(--branco);
+  border-radius: var(--canto);
+  padding: 1rem 1.2rem;
+  margin: 0 0 1.2rem;
+}
+.resumo-lista dt { font-size: .85rem; color: #45604c; font-weight: 600; margin-top: .7rem; }
+.resumo-lista dt:first-child { margin-top: 0; }
+.resumo-lista dd { margin: .1rem 0 0; font-size: 1.1rem; font-weight: 700; }
+
+.botao-link { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 1rem; }
+.icone-grande { font-size: 3rem; margin: 0; }
+
 /* Termos e privacidade */
 .texto-longo h2 { font-size: 1.15rem; color: var(--verde-escuro); margin: 1.4rem 0 .4rem; }
 .texto-longo ul { padding-left: 1.2rem; }
