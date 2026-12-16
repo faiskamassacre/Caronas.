@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Perfil · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1>Perfil</h1>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque">Carregando...</p>
+
+    <!-- Cartão do perfil (meu ou de outra pessoa) -->
+    <section id="cartao" class="cartao-perfil" hidden>
+      <img id="ver-foto" class="foto-grande" src="icons/sem-foto.svg" alt="" width="120" height="120">
+      <h2 id="ver-nome"></h2>
+      <p id="ver-nota" class="nota">Novo no app</p>
+      <p id="ver-veiculo" class="veiculo-texto" hidden></p>
+      <p id="ver-telefone" class="miudo" hidden></p>
+    </section>
+
+    <!-- Só no meu perfil -->
+    <section id="meus-botoes" class="lista-botoes" hidden>
+      <button id="botao-editar" class="botao-ok">Editar meu perfil</button>
+      <button id="botao-sair" class="botao-secundario">Sair</button>
+      <p class="links-rodape">
+        <a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a>
+      </p>
+      <button id="botao-excluir" class="botao-perigo">Excluir minha conta</button>
+    </section>
+
+    <!-- Formulário de edição -->
+    <form id="formulario" class="formulario" hidden novalidate>
+      <div class="foto-escolha">
+        <img id="foto" class="foto-grande" src="icons/sem-foto.svg" alt="Sua foto" width="120" height="120">
+        <label class="botao-secundario botao-arquivo">
+          Trocar foto
+          <input id="arquivo-foto" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <label class="campo">
+        <span>Seu nome</span>
+        <input id="nome" type="text" autocomplete="name" maxlength="60" required>
+      </label>
+
+      <label class="campo">
+        <span>Telefone com WhatsApp (com DDD)</span>
+        <input id="telefone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(73) 99999-0000">
+      </label>
+
+      <fieldset class="campo">
+        <legend>Você dirige? Qual veículo?</legend>
+        <div class="opcoes" id="opcoes-veiculo">
+          <label class="opcao"><input type="radio" name="tipo" value=""> Não dirijo</label>
+          <label class="opcao"><input type="radio" name="tipo" value="carro"> 🚗 Carro</label>
+          <label class="opcao"><input type="radio" name="tipo" value="moto"> 🏍️ Moto</label>
+          <label class="opcao"><input type="radio" name="tipo" value="caminhonete"> 🛻 Caminhonete</label>
+        </div>
+      </fieldset>
+
+      <div id="detalhes-veiculo" hidden>
+        <label class="campo">
+          <span>Modelo</span>
+          <input id="modelo" type="text" maxlength="40" placeholder="Ex.: Gol, Biz, Strada">
+        </label>
+        <label class="campo">
+          <span>Cor</span>
+          <input id="cor" type="text" maxlength="20" placeholder="Ex.: Prata">
+        </label>
+      </div>
+
+      <p id="erro" class="erro-texto" role="alert"></p>
+
+      <button type="submit" class="botao-ok">Salvar</button>
+      <button type="button" id="cancelar-edicao" class="botao-secundario">Cancelar</button>
+    </form>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="perfil.js"></script>
+</body>
+</html>

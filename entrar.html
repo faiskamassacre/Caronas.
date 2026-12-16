@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Entrar · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1>Entrar</h1>
+  </header>
+
+  <main class="pagina centro">
+    <img class="logo" src="icons/icone-192.png" alt="" width="96" height="96">
+    <p class="destaque">Para oferecer ou pedir carona, entre com sua conta do Google.</p>
+    <p>É rápido: não precisa criar senha.</p>
+
+    <button id="entrar-google" class="botao-google">
+      <img src="icons/google.svg" alt="" width="28" height="28">
+      Entrar com Google
+    </button>
+
+    <p class="miudo">Ao entrar, você concorda com os <a href="termos.html">termos de uso</a>
+      e a <a href="privacidade.html">política de privacidade</a>. Só para maiores de 18 anos.</p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script>
+    // Se já estiver logado, segue direto
+    usuarioLogado().then(function (usuario) { if (usuario) location.href = 'cadastro.html'; });
+
+    document.getElementById('entrar-google').addEventListener('click', async function () {
+      if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para entrar.'); return; }
+      const { error } = await banco.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: PASTA_DO_APP + 'cadastro.html' }
+      });
+      if (error) mostrarErro(error);
+    });
+  </script>
+</body>
+</html>

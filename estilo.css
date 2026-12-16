@@ -19,6 +19,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { font-size: var(--tamanho-letra); } /* letras grandes em todo o app */
 
@@ -136,6 +137,7 @@ button:focus-visible {
   padding: 1.2rem;
 }
 .aviso[hidden] { display: none; }
+.aviso-caixa p { white-space: pre-line; }
 .aviso-caixa {
   background: var(--branco);
   border-radius: var(--canto);
@@ -176,6 +178,120 @@ button:focus-visible {
   margin-bottom: .5rem;
 }
 .lista-teste li.erro { border-left-color: var(--erro); }
+
+/* ---------- Telas internas ---------- */
+
+.topo-com-voltar { position: relative; padding-left: 3.5rem; padding-right: 3.5rem; }
+.voltar {
+  position: absolute;
+  left: .6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  color: var(--branco);
+  font-size: 2rem;
+  line-height: 1;
+  text-decoration: none;
+  background: rgba(255, 255, 255, .15);
+}
+
+.centro { text-align: center; }
+.destaque { font-size: 1.15rem; font-weight: 600; }
+.miudo { font-size: .85rem; color: #45604c; }
+.logo { border-radius: 1.4rem; margin: .5rem auto 0; display: block; }
+
+/* Botões */
+.botao-secundario, .botao-perigo, .botao-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 3.4rem;
+  padding: .6rem 1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-radius: 1rem;
+  text-decoration: none;
+}
+.botao-secundario { color: var(--verde-escuro); background: var(--branco); border: 2px solid var(--verde-medio); }
+.botao-perigo { color: var(--erro); background: transparent; border: 2px solid var(--erro); }
+.botao-google { color: #1f1f1f; background: var(--branco); border: 2px solid #c7d3ca; margin: 1.4rem 0; min-height: 4rem; font-size: 1.2rem; }
+button:disabled { opacity: .6; }
+
+.aviso-caixa button + button { margin-top: .7rem; }
+
+/* Formulários */
+.formulario { display: flex; flex-direction: column; gap: 1rem; }
+.campo { display: flex; flex-direction: column; gap: .35rem; border: none; padding: 0; margin: 0; }
+.campo > span, .campo > legend { font-weight: 700; }
+.campo small { color: #45604c; font-size: .85rem; }
+.campo input[type=text], .campo input[type=tel] {
+  font: inherit;
+  min-height: 3.2rem;
+  padding: .5rem .8rem;
+  border: 2px solid #9cc5a8;
+  border-radius: .8rem;
+  background: var(--branco);
+  color: var(--texto);
+}
+.campo input:focus { outline: 3px solid #f5b700; border-color: var(--verde); }
+.erro-texto { color: var(--erro); font-weight: 700; margin: 0; min-height: 1em; }
+
+.opcoes { display: grid; grid-template-columns: 1fr; gap: .6rem; margin-top: .4rem; }
+@media (min-width: 600px) { .opcoes { grid-template-columns: 1fr 1fr; } }
+.opcao { white-space: nowrap; }
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3.2rem;
+  padding: .4rem .8rem;
+  background: var(--branco);
+  border: 2px solid #9cc5a8;
+  border-radius: .8rem;
+}
+.opcao input { width: 1.3rem; height: 1.3rem; accent-color: var(--verde); }
+.opcao:has(input:checked) { border-color: var(--verde); background: #d4eedc; font-weight: 700; }
+
+/* Foto */
+.foto-escolha { display: flex; flex-direction: column; align-items: center; gap: .7rem; }
+.foto-grande {
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--branco);
+  box-shadow: 0 .2rem .5rem rgba(20, 83, 45, .25);
+  background: #cfe8d6;
+}
+.botao-arquivo { width: auto; padding: .5rem 1.4rem; cursor: pointer; }
+
+/* Cartão do perfil */
+.cartao-perfil {
+  background: var(--branco);
+  border-radius: var(--canto);
+  padding: 1.5rem 1rem;
+  text-align: center;
+  margin-bottom: 1.2rem;
+}
+.cartao-perfil .foto-grande { margin: 0 auto; display: block; }
+.cartao-perfil h2 { margin: .7rem 0 .2rem; font-size: 1.4rem; }
+.nota { margin: 0; color: #45604c; font-weight: 600; }
+.veiculo-texto { font-size: 1.05rem; margin: .6rem 0 0; }
+
+.lista-botoes { display: flex; flex-direction: column; gap: .8rem; }
+.links-rodape { text-align: center; margin: .6rem 0; }
+
+/* Termos e privacidade */
+.texto-longo h2 { font-size: 1.15rem; color: var(--verde-escuro); margin: 1.4rem 0 .4rem; }
+.texto-longo ul { padding-left: 1.2rem; }
+.texto-longo li { margin-bottom: .4rem; }
 
 /* Tablet deitado: botões lado a lado */
 @media (min-width: 900px) and (orientation: landscape) {

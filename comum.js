@@ -1,0 +1,172 @@
+// Código usado por todas as telas do app.
+// Precisa vir depois de config.js e lib/supabase.js.
+
+// Ligação com o banco (Supabase)
+const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
+
+// Endereço da pasta do app (funciona no GitHub Pages e no computador)
+const PASTA_DO_APP = new URL('./', location.href).href;
+
+// ---------- Login e perfil ----------
+
+// Devolve o usuário logado, ou null
+async function usuarioLogado() {
+  const { data } = await banco.auth.getSession();
+  return data.session ? data.session.user : null;
+}
+
+// Devolve o perfil do usuário logado, ou null se ainda não fez o cadastro
+async function meuPerfil(usuario) {
+  const { data, error } = await banco.from('perfil').select('*').eq('id', usuario.id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// Manda para a tela de entrar se não estiver logado,
+// e para o cadastro se ainda não tiver perfil.
+// Devolve { usuario, perfil }.
+async function exigirCadastro() {
+  const usuario = await usuarioLogado();
+  if (!usuario) { location.href = 'entrar.html'; return null; }
+  const perfil = await meuPerfil(usuario);
+  if (!perfil) { location.href = 'cadastro.html'; return null; }
+  if (perfil.suspenso) {
+    await banco.auth.signOut();
+    await mostrarAviso('Conta suspensa', 'Sua conta foi suspensa pelo moderador e não pode mais entrar no app.');
+    location.href = './';
+    return null;
+  }
+  return { usuario, perfil };
+}
+
+async function sair() {
+  await banco.auth.signOut();
+  location.href = './';
+}
+
+// ---------- Aviso na tela (popup) ----------
+// mostrarAviso('Título', 'Texto', [{ texto: 'Sim', valor: true, principal: true }, { texto: 'Não', valor: false }])
+// Devolve o "valor" do botão tocado.
+function mostrarAviso(titulo, texto, botoes) {
+  botoes = botoes || [{ texto: 'Entendi', valor: true, principal: true }];
+  return new Promise(function (resolver) {
+    const anterior = document.activeElement;
+    const fundo = document.createElement('div');
+    fundo.className = 'aviso';
+    fundo.setAttribute('role', 'alertdialog');
+    fundo.setAttribute('aria-modal', 'true');
+    const caixa = document.createElement('div');
+    caixa.className = 'aviso-caixa';
+    const h2 = document.createElement('h2');
+    h2.textContent = titulo;
+    h2.id = 'aviso-titulo-' + Date.now();
+    fundo.setAttribute('aria-labelledby', h2.id);
+    caixa.appendChild(h2);
+    String(texto).split('\n').forEach(function (paragrafo) {
+      const p = document.createElement('p');
+      p.textContent = paragrafo;
+      caixa.appendChild(p);
+    });
+    botoes.forEach(function (b) {
+      const botao = document.createElement('button');
+      botao.className = b.principal ? 'botao-ok' : 'botao-secundario';
+      botao.textContent = b.texto;
+      botao.addEventListener('click', function () {
+        fundo.remove();
+        if (anterior && anterior.focus) anterior.focus();
+        resolver(b.valor);
+      });
+      caixa.appendChild(botao);
+    });
+    fundo.appendChild(caixa);
+    document.body.appendChild(fundo);
+    caixa.querySelector('button').focus();
+  });
+}
+
+// Mostra um erro de forma simples
+function mostrarErro(erro) {
+  console.error(erro);
+  const semInternet = !navigator.onLine;
+  return mostrarAviso('Algo deu errado',
+    semInternet ? 'Precisa de internet. Tente de novo quando tiver sinal.'
+                : 'Tente de novo. Se continuar, mande esta mensagem para o responsável:\n' + (erro.message || erro));
+}
+
+// ---------- Faixa "Sem internet" ----------
+function prepararFaixaSemInternet() {
+  let faixa = document.getElementById('faixa-sem-internet');
+  if (!faixa) {
+    faixa = document.createElement('div');
+    faixa.id = 'faixa-sem-internet';
+    faixa.className = 'faixa';
+    faixa.setAttribute('role', 'status');
+    faixa.textContent = 'Sem internet. Mostrando o que já foi carregado.';
+    document.body.prepend(faixa);
+  }
+  function atualizar() { faixa.hidden = navigator.onLine; }
+  window.addEventListener('online', atualizar);
+  window.addEventListener('offline', atualizar);
+  atualizar();
+}
+prepararFaixaSemInternet();
+
+// ---------- Service worker (app instalável e abre sem internet) ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (erro) {
+      console.log('Service worker não registrado:', erro);
+    });
+  });
+}
+
+// ---------- Ajudas ----------
+
+// Só os números do telefone: "(73) 99999-0001" vira "73999990001"
+function soNumeros(texto) { return String(texto || '').replace(/\D/g, ''); }
+
+// Mostra o telefone bonitinho: "73999990001" vira "(73) 99999-0001"
+function telefoneBonito(numeros) {
+  const n = soNumeros(numeros);
+  if (n.length === 11) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 7) + '-' + n.slice(7);
+  if (n.length === 10) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6);
+  return n;
+}
+
+// Endereço da foto: a pessoa escolhida, ou um desenho padrão
+function enderecoDaFoto(foto) { return foto || 'icons/sem-foto.svg'; }
+
+// Reduz a foto no próprio aparelho (máx. 400 px, cerca de 100 KB) antes de enviar
+function reduzirFoto(arquivo) {
+  return new Promise(function (resolver, rejeitar) {
+    const imagem = new Image();
+    imagem.onload = function () {
+      const lado = 400;
+      const escala = Math.min(1, lado / Math.max(imagem.width, imagem.height));
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(imagem.width * escala);
+      tela.height = Math.round(imagem.height * escala);
+      tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+      URL.revokeObjectURL(imagem.src);
+      let qualidade = 0.8;
+      (function tentar() {
+        tela.toBlob(function (blob) {
+          if (blob.size > 110 * 1024 && qualidade > 0.4) { qualidade -= 0.1; tentar(); }
+          else resolver(blob);
+        }, 'image/jpeg', qualidade);
+      })();
+    };
+    imagem.onerror = function () { rejeitar(new Error('Não consegui abrir essa foto.')); };
+    imagem.src = URL.createObjectURL(arquivo);
+  });
+}
+
+// Envia a foto e devolve o endereço público dela
+async function enviarFoto(usuario, arquivo) {
+  const blob = await reduzirFoto(arquivo);
+  const nome = usuario.id + '.jpg';
+  const { error } = await banco.storage.from('fotos').upload(nome, blob, { upsert: true, contentType: 'image/jpeg' });
+  if (error) throw error;
+  const { data } = banco.storage.from('fotos').getPublicUrl(nome);
+  return data.publicUrl + '?v=' + Date.now(); // o "?v=" faz a foto nova aparecer na hora
+}

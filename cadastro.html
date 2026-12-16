@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cadastro · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Seu cadastro</h1>
+    <p class="subtitulo">Só falta um pouquinho</p>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque">Carregando...</p>
+
+    <form id="formulario" class="formulario" hidden novalidate>
+      <div class="foto-escolha">
+        <img id="foto" class="foto-grande" src="icons/sem-foto.svg" alt="Sua foto" width="120" height="120">
+        <label class="botao-secundario botao-arquivo">
+          Escolher foto
+          <input id="arquivo-foto" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <label class="campo">
+        <span>Seu nome</span>
+        <input id="nome" type="text" autocomplete="name" maxlength="60" required>
+      </label>
+
+      <label class="campo">
+        <span>Telefone com WhatsApp (com DDD)</span>
+        <input id="telefone" type="tel" inputmode="numeric" autocomplete="tel-national"
+               placeholder="(73) 99999-0000" required>
+        <small>Só aparece para a outra pessoa depois que uma reserva for aceita.</small>
+      </label>
+
+      <p id="erro" class="erro-texto" role="alert"></p>
+
+      <button type="submit" class="botao-ok">Continuar</button>
+      <button type="button" id="cancelar" class="botao-secundario">Sair sem cadastrar</button>
+    </form>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="cadastro.js"></script>
+</body>
+</html>
