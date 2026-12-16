@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v3';
+const VERSAO = 'caronas-v4';
 
 const ARQUIVOS = [
   './',
@@ -18,7 +18,7 @@ const ARQUIVOS = [
 
 self.addEventListener('install', function (evento) {
   evento.waitUntil(
-    caches.open(VERSAO).then(function (cache) { return cache.addAll(ARQUIVOS); })
+    caches.open(VERSAO).then(function (cache) { return cache.addAll(ARQUIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); })
   );
   self.skipWaiting();
 });
@@ -34,11 +34,13 @@ self.addEventListener('activate', function (evento) {
   self.clients.claim();
 });
 
-// Tenta a internet primeiro; se não tiver sinal, usa o que está guardado
+// Tenta a internet primeiro, sempre pedindo a versão mais nova dos arquivos do app;
+// se não tiver sinal, usa o que está guardado
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
+  const doProprioApp = new URL(evento.request.url).origin === self.location.origin;
   evento.respondWith(
-    fetch(evento.request)
+    fetch(evento.request, doProprioApp ? { cache: 'no-cache' } : undefined)
       .then(function (resposta) {
         if (resposta.ok && new URL(evento.request.url).origin === self.location.origin) {
           const copia = resposta.clone();
