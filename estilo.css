@@ -8,16 +8,24 @@
   --branco: #ffffff;
   --alerta: #8a4b00;
   --alerta-fundo: #fff4e0;
+  --erro: #b42318;
+
+  /* Letras: troque aqui para mudar a fonte e o tamanho do app inteiro */
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tamanho-letra: 20px;
+
+  /* Cantos arredondados */
+  --canto: 1.3rem;
 }
 
 * { box-sizing: border-box; }
 
-html { font-size: 20px; } /* letras grandes em todo o app */
+html { font-size: var(--tamanho-letra); } /* letras grandes em todo o app */
 
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--fonte);
   color: var(--texto);
   background: var(--verde-claro);
   display: flex;
@@ -69,7 +77,7 @@ button { font-family: inherit; cursor: pointer; }
   min-height: 7rem;
   padding: 1.2rem 1.3rem;
   border: none;
-  border-radius: 1.3rem;
+  border-radius: var(--canto);
   text-align: left;
   color: var(--branco);
   box-shadow: 0 .25rem .6rem rgba(20, 83, 45, .25);
@@ -130,7 +138,7 @@ button:focus-visible {
 .aviso[hidden] { display: none; }
 .aviso-caixa {
   background: var(--branco);
-  border-radius: 1.3rem;
+  border-radius: var(--canto);
   padding: 1.5rem;
   max-width: 24rem;
   width: 100%;
@@ -148,6 +156,26 @@ button:focus-visible {
   border: none;
   border-radius: 1rem;
 }
+
+/* Páginas de texto (como o teste do banco) */
+.pagina {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.2rem;
+  line-height: 1.45;
+}
+.pagina a { color: var(--verde-escuro); font-weight: 600; }
+.resumo { font-weight: 700; font-size: 1.1rem; }
+.lista-teste { list-style: none; padding: 0; }
+.lista-teste li {
+  background: var(--branco);
+  border-left: .4rem solid var(--verde-medio);
+  border-radius: .6rem;
+  padding: .7rem .9rem;
+  margin-bottom: .5rem;
+}
+.lista-teste li.erro { border-left-color: var(--erro); }
 
 /* Tablet deitado: botões lado a lado */
 @media (min-width: 900px) and (orientation: landscape) {
