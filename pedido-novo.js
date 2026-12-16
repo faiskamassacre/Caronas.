@@ -19,6 +19,12 @@ const pedido = { vagas: 1 };
     const hoje = dataLocal(new Date());
     $('data').min = hoje;
     $('data').value = hoje;
+    // Veio do mural? Já preenche a busca que a pessoa fez
+    const q = new URLSearchParams(location.search);
+    if (q.get('origem')) $('origem').value = q.get('origem');
+    if (q.get('destino')) $('destino').value = q.get('destino');
+    if (q.get('data') && q.get('data') >= hoje) $('data').value = q.get('data');
+    atualizarPreco();
     atualizarVagas();
     $('carregando').hidden = true;
     irPara(1);

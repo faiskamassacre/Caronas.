@@ -33,6 +33,12 @@ const viagem = { paradas: [], vagas: 1 };
     const hoje = dataLocal(new Date());
     $('data').min = hoje;
     $('data').value = hoje;
+    // Veio do mural de pedidos? Já preenche a rota
+    const q = new URLSearchParams(location.search);
+    if (q.get('origem')) $('origem').value = q.get('origem');
+    if (q.get('destino')) $('destino').value = q.get('destino');
+    if (q.get('data') && q.get('data') >= hoje) $('data').value = q.get('data');
+    montarParadas();
     irPara(1);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
@@ -207,6 +213,8 @@ $('publicar').addEventListener('click', async function () {
     if (error) throw error;
     $('passo-3').hidden = true;
     $('passo-texto').textContent = 'Pronto';
+    $('ver-pedidos').href = 'mural.html?tipo=pedidos&origem=' + viagem.origem + '&destino=' + viagem.destino +
+      '&data=' + dataLocal(viagem.dataHora);
     $('pronto').hidden = false;
   } catch (erro) {
     botao.disabled = false;

@@ -16,6 +16,8 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `perfil.html` / `perfil.js` | Ver e editar perfil, veículo, sair e excluir conta |
 | `viagem-nova.html` / `viagem-nova.js` | Publicar viagem em 3 passos: rota, detalhes e resumo |
 | `pedido-novo.html` / `pedido-novo.js` | Publicar pedido de carona |
+| `mural.html` / `mural.js` | Murais: viagens (`?tipo=viagens`) e pedidos (`?tipo=pedidos`), com filtro |
+| `viagem.html` / `viagem.js` | Detalhes de uma viagem |
 | `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
 | `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
@@ -99,4 +101,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 2: banco, RLS, lugares e rotas
 - [x] Etapa 3: cadastro, perfil, termos e excluir conta
 - [x] Etapa 4: publicar viagem com preço sugerido
-- [x] Etapa 5: publicar pedido de carona (rode `banco/06-pedido.sql`)
+- [x] Etapa 5: publicar pedido de carona
+- [x] Etapa 6: murais e busca por paradas
