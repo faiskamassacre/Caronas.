@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacidade · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="javascript:history.back()" aria-label="Voltar">‹</a>
+    <h1>Privacidade</h1>
+  </header>
+
+  <main class="pagina texto-longo">
+    <p>Esta política explica, de forma simples, quais dados o app guarda e por quê, como pede a LGPD (Lei Geral de Proteção de Dados).</p>
+
+    <h2>O que guardamos</h2>
+    <ul>
+      <li><strong>Do login com Google:</strong> seu e-mail e um código de identificação.</li>
+      <li><strong>Do perfil:</strong> nome, foto, telefone com WhatsApp e, se você dirige, o veículo.</li>
+      <li><strong>Do uso:</strong> viagens, pedidos, reservas, avaliações, denúncias e bloqueios.</li>
+      <li>A data em que você confirmou ter 18 anos e aceitou os termos.</li>
+    </ul>
+
+    <h2>Quem vê o quê</h2>
+    <ul>
+      <li>Nome, foto, nota e veículo aparecem para quem está logado no app.</li>
+      <li><strong>Seu telefone nunca aparece em mural nem em perfil.</strong> Ele só é mostrado à outra pessoa depois que uma reserva entre vocês for aceita, para combinarem pelo WhatsApp.</li>
+      <li>Denúncias só são vistas pelo responsável pelo app.</li>
+    </ul>
+
+    <h2>Por quanto tempo</h2>
+    <p>Viagens, pedidos e reservas com mais de 12 meses são apagados.</p>
+
+    <h2>Excluir seus dados</h2>
+    <p>Na tela de perfil, o botão "Excluir minha conta" apaga seu perfil, telefone, veículo, viagens e pedidos. Avaliações e denúncias que você fez continuam, mas sem o seu nome.</p>
+
+    <h2>Onde ficam os dados</h2>
+    <p>No Supabase, um serviço de banco de dados na internet. O app não vende nem repassa seus dados a ninguém.</p>
+
+    <h2>Contato</h2>
+    <p>Para pedir qualquer coisa sobre os seus dados, fale com o responsável pelo app: <strong id="contato"></strong></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script>document.getElementById('contato').textContent = CONTATO_DO_RESPONSAVEL;</script>
+</body>
+</html>

@@ -9,7 +9,13 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | --- | --- |
 | `index.html` | A tela inicial |
 | `estilo.css` | Cores, tamanhos e letras |
-| `app.js` | O que acontece quando toca nos botões, e a faixa "Sem internet" |
+| `comum.js` | Código usado em todas as telas: banco, login, avisos, faixa "Sem internet", fotos |
+| `inicio.js` | Botões da tela inicial |
+| `entrar.html` | Botão "Entrar com Google" |
+| `cadastro.html` / `cadastro.js` | Nome, foto, telefone e o aviso de 18 anos |
+| `perfil.html` / `perfil.js` | Ver e editar perfil, veículo, sair e excluir conta |
+| `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
+| `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
 | `sw.js` | Guarda o app no aparelho para abrir sem internet |
 | `icons/` | Ícones do app |
@@ -17,6 +23,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/01-estrutura.sql` | Tabelas e regras de segurança (RLS) do banco |
 | `banco/02-dados-iniciais.sql` | Cidades, distâncias e valor por km |
 | `banco/03-permissoes.sql` | Permissões da API (projetos novos do Supabase vêm sem) |
+| `banco/04-cadastro.sql` | Fotos, excluir conta e regra dos 18 anos |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -52,7 +59,38 @@ Trocando esses valores, o app inteiro muda junto.
 
 O projeto grátis do Supabase pausa depois de 7 dias sem uso. Se pausar, é só reativar no painel.
 
+## Ligar o login com Google (grátis)
+
+**No Google Cloud** (console.cloud.google.com, entre com sua conta Google):
+
+1. No topo, crie um projeto novo chamado `caronas`.
+2. No menu, abra **APIs e serviços > Tela de consentimento OAuth** (ou **Google Auth Platform**) e toque em **Começar**.
+   Nome do app: `Caronas Itamaraty`. E-mail de suporte: o seu. Público: **Externo**. Contato: o seu e-mail. Aceite e crie.
+3. Em **Clientes**, toque em **Criar cliente**. Tipo: **Aplicativo da Web**.
+   - Origens JavaScript autorizadas: `https://faiskamassacre.github.io`
+   - URIs de redirecionamento autorizados: `https://eqdmpjuhtmdozqjwnbpq.supabase.co/auth/v1/callback`
+4. Toque em **Criar** e copie o **ID do cliente** e a **Chave secreta do cliente**. (A chave secreta vai só no Supabase, nunca no código.)
+5. Em **Público**, toque em **Publicar app**, para qualquer pessoa conseguir entrar.
+
+**No Supabase:**
+
+6. **Authentication > Sign In / Providers > Google**: ligue, cole o ID e a chave secreta do cliente e salve.
+7. **Authentication > URL Configuration**:
+   - Site URL: `https://faiskamassacre.github.io/Caronas./`
+   - Redirect URLs: adicione `https://faiskamassacre.github.io/Caronas./**`
+8. No **SQL Editor**, rode `banco/04-cadastro.sql`.
+
+**Virar moderador:** entre no app uma vez, faça o cadastro, e depois rode no SQL Editor (trocando o e-mail):
+
+```sql
+update public.perfil set eh_moderador = true
+where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
+```
+
+**Contato na privacidade:** em `config.js`, troque `CONTATO-A-DEFINIR` por um e-mail ou WhatsApp seu.
+
 ## Progresso
 
 - [x] Etapa 1: tela inicial publicada e instalável
-- [x] Etapa 2: banco, RLS, lugares e rotas (falta rodar no Supabase)
+- [x] Etapa 2: banco, RLS, lugares e rotas
+- [x] Etapa 3: cadastro, perfil, termos e excluir conta

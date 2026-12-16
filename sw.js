@@ -1,14 +1,25 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v4';
+const VERSAO = 'caronas-v5';
 
 const ARQUIVOS = [
   './',
   './index.html',
   './estilo.css',
-  './app.js',
   './config.js',
+  './comum.js',
+  './inicio.js',
+  './lib/supabase.js',
+  './entrar.html',
+  './cadastro.html',
+  './cadastro.js',
+  './perfil.html',
+  './perfil.js',
+  './termos.html',
+  './privacidade.html',
+  './icons/sem-foto.svg',
+  './icons/google.svg',
   './manifest.webmanifest',
   './icons/icone-192.png',
   './icons/icone-512.png',
@@ -38,18 +49,19 @@ self.addEventListener('activate', function (evento) {
 // se não tiver sinal, usa o que está guardado
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
-  const doProprioApp = new URL(evento.request.url).origin === self.location.origin;
+  // Pedidos ao banco (Supabase) e ao Google passam direto, sem guardar nada
+  if (new URL(evento.request.url).origin !== self.location.origin) return;
   evento.respondWith(
-    fetch(evento.request, doProprioApp ? { cache: 'no-cache' } : undefined)
+    fetch(evento.request, { cache: 'no-cache' })
       .then(function (resposta) {
-        if (resposta.ok && new URL(evento.request.url).origin === self.location.origin) {
+        if (resposta.ok) {
           const copia = resposta.clone();
           caches.open(VERSAO).then(function (cache) { cache.put(evento.request, copia); });
         }
         return resposta;
       })
       .catch(function () {
-        return caches.match(evento.request).then(function (guardado) {
+        return caches.match(evento.request, { ignoreSearch: true }).then(function (guardado) {
           return guardado || caches.match('./index.html');
         });
       })
