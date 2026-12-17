@@ -3,8 +3,8 @@
 
 const $ = function (id) { return document.getElementById(id); };
 const ICONE_AVISO = {
-  reserva_pedida: '🙋', reserva_oferecida: '🚗', reserva_aceita: '✅', reserva_recusada: '❌',
-  reserva_contraproposta: '💬', reserva_cancelada: '⚠️', nao_apareceu: '⚠️', destino_comum: '📍', alerta_viagem: '🔔', mensagem: '💬', moderacao: '🛡️'
+  reserva_pedida: 'users', reserva_oferecida: 'car', reserva_aceita: 'circle-check', reserva_recusada: 'circle-x',
+  reserva_contraproposta: 'coins', reserva_cancelada: 'triangle-alert', nao_apareceu: 'triangle-alert', destino_comum: 'map-pin', alerta_viagem: 'bell-ring', mensagem: 'message-circle', moderacao: 'shield'
 };
 
 let eu = null;
@@ -48,10 +48,10 @@ function cartaoAviso(a) {
   const link = document.createElement('a');
   link.className = 'cartao cartao-aviso' + (a.lido ? '' : ' nao-lido');
   link.href = a.link || '#';
-  const icone = document.createElement('span');
-  icone.className = 'aviso-icone';
-  icone.setAttribute('aria-hidden', 'true');
-  icone.textContent = ICONE_AVISO[a.tipo] || '🔔';
+  const bolinha = document.createElement('span');
+  bolinha.className = 'aviso-icone';
+  bolinha.setAttribute('aria-hidden', 'true');
+  bolinha.innerHTML = icone(ICONE_AVISO[a.tipo] || 'bell');
   const corpo = document.createElement('span');
   const texto = document.createElement('span');
   texto.className = 'aviso-texto';
@@ -60,7 +60,7 @@ function cartaoAviso(a) {
   hora.textContent = quando(a.criado_em);
   corpo.appendChild(texto);
   corpo.appendChild(hora);
-  link.appendChild(icone);
+  link.appendChild(bolinha);
   link.appendChild(corpo);
   link.addEventListener('click', async function (e) {
     e.preventDefault();

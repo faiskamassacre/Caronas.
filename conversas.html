@@ -4,14 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Conversas · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+  <header class="topo topo-com-voltar topo-aba">
     <h1>Conversas</h1>
     <p class="subtitulo">Com quem vai viajar com você</p>
   </header>
@@ -21,6 +20,9 @@
     <ul id="lista-conversas" class="lista-cartoes" aria-live="polite"></ul>
     <p id="vazio" class="vazio" hidden>Nenhuma conversa ainda. A conversa abre quando uma reserva é aceita: aí é só tocar nela aqui.</p>
   </main>
+
+  <!-- Barra de baixo -->
+  <nav id="barra-baixo" data-ativa="conversas"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

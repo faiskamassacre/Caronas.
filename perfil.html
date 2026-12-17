@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Perfil · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Perfil</h1>
   </header>
 
@@ -30,17 +30,17 @@
     <!-- Só no perfil de outra pessoa -->
     <section id="outros-botoes" class="lista-botoes" hidden>
       <p id="aviso-bloqueado" class="destaque" hidden>Você bloqueou essa pessoa. Vocês não aparecem um para o outro nos murais.</p>
-      <button id="botao-bloquear" class="botao-secundario">🚫 Bloquear</button>
-      <button id="botao-denunciar" class="botao-perigo">🚩 Denunciar</button>
+      <button id="botao-bloquear" class="botao-secundario"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ban"></use></svg> Bloquear</button>
+      <button id="botao-denunciar" class="botao-perigo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg> Denunciar</button>
     </section>
 
     <!-- Só no meu perfil -->
     <section id="meus-botoes" class="lista-botoes" hidden>
-      <a id="link-moderador" class="botao-ok botao-link" href="moderador.html" hidden>🛡️ Painel do moderador</a>
+      <a id="link-moderador" class="botao-ok botao-link" href="moderador.html" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg> Painel do moderador</a>
       <button id="botao-editar" class="botao-ok">Editar meu perfil</button>
       <div class="caixa-push">
         <p id="push-situacao" class="miudo">Avisos no celular: conferindo...</p>
-        <button id="botao-push" class="botao-secundario" hidden>🔔 Ligar avisos no celular</button>
+        <button id="botao-push" class="botao-secundario" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Ligar avisos no celular</button>
       </div>
       <button id="botao-sair" class="botao-secundario">Sair</button>
       <p class="links-rodape">
@@ -50,7 +50,7 @@
     </section>
 
     <section id="secao-bloqueados" hidden>
-      <h2 class="titulo-secao">🚫 Pessoas que você bloqueou</h2>
+      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ban"></use></svg> Pessoas que você bloqueou</h2>
       <ul id="lista-bloqueados" class="lista-cartoes"></ul>
     </section>
 
@@ -78,9 +78,9 @@
         <legend>Você dirige? Qual veículo?</legend>
         <div class="opcoes" id="opcoes-veiculo">
           <label class="opcao"><input type="radio" name="tipo" value=""> Não dirijo</label>
-          <label class="opcao"><input type="radio" name="tipo" value="carro"> 🚗 Carro</label>
-          <label class="opcao"><input type="radio" name="tipo" value="moto"> 🏍️ Moto</label>
-          <label class="opcao"><input type="radio" name="tipo" value="caminhonete"> 🛻 Caminhonete</label>
+          <label class="opcao"><input type="radio" name="tipo" value="carro"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg> Carro</label>
+          <label class="opcao"><input type="radio" name="tipo" value="moto"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bike"></use></svg> Moto</label>
+          <label class="opcao"><input type="radio" name="tipo" value="caminhonete"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#truck"></use></svg> Caminhonete</label>
         </div>
       </fieldset>
 
@@ -101,6 +101,9 @@
       <button type="button" id="cancelar-edicao" class="botao-secundario">Cancelar</button>
     </form>
   </main>
+
+  <!-- Barra de baixo -->
+  <nav id="barra-baixo" data-ativa="perfil"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

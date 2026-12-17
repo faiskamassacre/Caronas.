@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mural · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1 id="titulo">Mural</h1>
     <p class="subtitulo" id="subtitulo"></p>
   </header>
@@ -43,7 +43,7 @@
 
     <!-- Fim do mural de motoristas: alerta de viagem -->
     <section id="caixa-alerta" class="caixa-alerta" hidden aria-labelledby="alerta-titulo">
-      <h2 id="alerta-titulo">🔔 Me avise quando tiver viagem</h2>
+      <h2 id="alerta-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Me avise quando tiver viagem</h2>
       <p id="alerta-texto" class="nota"></p>
       <button type="button" id="criar-alerta" class="botao-ok">Me avise</button>
       <a class="link-botao" href="avisos.html#alertas">Ver meus alertas</a>
@@ -56,6 +56,9 @@
       Publicar minha viagem
     </a>
   </main>
+
+  <!-- Barra de baixo -->
+  <nav id="barra-baixo" data-ativa=""></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

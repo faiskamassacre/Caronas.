@@ -1,6 +1,6 @@
 // Publicar viagem em 3 passos: rota, detalhes e resumo.
 
-const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
+const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 const MAX_VAGAS = { carro: 4, moto: 1, caminhonete: 4 };
 
 const $ = function (id) { return document.getElementById(id); };

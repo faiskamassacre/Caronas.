@@ -116,6 +116,42 @@ function mostrarErro(erro) {
                 : 'Tente de novo. Se continuar, mande esta mensagem para o responsável:\n' + (erro.message || erro));
 }
 
+// ---------- Ícones (Lucide, desenhados em icons/icones.svg) ----------
+// icone('car') devolve o desenho pronto para pôr dentro de um botão ou título.
+function icone(nome) {
+  return '<svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#' + nome + '"></use></svg>';
+}
+// Põe um ícone e um texto dentro de um elemento (o texto é seguro, sem HTML)
+function comIcone(elemento, nome, texto) {
+  elemento.innerHTML = icone(nome);
+  const s = document.createElement('span');
+  s.textContent = texto;
+  elemento.appendChild(s);
+}
+
+// ---------- Barra de baixo (Início, Viagens, Conversas, Avisos, Perfil) ----------
+// A tela só precisa ter <nav id="barra-baixo" data-ativa="inicio"></nav>.
+(function montarBarraDeBaixo() {
+  const lugar = document.getElementById('barra-baixo');
+  if (!lugar) return;
+  const itens = [
+    ['inicio', './', 'house', 'Início', ''],
+    ['viagens', 'minhas-viagens.html', 'calendar', 'Viagens', 'contador-reservas'],
+    ['conversas', 'conversas.html', 'message-circle', 'Conversas', 'contador-conversas'],
+    ['avisos', 'avisos.html', 'bell', 'Avisos', 'contador-avisos'],
+    ['perfil', 'perfil.html', 'user', 'Perfil', '']
+  ];
+  lugar.className = 'barra-baixo';
+  lugar.setAttribute('aria-label', 'Menu principal');
+  lugar.innerHTML = itens.map(function (i) {
+    const ativa = i[0] === lugar.dataset.ativa;
+    return '<a class="barra-item' + (ativa ? ' ativa' : '') + '" href="' + i[1] + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
+      '<span class="barra-icone">' + icone(i[2]) + '</span>' + i[3] +
+      (i[4] ? '<span id="' + i[4] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
+  }).join('');
+  document.body.classList.add('com-barra');
+})();
+
 // ---------- Faixa "Sem internet" ----------
 function prepararFaixaSemInternet() {
   let faixa = document.getElementById('faixa-sem-internet');
@@ -124,7 +160,7 @@ function prepararFaixaSemInternet() {
     faixa.id = 'faixa-sem-internet';
     faixa.className = 'faixa';
     faixa.setAttribute('role', 'status');
-    faixa.textContent = 'Sem internet. Mostrando o que já foi carregado.';
+    comIcone(faixa, 'wifi-off', 'Sem internet. Mostrando o que já foi carregado.');
     document.body.prepend(faixa);
   }
   function atualizar() { faixa.hidden = navigator.onLine; }
@@ -207,7 +243,7 @@ function preencherLugares(select, lugares, comOutro) {
   if (comOutro) {
     const op = document.createElement('option');
     op.value = 'outro';
-    op.textContent = '➕ Outro lugar (escrever)';
+    op.textContent = '+ Outro lugar (escrever)';
     select.appendChild(op);
   }
   if (atual && atual !== 'outro') select.value = atual;
@@ -365,7 +401,7 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
   const botao = document.createElement('button');
   botao.type = 'button';
   botao.className = 'link-botao botao-localizacao';
-  botao.textContent = '📍 Usar minha localização';
+  comIcone(botao, 'map-pin', 'Usar minha localização');
   const caixa = caixaDeAcoes(select);
   caixa.insertBefore(botao, caixa.firstChild);
   // Linha com o endereço achado (só aparece depois de usar o botão)
@@ -379,7 +415,7 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
 
   botao.addEventListener('click', async function () {
     botao.disabled = true;
-    botao.textContent = '📍 Procurando...';
+    comIcone(botao, 'map-pin', 'Procurando...');
     limparLinha();
     try {
       const pos = await pegarPosicao();
@@ -395,7 +431,7 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
       } else {
         // Primeiro a cidade; depois tenta achar o bairro pelo endereço
         let escolhido = perto.lugar;
-        if (!soCidade) botao.textContent = '📍 Procurando o bairro...';
+        if (!soCidade) comIcone(botao, 'map-pin', 'Procurando o bairro...');
         const endereco = soCidade ? null : await enderecoDoPonto(lat, lon);
         if (endereco) {
           const achado = lugarDoEndereco(lugares, perto.lugar, endereco);
@@ -412,7 +448,7 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
         peloBotao = true;
         select.dispatchEvent(new Event('change'));
         peloBotao = false;
-        botao.textContent = '📍 ' + nomeComCidade(escolhido, lugares) + ' (pela sua localização)';
+        comIcone(botao, 'map-pin', nomeComCidade(escolhido, lugares) + ' (pela sua localização)');
         botao.disabled = false;
         return;
       }
@@ -428,12 +464,12 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
           'Confira se a localização (GPS) do aparelho está ligada e tente de novo. Ou escolha a cidade na lista.');
       }
     }
-    botao.textContent = '📍 Usar minha localização';
+    comIcone(botao, 'map-pin', 'Usar minha localização');
     botao.disabled = false;
   });
   // Se a pessoa trocar na lista, o botão volta ao normal
   select.addEventListener('change', function (e) {
-    if (!peloBotao) { botao.textContent = '📍 Usar minha localização'; limparLinha(); }
+    if (!peloBotao) { comIcone(botao, 'map-pin', 'Usar minha localização'); limparLinha(); }
   });
 }
 
@@ -445,7 +481,7 @@ function ligarOutroLugar(select, pegarLugares, aoCriar) {
   const botao = document.createElement('button');
   botao.type = 'button';
   botao.className = 'link-botao botao-outro-lugar';
-  botao.textContent = '➕ Outro lugar (escrever)';
+  comIcone(botao, 'plus', 'Outro lugar (escrever)');
   const rotulo = select.closest('.campo');
   const nomeDoCampo = rotulo && rotulo.querySelector('span') ? rotulo.querySelector('span').textContent : '';
   if (nomeDoCampo) botao.setAttribute('aria-label', 'Outro lugar em "' + nomeDoCampo + '" (escrever)');
@@ -693,7 +729,7 @@ function mostrarFaixaDeAviso(aviso) {
   faixa.className = 'faixa-aviso-novo';
   faixa.setAttribute('role', 'status');
   faixa.href = 'avisos.html';
-  faixa.textContent = '🔔 ' + (aviso.texto || 'Você tem um aviso novo.');
+  comIcone(faixa, 'bell', aviso.texto || 'Você tem um aviso novo.');
   document.body.appendChild(faixa);
   setTimeout(function () { faixa.remove(); }, 8000);
 }

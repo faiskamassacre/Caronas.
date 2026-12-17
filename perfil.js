@@ -1,6 +1,6 @@
 // Perfil: ver o meu ou o de outra pessoa (perfil.html?id=...), editar, sair e excluir conta.
 
-const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
+const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;          // { usuario, perfil }
 let meuVeiculo = null;  // linha da tabela veiculo, ou null
@@ -174,15 +174,15 @@ $('botao-sair').addEventListener('click', sair);
 async function mostrarSituacaoDoPush() {
   const situacao = await situacaoDosAvisosNoCelular();
   const textos = {
-    'ligado': '🔔 Avisos no celular: ligados. Você recebe os avisos mesmo com o app fechado.',
-    'desligado': '🔕 Avisos no celular: desligados. Ligue para saber na hora quando alguém pedir vaga ou responder.',
-    'bloqueado': '🔕 Avisos no celular: bloqueados pelo navegador. Toque no botão para ver como liberar.',
+    'ligado': 'Avisos no celular: ligados. Você recebe os avisos mesmo com o app fechado.',
+    'desligado': 'Avisos no celular: desligados. Ligue para saber na hora quando alguém pedir vaga ou responder.',
+    'bloqueado': 'Avisos no celular: bloqueados pelo navegador. Toque no botão para ver como liberar.',
     'nao-funciona': 'Este navegador não mostra avisos com o app fechado. No Android, use o Google Chrome.'
   };
   $('push-situacao').textContent = textos[situacao];
   const botao = $('botao-push');
   botao.hidden = situacao === 'nao-funciona';
-  botao.textContent = situacao === 'ligado' ? '🔕 Desligar avisos no celular' : '🔔 Ligar avisos no celular';
+  if (situacao === 'ligado') comIcone(botao, 'bell-off', 'Desligar avisos no celular'); else comIcone(botao, 'bell', 'Ligar avisos no celular');
   botao.dataset.situacao = situacao;
 }
 $('botao-push').addEventListener('click', async function () {
@@ -257,7 +257,7 @@ async function prepararBotoesDeOutraPessoa(perfil) {
 
 function mostrarBloqueio(bloqueado) {
   $('botao-bloquear').dataset.bloqueado = bloqueado ? 'sim' : 'nao';
-  $('botao-bloquear').textContent = bloqueado ? 'Desbloquear' : '🚫 Bloquear';
+  if (bloqueado) $('botao-bloquear').textContent = 'Desbloquear'; else comIcone($('botao-bloquear'), 'ban', 'Bloquear');
   $('aviso-bloqueado').hidden = !bloqueado;
 }
 

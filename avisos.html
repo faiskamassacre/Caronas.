@@ -4,21 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Avisos · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+  <header class="topo topo-com-voltar topo-aba">
     <h1>Avisos</h1>
     <p class="subtitulo">Reservas e viagens na sua rota</p>
   </header>
 
   <main class="pagina">
     <section id="alertas" class="caixa-alerta" aria-labelledby="alertas-titulo">
-      <h2 id="alertas-titulo">🔔 Seus alertas de viagem</h2>
+      <h2 id="alertas-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Seus alertas de viagem</h2>
       <p id="alertas-vazio" class="nota">Você não tem alertas. Para criar, abra "Preciso de carona", escolha para onde vai e toque em "Me avise".</p>
       <ul id="lista-alertas" class="lista-alertas"></ul>
       <a class="link-botao" href="mural.html?tipo=viagens">Criar alerta em "Preciso de carona"</a>
@@ -30,6 +29,9 @@
     <ul id="lista-avisos" class="lista-cartoes"></ul>
 
   </main>
+
+  <!-- Barra de baixo -->
+  <nav id="barra-baixo" data-ativa="avisos"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

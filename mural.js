@@ -6,7 +6,7 @@
 const $ = function (id) { return document.getElementById(id); };
 const parametros = new URLSearchParams(location.search);
 const TIPO = parametros.get('tipo') === 'pedidos' ? 'pedidos' : 'viagens';
-const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
+const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
 let lugares = [];
