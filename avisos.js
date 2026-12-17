@@ -4,7 +4,7 @@
 const $ = function (id) { return document.getElementById(id); };
 const ICONE_AVISO = {
   reserva_pedida: '🙋', reserva_oferecida: '🚗', reserva_aceita: '✅', reserva_recusada: '❌',
-  reserva_contraproposta: '💬', reserva_cancelada: '⚠️', nao_apareceu: '⚠️', destino_comum: '📍', alerta_viagem: '🔔', moderacao: '🛡️'
+  reserva_contraproposta: '💬', reserva_cancelada: '⚠️', nao_apareceu: '⚠️', destino_comum: '📍', alerta_viagem: '🔔', mensagem: '💬', moderacao: '🛡️'
 };
 
 let eu = null;

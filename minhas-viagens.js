@@ -205,7 +205,8 @@ function cartaoReserva(r, souMotorista, grupo) {
 
   if (grupo === 'aceitas') {
     const caixa = caixaDeBotoes(li);
-    caixa.appendChild(botao('💬 Conversar no WhatsApp', 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
+    caixa.appendChild(botao('💬 Conversar no app', 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
+    caixa.appendChild(botao('📱 Conversar no WhatsApp', 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
     if (!souMotorista) {
       caixa.appendChild(botao('👪 Compartilhar minha viagem', 'botao-secundario', function () {
         compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
@@ -224,6 +225,15 @@ function cartaoReserva(r, souMotorista, grupo) {
   }
 
   if (grupo === 'avaliar') li.appendChild(formularioDeEstrelas(r, outra, souMotorista));
+
+  // Conversa de viagens que já passaram: só para ler
+  if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
+    const ver = document.createElement('a');
+    ver.className = 'link-botao';
+    ver.href = 'conversa.html?reserva=' + r.id;
+    ver.textContent = '💬 Ver a conversa';
+    li.appendChild(ver);
+  }
 
   if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
     const saida = new Date(v.data_hora);
@@ -443,7 +453,7 @@ async function chamar(funcao, parametros, mensagemPronto) {
 
 function responder(r, acao, valor) {
   const textos = {
-    aceita: 'Reserva confirmada! Agora vocês podem conversar pelo WhatsApp.',
+    aceita: 'Reserva confirmada! Agora vocês podem conversar pelo app ou pelo WhatsApp.',
     recusada: 'Você recusou.',
     contraproposta: 'Contraproposta enviada. Agora é a vez da outra pessoa.'
   };

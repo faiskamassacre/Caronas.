@@ -89,6 +89,7 @@ async function moderar(pessoa, acao, texto, mensagem) {
 async function carregarDenuncias() {
   const { data, error } = await banco.from('denuncia')
     .select('id, motivo, criada_em, viagem, quem_denunciou, quem_foi_denunciado, ' +
+            'msg:mensagem!denuncia_mensagem_fkey(texto), ' +
             'denunciado:perfil!denuncia_quem_foi_denunciado_fkey(id, nome, foto, suspenso), ' +
             'denunciante:perfil!denuncia_quem_denunciou_fkey(nome)')
     .eq('situacao', 'aberta')
@@ -127,6 +128,14 @@ function cartaoDenuncia(pessoa, itens) {
       a.href = 'viagem.html?id=' + d.viagem;
       a.textContent = 'ver viagem';
       m.appendChild(a);
+    }
+    if (d.msg) {
+      const citada = document.createElement('q');
+      citada.className = 'denuncia-mensagem';
+      citada.textContent = d.msg.texto;
+      m.appendChild(document.createElement('br'));
+      m.appendChild(document.createTextNode('Mensagem denunciada: '));
+      m.appendChild(citada);
     }
     motivos.appendChild(m);
   });

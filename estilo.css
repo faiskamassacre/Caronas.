@@ -50,6 +50,10 @@
   /* Estrelas da avaliação */
   --estrela: #e0a400;
   --estrela-apagada: #c9d3cb;
+
+  /* Conversa (chat) */
+  --balao-meu: #d8efe0;
+  --balao-outro: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -623,3 +627,24 @@ input[type=checkbox], input[type=radio] { width: 1.4rem; height: 1.4rem; accent-
 .lista-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .linha-alerta span { flex: 1 1 12rem; }
 .linha-alerta { padding: .2rem 0; border-bottom: 1px solid var(--verde-claro); display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+
+/* Conversa (chat) */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.conversa-pessoa { display: flex; align-items: center; gap: .8rem; text-decoration: none; color: inherit; margin-bottom: .6rem; }
+.conversa-pessoa span { display: grid; }
+.conversa-dica { font-size: .9rem; margin-bottom: 1rem; }
+.mensagens { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.mensagem { max-width: 85%; padding: .6rem .9rem; border-radius: var(--canto); box-shadow: var(--sombra); }
+.mensagem-minha { align-self: flex-end; background: var(--balao-meu); border-bottom-right-radius: .3rem; }
+.mensagem-outra { align-self: flex-start; background: var(--balao-outro); border: 1px solid var(--borda); border-bottom-left-radius: .3rem; }
+.mensagem-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mensagem-hora { display: block; margin-top: .2rem; font-size: .8rem; color: var(--texto-suave); }
+.mensagem-denunciar { font-size: .8rem; min-height: 2.75rem; padding: 0 .3rem; }
+.conversa-form { position: sticky; bottom: 0; background: var(--verde-claro); padding: .6rem 0 .8rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+.conversa-linha { display: flex; gap: .5rem; align-items: stretch; }
+.conversa-linha textarea {
+  flex: 1 1 0; width: auto; min-width: 0; font: inherit; padding: .6rem .8rem; resize: none;
+  border: 2px solid var(--borda-campo); border-radius: var(--canto-pequeno); background: var(--branco); color: var(--texto);
+}
+.conversa-linha .botao-ok { flex: 0 0 auto; width: auto; min-width: 0; margin: 0; padding: 0 1.1rem; }
+.conversa-form .erro-texto:empty { display: none; }
