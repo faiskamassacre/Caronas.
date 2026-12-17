@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Avisos · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1>Avisos</h1>
+    <p class="subtitulo">Reservas e viagens na sua rota</p>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+    <p id="vazio" class="destaque" hidden>Nenhum aviso por enquanto.</p>
+    <button id="marcar-todos" class="botao-secundario" hidden>Marcar todos como lidos</button>
+    <ul id="lista-avisos" class="lista-cartoes"></ul>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="avisos.js"></script>
+</body>
+</html>

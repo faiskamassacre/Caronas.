@@ -36,6 +36,7 @@ async function exigirCadastro() {
     location.href = './';
     return null;
   }
+  ouvirAvisos(usuario);
   return { usuario, perfil };
 }
 
@@ -348,4 +349,44 @@ async function denunciasAbertas() {
   const { count, error } = await banco.from('denuncia').select('id', { count: 'exact', head: true }).eq('situacao', 'aberta');
   if (error) throw error;
   return count || 0;
+}
+
+// ---------- Avisos (etapa 11) ----------
+
+// Quantos avisos ainda não foram lidos
+async function avisosNaoLidos() {
+  const { count, error } = await banco.from('aviso').select('id', { count: 'exact', head: true }).eq('lido', false);
+  if (error) throw error;
+  return count || 0;
+}
+
+// Com o app aberto, o aviso novo chega na hora (Supabase Realtime) e aparece
+// numa faixa no alto da tela. "aoChegar" é opcional (ex.: atualizar a bolinha).
+let canalDeAvisos = null;
+function ouvirAvisos(usuario, aoChegar) {
+  if (canalDeAvisos || !usuario || !banco.channel) return;
+  try {
+    canalDeAvisos = banco.channel('avisos-' + usuario.id)
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'aviso', filter: 'para_quem=eq.' + usuario.id },
+        function (mudanca) {
+          const aviso = mudanca.new || {};
+          mostrarFaixaDeAviso(aviso);
+          if (aoChegar) aoChegar(aviso);
+        })
+      .subscribe();
+  } catch (erro) { console.log(erro); }
+}
+
+function mostrarFaixaDeAviso(aviso) {
+  const velha = document.getElementById('faixa-aviso-novo');
+  if (velha) velha.remove();
+  const faixa = document.createElement('a');
+  faixa.id = 'faixa-aviso-novo';
+  faixa.className = 'faixa-aviso-novo';
+  faixa.setAttribute('role', 'status');
+  faixa.href = 'avisos.html';
+  faixa.textContent = '🔔 ' + (aviso.texto || 'Você tem um aviso novo.');
+  document.body.appendChild(faixa);
+  setTimeout(function () { faixa.remove(); }, 8000);
 }
