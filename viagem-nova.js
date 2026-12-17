@@ -57,15 +57,6 @@ async function recarregarLugares() {
 }
 ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
-$('parada-outra').addEventListener('click', async function () {
-  const id = await escreverLugarNovo(lugares);
-  if (!id) return;
-  await recarregarLugares();
-  if (String(id) !== $('origem').value && String(id) !== $('destino').value && !viagem.paradas.includes(id)) {
-    viagem.paradas.push(id);
-  }
-  montarParadas();
-});
 
 // ---------- Passos ----------
 function irPara(passo) {
@@ -87,25 +78,8 @@ function montarListas() {
   montarParadas();
 }
 
-function montarParadas() {
-  const caixa = $('paradas');
-  caixa.innerHTML = '';
-  lugares.forEach(function (l) {
-    if (String(l.id) === $('origem').value || String(l.id) === $('destino').value) return;
-    const rotulo = document.createElement('label');
-    rotulo.className = 'chip';
-    const marca = document.createElement('input');
-    marca.type = 'checkbox';
-    marca.value = l.id;
-    marca.checked = viagem.paradas.includes(l.id);
-    marca.addEventListener('change', function () {
-      viagem.paradas = Array.from(caixa.querySelectorAll('input:checked')).map(function (c) { return Number(c.value); });
-    });
-    rotulo.appendChild(marca);
-    rotulo.appendChild(document.createTextNode(' ' + nomeComCidade(l, lugares)));
-    caixa.appendChild(rotulo);
-  });
-}
+// Paradas no caminho foram tiradas da tela (a pedido do responsável): a viagem vai direto
+function montarParadas() { viagem.paradas = []; }
 
 $('origem').addEventListener('change', montarParadas);
 $('destino').addEventListener('change', montarParadas);
@@ -199,7 +173,6 @@ function mostrarResumo() {
   const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);
   const linhas = [
     ['Rota', nomeDoLugar(viagem.origem) + ' → ' + nomeDoLugar(viagem.destino)],
-    ['Paradas', viagem.paradas.length ? viagem.paradas.map(nomeDoLugar).join(', ') : 'Nenhuma'],
     ['Quando', quando],
     ['Vagas', viagem.vagas + (viagem.vagas === 1 ? ' vaga' : ' vagas')],
     ['Veículo', partes.join(' · ')],

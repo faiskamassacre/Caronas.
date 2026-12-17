@@ -271,6 +271,20 @@ function escreverLugarNovo(lugares) {
 // pegarLugares(): a lista atual; aoCriar(id): recarrega as listas e escolhe o lugar novo.
 function ligarOutroLugar(select, pegarLugares, aoCriar) {
   let anterior = select.value;
+  // Botão "Outro lugar" logo embaixo da caixa de escolha
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'link-botao botao-outro-lugar';
+  botao.textContent = '➕ Outro lugar (escrever)';
+  const rotulo = select.closest('.campo');
+  const nomeDoCampo = rotulo && rotulo.querySelector('span') ? rotulo.querySelector('span').textContent : '';
+  if (nomeDoCampo) botao.setAttribute('aria-label', 'Outro lugar em "' + nomeDoCampo + '" (escrever)');
+  (rotulo || select).insertAdjacentElement('afterend', botao);
+  botao.addEventListener('click', function () {
+    if (select.value !== 'outro') anterior = select.value;
+    select.value = 'outro';
+    select.dispatchEvent(new Event('change'));
+  });
   select.addEventListener('focus', function () { if (select.value !== 'outro') anterior = select.value; });
   select.addEventListener('change', async function (e) {
     if (select.value !== 'outro') { anterior = select.value; return; }
