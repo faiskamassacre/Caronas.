@@ -41,7 +41,13 @@
     <ul id="lista" class="lista-cartoes" aria-live="polite"></ul>
     <p id="vazio" class="vazio" hidden></p>
 
-    <!-- Fim do mural de motoristas -->
+    <!-- Fim do mural de motoristas: alerta de viagem -->
+    <section id="caixa-alerta" class="caixa-alerta" hidden aria-labelledby="alerta-titulo">
+      <h2 id="alerta-titulo">🔔 Me avise quando tiver viagem</h2>
+      <p id="alerta-texto" class="nota"></p>
+      <button type="button" id="criar-alerta" class="botao-ok">Me avise</button>
+      <a class="link-botao" href="avisos.html#alertas">Ver meus alertas</a>
+    </section>
     <a id="publicar-pedido" class="botao-secundario botao-link" href="pedido-novo.html" hidden>
       Não achei. Publicar meu pedido
     </a>

@@ -612,3 +612,14 @@ input[type=checkbox], input[type=radio] { width: 1.4rem; height: 1.4rem; accent-
   .atalhos { max-width: 56rem; }
   .convite-push { max-width: 53.6rem; }
 }
+
+/* Alerta de viagem */
+.caixa-alerta {
+  margin: 1.4rem 0; padding: 1rem 1.1rem; display: grid; gap: .7rem;
+  background: var(--branco); border-radius: var(--canto);
+  border: 2px solid var(--verde-medio); box-shadow: var(--sombra);
+}
+.caixa-alerta h2 { margin: 0; font-size: 1.15rem; }
+.lista-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.linha-alerta span { flex: 1 1 12rem; }
+.linha-alerta { padding: .2rem 0; border-bottom: 1px solid var(--verde-claro); display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }

@@ -4,7 +4,7 @@
 const $ = function (id) { return document.getElementById(id); };
 const ICONE_AVISO = {
   reserva_pedida: '🙋', reserva_oferecida: '🚗', reserva_aceita: '✅', reserva_recusada: '❌',
-  reserva_contraproposta: '💬', reserva_cancelada: '⚠️', nao_apareceu: '⚠️', destino_comum: '📍', moderacao: '🛡️'
+  reserva_contraproposta: '💬', reserva_cancelada: '⚠️', nao_apareceu: '⚠️', destino_comum: '📍', alerta_viagem: '🔔', moderacao: '🛡️'
 };
 
 let eu = null;
@@ -14,6 +14,8 @@ let eu = null;
     eu = await exigirCadastro();
     if (!eu) return;
     await carregar();
+    await carregarAlertas();
+    if (location.hash === '#alertas') $('alertas').scrollIntoView();
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
     mostrarErro(erro);
@@ -75,3 +77,43 @@ $('marcar-todos').addEventListener('click', async function () {
   if (error) { mostrarErro(error); return; }
   carregar();
 });
+
+// ---------- Alertas de viagem ----------
+
+async function carregarAlertas() {
+  const lugares = await carregarLugares();
+  const nome = function (id) {
+    const l = lugares.find(function (x) { return x.id === id; });
+    return l ? nomeComCidade(l, lugares) : '?';
+  };
+  const { data, error } = await banco.from('alerta_viagem').select('id, origem, destino, data')
+    .order('criado_em', { ascending: false });
+  if (error) throw error;
+  const hoje = dataLocal(new Date());
+  const lista = $('lista-alertas');
+  lista.innerHTML = '';
+  data.forEach(function (a) {
+    const li = document.createElement('li');
+    li.className = 'linha-alerta';
+    const texto = document.createElement('span');
+    const passou = a.data && a.data < hoje;
+    texto.textContent = (a.origem ? nome(a.origem) : 'Qualquer lugar') + ' → ' + nome(a.destino) + ' · ' +
+      (a.data ? new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) : 'qualquer dia') +
+      (passou ? ' (já passou)' : '');
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'link-botao texto-perigo';
+    botao.textContent = 'Apagar';
+    botao.setAttribute('aria-label', 'Apagar alerta ' + texto.textContent);
+    botao.addEventListener('click', async function () {
+      botao.disabled = true;
+      const { error } = await banco.from('alerta_viagem').delete().eq('id', a.id);
+      if (error) { botao.disabled = false; mostrarErro(error); return; }
+      carregarAlertas();
+    });
+    li.appendChild(texto);
+    li.appendChild(botao);
+    lista.appendChild(li);
+  });
+  $('alertas-vazio').hidden = data.length > 0;
+}
