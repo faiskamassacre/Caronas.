@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v14';
+const VERSAO = 'caronas-v15';
 
 const ARQUIVOS = [
   './',
@@ -71,6 +71,13 @@ function ehDadoDoBanco(url) {
     (url.pathname.indexOf('/rest/v1/') === 0 || url.pathname.indexOf('/storage/v1/object/public/') === 0);
 }
 
+// As telas pedem "a partir de agora" (gte/gt + data e hora no endereço), que muda a cada vez.
+// Para achar a resposta guardada, esse "a partir de" vira "X": vale a última resposta daquela tela.
+// (Os outros filtros, como o dia escolhido no mural, continuam valendo.)
+function chaveDoDado(url) {
+  return new Request(url.href.replace(/(=gte?\.)\d{4}-\d{2}-\d{2}[^&]*/g, '$1X'));
+}
+
 // Guarda no máximo 200 respostas (apaga as mais antigas)
 function aparar(cache) {
   return cache.keys().then(function (chaves) {
@@ -94,14 +101,16 @@ self.addEventListener('fetch', function (evento) {
           if (resposta.ok) {
             const copia = resposta.clone();
             caches.open(DADOS).then(function (cache) {
-              return cache.put(evento.request, copia).then(function () { return aparar(cache); });
+              return cache.delete(chaveDoDado(url))
+                .then(function () { return cache.put(chaveDoDado(url), copia); })
+                .then(function () { return aparar(cache); });
             });
           }
           return resposta;
         })
         .catch(function (erro) {
           return caches.open(DADOS)
-            .then(function (cache) { return cache.match(evento.request); })
+            .then(function (cache) { return cache.match(chaveDoDado(url), { ignoreVary: true }); })
             .then(function (guardado) { if (guardado) return guardado; throw erro; });
         })
     );

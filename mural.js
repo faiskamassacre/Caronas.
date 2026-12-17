@@ -130,7 +130,9 @@ async function buscarViagens(filtro) {
   const { data, error } = await consulta;
   if (error) throw error;
   // Rota: vale a saída/chegada da viagem ou uma parada no caminho
+  // (sem internet, a lista guardada pode ter viagens que já saíram)
   return data.filter(function (v) {
+    if (new Date(v.data_hora) < agora) return false;
     const ondePega = [v.origem].concat(v.paradas || []);
     const ondeDeixa = (v.paradas || []).concat([v.destino]);
     if (filtro.origem && !ondePega.includes(filtro.origem)) return false;
