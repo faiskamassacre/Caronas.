@@ -54,6 +54,10 @@ let vagas = 1;
 
     const minha = v.motorista === eu.usuario.id;
     const acabou = v.cancelada_em || v.vagas_livres < 1 || quando < new Date();
+    if (!minha) {
+      $('denunciar').hidden = false;
+      $('denunciar').onclick = function () { denunciarPessoa({ id: v.motorista, nome: v.perfil ? v.perfil.nome : 'o motorista' }, v.id); };
+    }
     if (minha) {
       $('pedir-vaga').hidden = true;
     } else if (acabou) {

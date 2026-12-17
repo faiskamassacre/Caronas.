@@ -39,6 +39,12 @@ const $ = function (id) { return document.getElementById(id); };
     const niveis = await carregarNiveis([perfil.id]);
     $('ver-nota').textContent = textoDaPessoa(niveis[perfil.id]);
     $('meus-botoes').hidden = !ehMeu;
+    if (ehMeu) {
+      $('link-moderador').hidden = !eu.perfil.eh_moderador;
+      await mostrarBloqueados();
+    } else {
+      await prepararBotoesDeOutraPessoa(perfil);
+    }
     $('carregando').hidden = true;
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar o perfil.';
@@ -50,8 +56,6 @@ function mostrarCartao(perfil, veiculo, telefone) {
   $('ver-foto').src = enderecoDaFoto(perfil.foto);
   $('ver-foto').alt = 'Foto de ' + perfil.nome;
   $('ver-nome').textContent = perfil.nome;
-  // Nota e nível de cancelamento entram nas etapas 8 e 9
-  $('ver-nota').textContent = 'Novo no app';
 
   if (veiculo) {
     const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);
@@ -87,6 +91,7 @@ function abrirEdicao() {
 
   $('cartao').hidden = true;
   $('meus-botoes').hidden = true;
+  $('secao-bloqueados').hidden = true;
   $('formulario').hidden = false;
   $('nome').focus();
 }
@@ -95,6 +100,7 @@ function fecharEdicao() {
   $('formulario').hidden = true;
   $('cartao').hidden = false;
   $('meus-botoes').hidden = false;
+  $('secao-bloqueados').hidden = !$('lista-bloqueados').children.length;
 }
 
 $('botao-editar').addEventListener('click', abrirEdicao);
@@ -184,3 +190,79 @@ $('botao-excluir').addEventListener('click', async function () {
     mostrarErro(erro);
   }
 });
+
+// ---------- Denunciar e bloquear (perfil de outra pessoa) ----------
+
+async function prepararBotoesDeOutraPessoa(perfil) {
+  const { data, error } = await banco.from('bloqueio').select('quem_foi_bloqueado')
+    .eq('quem_bloqueou', eu.usuario.id).eq('quem_foi_bloqueado', perfil.id).maybeSingle();
+  if (error) throw error;
+  mostrarBloqueio(!!data);
+  $('botao-denunciar').onclick = function () { denunciarPessoa(perfil); };
+  $('botao-bloquear').onclick = async function () {
+    const bloqueado = $('botao-bloquear').dataset.bloqueado === 'sim';
+    if (!bloqueado) {
+      const certeza = await mostrarAviso('Bloquear ' + perfil.nome + '?',
+        'Vocês não vão mais aparecer um para o outro nos murais.\nReservas já confirmadas continuam valendo: se precisar, cancele em Minhas viagens.\nA pessoa não é avisada.',
+        [{ texto: 'Sim, bloquear', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+      if (!certeza) return;
+    }
+    if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
+    try {
+      const r = bloqueado
+        ? await banco.from('bloqueio').delete().eq('quem_bloqueou', eu.usuario.id).eq('quem_foi_bloqueado', perfil.id)
+        : await banco.from('bloqueio').insert({ quem_bloqueou: eu.usuario.id, quem_foi_bloqueado: perfil.id });
+      if (r.error) throw r.error;
+      mostrarBloqueio(!bloqueado);
+      await mostrarAviso('Pronto', bloqueado ? 'Desbloqueado.' : 'Bloqueado.');
+    } catch (erro) {
+      mostrarErro(erro);
+    }
+  };
+  $('outros-botoes').hidden = false;
+}
+
+function mostrarBloqueio(bloqueado) {
+  $('botao-bloquear').dataset.bloqueado = bloqueado ? 'sim' : 'nao';
+  $('botao-bloquear').textContent = bloqueado ? 'Desbloquear' : '🚫 Bloquear';
+  $('aviso-bloqueado').hidden = !bloqueado;
+}
+
+// ---------- Minhas pessoas bloqueadas ----------
+
+async function mostrarBloqueados() {
+  const { data, error } = await banco.from('bloqueio')
+    .select('quem_foi_bloqueado, perfil!bloqueio_quem_foi_bloqueado_fkey(id, nome, foto)')
+    .eq('quem_bloqueou', eu.usuario.id);
+  if (error) { console.log(error); return; }
+  const lista = $('lista-bloqueados');
+  lista.innerHTML = '';
+  data.forEach(function (b) {
+    const pessoa = b.perfil || { id: b.quem_foi_bloqueado, nome: 'Pessoa', foto: null };
+    const li = document.createElement('li');
+    li.className = 'cartao';
+    const a = document.createElement('a');
+    a.className = 'cartao-pessoa';
+    a.href = 'perfil.html?id=' + pessoa.id;
+    const foto = document.createElement('img');
+    foto.className = 'foto-pequena';
+    foto.src = enderecoDaFoto(pessoa.foto);
+    foto.alt = '';
+    const nome = document.createElement('strong');
+    nome.textContent = pessoa.nome;
+    a.appendChild(foto);
+    a.appendChild(nome);
+    li.appendChild(a);
+    const desfazer = document.createElement('button');
+    desfazer.className = 'botao-secundario';
+    desfazer.textContent = 'Desbloquear';
+    desfazer.addEventListener('click', async function () {
+      const r = await banco.from('bloqueio').delete().eq('quem_bloqueou', eu.usuario.id).eq('quem_foi_bloqueado', pessoa.id);
+      if (r.error) { mostrarErro(r.error); return; }
+      mostrarBloqueados();
+    });
+    li.appendChild(desfazer);
+    lista.appendChild(li);
+  });
+  $('secao-bloqueados').hidden = !data.length;
+}

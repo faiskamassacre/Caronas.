@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel do moderador · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1>Painel do moderador</h1>
+    <p class="subtitulo">Denúncias, lugares, rotas e preço</p>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+
+    <div id="conteudo" hidden>
+      <section>
+        <h2 class="titulo-secao">🚩 Denúncias novas</h2>
+        <p id="sem-denuncias" class="destaque" hidden>Nenhuma denúncia nova. 🎉</p>
+        <ul id="lista-denuncias" class="lista-cartoes"></ul>
+      </section>
+
+      <section id="secao-suspensos" hidden>
+        <h2 class="titulo-secao">⛔ Contas suspensas</h2>
+        <ul id="lista-suspensos" class="lista-cartoes"></ul>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao">💰 Preço sugerido</h2>
+        <form id="form-preco" class="formulario cartao" novalidate>
+          <label class="campo">
+            <span>Valor por km (R$)</span>
+            <input id="valor-km" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+            <small>Preço sugerido = distância × valor por km.</small>
+          </label>
+          <label class="campo">
+            <span>Teto (quantas vezes o sugerido)</span>
+            <input id="teto" type="number" inputmode="decimal" min="1" step="0.1" required>
+            <small>Ex.: 1,5 = o motorista pode cobrar até 50% a mais que o sugerido.</small>
+          </label>
+          <button type="submit" class="botao-ok">Salvar preço</button>
+        </form>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao">📍 Lugares</h2>
+        <ul id="lista-lugares" class="cartao denuncia-motivos"></ul>
+        <form id="form-lugar" class="formulario cartao" novalidate>
+          <h3>Novo lugar</h3>
+          <label class="campo">
+            <span>Nome</span>
+            <input id="lugar-nome" type="text" maxlength="60" required>
+          </label>
+          <label class="campo">
+            <span>Tipo</span>
+            <select id="lugar-tipo">
+              <option value="povoado">Povoado</option>
+              <option value="cidade">Cidade</option>
+            </select>
+          </label>
+          <label class="campo" id="campo-cidade-ref">
+            <span>Fica perto de qual cidade?</span>
+            <select id="lugar-cidade"></select>
+          </label>
+          <button type="submit" class="botao-ok">Adicionar lugar</button>
+        </form>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao">🛣️ Rotas (distância em km)</h2>
+        <div class="cartao">
+          <table class="tabela-rotas">
+            <tbody id="lista-rotas"></tbody>
+          </table>
+        </div>
+        <form id="form-rota" class="formulario cartao" novalidate>
+          <h3>Nova rota</h3>
+          <label class="campo">
+            <span>De</span>
+            <select id="rota-a"></select>
+          </label>
+          <label class="campo">
+            <span>Para</span>
+            <select id="rota-b"></select>
+          </label>
+          <label class="campo">
+            <span>Distância (km)</span>
+            <input id="rota-km" type="number" inputmode="decimal" min="0.1" step="0.1" required>
+          </label>
+          <button type="submit" class="botao-ok">Adicionar rota</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="moderador.js"></script>
+</body>
+</html>

@@ -16,6 +16,19 @@
       bolinha.setAttribute('aria-label', n + ' esperando por você');
       bolinha.hidden = false;
     }
+    // Recado do moderador (se houver)
+    await mostrarAvisosDoModerador();
+    // Moderador: atalho para o painel com o número de denúncias abertas
+    if (perfil.eh_moderador) {
+      document.getElementById('atalho-moderador').hidden = false;
+      const d = await denunciasAbertas();
+      if (d > 0) {
+        const bolinha = document.getElementById('contador-denuncias');
+        bolinha.textContent = d;
+        bolinha.setAttribute('aria-label', d + (d === 1 ? ' denúncia nova' : ' denúncias novas'));
+        bolinha.hidden = false;
+      }
+    }
   } catch (erro) { console.log(erro); }
 })();
 

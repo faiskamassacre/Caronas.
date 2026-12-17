@@ -455,3 +455,18 @@ button:disabled { opacity: .6; }
 .estrela.acesa { color: var(--estrela); }
 .estrela:focus-visible { outline: 3px solid var(--verde-escuro); border-radius: var(--canto); }
 .avaliar-significado { min-height: 1.4em; color: #45604c; }
+
+/* ---------- Denúncia, bloqueio e moderação (etapa 10) ---------- */
+.botao-link-simples {
+  display: block; margin: 1rem auto 0; padding: .6rem 1rem; min-height: 2.75rem;
+  background: none; border: none; font: inherit; font-size: .9rem;
+  color: var(--erro); text-decoration: underline; cursor: pointer;
+}
+.denuncia-motivos { margin: .4rem 0 0 1.2rem; padding: 0; }
+.denuncia-motivos li { margin: .2rem 0; }
+#lista-lugares { padding: 1rem 1rem 1rem 2.4rem; margin: 0 0 1rem; }
+.tabela-rotas { width: 100%; border-collapse: collapse; }
+.tabela-rotas td { padding: .4rem .2rem; border-bottom: 1px solid var(--verde-claro); vertical-align: middle; }
+.tabela-rotas .botao-secundario { width: auto; padding: .5rem .8rem; min-height: 2.75rem; font-size: .9rem; }
+.tabela-rotas input { width: 4.2rem; font: inherit; padding: .4rem; border: 2px solid var(--verde-medio); border-radius: .6rem; }
+.linha-form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
