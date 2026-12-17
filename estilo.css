@@ -39,7 +39,7 @@
 
   /* Letras: troque aqui para mudar a fonte e o tamanho do app inteiro */
   --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --tamanho-letra: 20px;
+  --tamanho-letra: 17px;          /* tamanho base, igual ao Figma */
 
   /* Cantos arredondados */
   --canto: .8rem;
@@ -717,7 +717,7 @@ body.com-barra { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-
 }
 .barra-item {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem;
-  min-height: 3.6rem; color: var(--texto-suave); text-decoration: none; font-size: .7rem; font-weight: 400;
+  min-height: 3.6rem; color: var(--texto-suave); text-decoration: none; font-size: .75rem; font-weight: 400;
 }
 .barra-icone { display: flex; padding: .2rem .9rem; border-radius: 1rem; font-size: 1.2rem; }
 .barra-item.ativa { color: var(--texto); font-weight: 800; }
@@ -739,8 +739,8 @@ body.com-barra { padding-bottom: calc(var(--altura-barra) + env(safe-area-inset-
 /* Cartões cinza claro, sem sombra */
 .cartao, .cartao-perfil, .resumo-lista, .filtro, .caixa-alerta, .caixa-push { background: var(--cartao); box-shadow: none; border: 1px solid var(--borda); }
 .cartao-perfil .foto-grande { border-color: var(--fundo); }
-.cartao-rota { font-size: 1.3rem; font-weight: 800; }
-.cartao-preco { background: none; color: var(--texto); font-size: 1.35rem; font-weight: 800; padding: 0; }
+.cartao-rota { font-size: 1.2rem; font-weight: 800; }
+.cartao-preco { background: none; color: var(--texto); font-size: 1.2rem; font-weight: 800; padding: 0; }
 .foto-pequena { box-shadow: 0 0 0 2px var(--borda); border-color: var(--fundo); }
 .vazio { background: var(--cartao); border: none; }
 .aviso-faixa { background: var(--destaque-suave); border-left-color: var(--principal); }
