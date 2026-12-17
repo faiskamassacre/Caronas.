@@ -47,9 +47,25 @@ const viagem = { paradas: [], vagas: 1 };
 })();
 
 function nomeDoLugar(id) {
-  const l = lugares.find(function (x) { return x.id === Number(id); });
-  return l ? l.nome : '';
+  return nomeComCidade(lugares.find(function (x) { return x.id === Number(id); }), lugares);
 }
+
+// "Outro lugar": a pessoa escreve um lugar que não está na lista
+async function recarregarLugares() {
+  lugares = await carregarLugares();
+  montarListas();
+}
+ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
+ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
+$('parada-outra').addEventListener('click', async function () {
+  const id = await escreverLugarNovo(lugares);
+  if (!id) return;
+  await recarregarLugares();
+  if (String(id) !== $('origem').value && String(id) !== $('destino').value && !viagem.paradas.includes(id)) {
+    viagem.paradas.push(id);
+  }
+  montarParadas();
+});
 
 // ---------- Passos ----------
 function irPara(passo) {
@@ -66,8 +82,8 @@ $('voltar').addEventListener('click', function (e) {
 
 // ---------- Passo 1: rota ----------
 function montarListas() {
-  preencherLugares($('origem'), lugares);
-  preencherLugares($('destino'), lugares);
+  preencherLugares($('origem'), lugares, true);
+  preencherLugares($('destino'), lugares, true);
   montarParadas();
 }
 
@@ -86,7 +102,7 @@ function montarParadas() {
       viagem.paradas = Array.from(caixa.querySelectorAll('input:checked')).map(function (c) { return Number(c.value); });
     });
     rotulo.appendChild(marca);
-    rotulo.appendChild(document.createTextNode(' ' + l.nome));
+    rotulo.appendChild(document.createTextNode(' ' + nomeComCidade(l, lugares)));
     caixa.appendChild(rotulo);
   });
 }
@@ -132,14 +148,18 @@ function prepararPasso2() {
   viagem.vagas = Math.min(viagem.vagas, MAX_VAGAS[veiculo.tipo]);
   atualizarVagas();
 
-  if (preco) {
+  if (preco && preco.teto != null) {
     if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
-    $('preco').max = preco.teto;
     $('preco-ajuda').textContent = 'Sugerido: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km). Máximo: ' + dinheiro(preco.teto) + '.';
+  } else if (preco) {
+    // Zona rural / lugar escrito: só uma sugestão pela cidade de perto
+    if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
+    $('preco-ajuda').textContent = 'Sugestão pela cidade mais perto: ' + dinheiro(preco.sugerido) +
+      ' (' + Number(preco.distancia_km) + ' km). Combine o valor com o passageiro. ' + TEXTO_A_COMBINAR;
   } else {
-    $('preco').removeAttribute('max');
-    $('preco-ajuda').textContent = 'Ainda não temos preço sugerido para essa rota. Cobre só o suficiente para dividir os gastos.';
+    $('preco-ajuda').textContent = 'Essa rota não tem preço sugerido (por exemplo, dentro da mesma cidade). ' +
+      'Cobre só o suficiente para dividir os gastos. ' + TEXTO_A_COMBINAR;
   }
 }
 
@@ -156,9 +176,10 @@ $('passo-2').addEventListener('submit', function (e) {
   const erro = this.querySelector('.erro-texto');
   erro.textContent = '';
 
-  const valor = Number(String($('preco').value).replace(',', '.'));
-  if ($('preco').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva o preço por vaga.'; return; }
-  if (preco && valor > Number(preco.teto)) {
+  const valor = lerValor($('preco'));
+  const temMaximo = preco && preco.teto != null;
+  if (Number.isNaN(valor) || (valor === null && temMaximo)) { erro.textContent = 'Escreva o preço por vaga.'; return; }
+  if (temMaximo && valor > Number(preco.teto)) {
     erro.textContent = 'O preço máximo para essa rota é ' + dinheiro(preco.teto) + '.';
     return;
   }
