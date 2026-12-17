@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v13';
+const VERSAO = 'caronas-v14';
 
 const ARQUIVOS = [
   './',
@@ -54,19 +54,61 @@ self.addEventListener('install', function (evento) {
 self.addEventListener('activate', function (evento) {
   evento.waitUntil(
     caches.keys().then(function (nomes) {
-      return Promise.all(nomes.filter(function (n) { return n !== VERSAO; })
+      return Promise.all(nomes.filter(function (n) { return n !== VERSAO && n !== DADOS; })
         .map(function (n) { return caches.delete(n); }));
     })
   );
   self.clients.claim();
 });
 
-// Tenta a internet primeiro, sempre pedindo a versão mais nova dos arquivos do app;
-// se não tiver sinal, usa o que está guardado
+// Dados do banco já carregados (murais, viagens, perfis, fotos), para mostrar sem sinal.
+// Ficam numa caixa separada, que o app apaga quando a pessoa sai da conta.
+const DADOS = 'caronas-dados';
+const MAXIMO_DE_DADOS = 200;
+
+function ehDadoDoBanco(url) {
+  return /\.supabase\.co$/.test(url.hostname) &&
+    (url.pathname.indexOf('/rest/v1/') === 0 || url.pathname.indexOf('/storage/v1/object/public/') === 0);
+}
+
+// Guarda no máximo 200 respostas (apaga as mais antigas)
+function aparar(cache) {
+  return cache.keys().then(function (chaves) {
+    const sobra = chaves.length - MAXIMO_DE_DADOS;
+    return Promise.all(chaves.slice(0, Math.max(0, sobra)).map(function (k) { return cache.delete(k); }));
+  });
+}
+
+// Tenta a internet primeiro; se não tiver sinal, usa o que está guardado.
+//   - arquivos do app: sempre pedindo a versão mais nova
+//   - dados do banco: a última resposta que chegou
+//   - o resto (login do Google, avisos ao vivo): passa direto
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
-  // Pedidos ao banco (Supabase) e ao Google passam direto, sem guardar nada
-  if (new URL(evento.request.url).origin !== self.location.origin) return;
+  const url = new URL(evento.request.url);
+
+  if (ehDadoDoBanco(url)) {
+    evento.respondWith(
+      fetch(evento.request)
+        .then(function (resposta) {
+          if (resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(DADOS).then(function (cache) {
+              return cache.put(evento.request, copia).then(function () { return aparar(cache); });
+            });
+          }
+          return resposta;
+        })
+        .catch(function (erro) {
+          return caches.open(DADOS)
+            .then(function (cache) { return cache.match(evento.request); })
+            .then(function (guardado) { if (guardado) return guardado; throw erro; });
+        })
+    );
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
   evento.respondWith(
     fetch(evento.request, { cache: 'no-cache' })
       .then(function (resposta) {

@@ -184,6 +184,7 @@ $('botao-excluir').addEventListener('click', async function () {
     const { error } = await banco.rpc('excluir_minha_conta');
     if (error) throw error;
     await banco.auth.signOut({ scope: 'local' });
+    await apagarDadosGuardados();
     await mostrarAviso('Conta excluída', 'Sua conta e seus dados foram apagados.');
     location.href = './';
   } catch (erro) {

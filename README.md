@@ -117,3 +117,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 9: avaliação com estrelas (rode `banco/09-avaliacao.sql`)
 - [x] Etapa 10: denúncia, bloqueio e painel do moderador (rode `banco/10-moderacao.sql`)
 - [x] Etapa 11: avisos dentro do app (rode `banco/11-avisos.sql`)
+- [x] Etapa 12: modo sem internet mínimo (mostra o último que carregou; nada é enviado sem sinal)
