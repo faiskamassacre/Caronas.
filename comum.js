@@ -181,7 +181,7 @@ const TEXTO_A_COMBINAR = 'Pode deixar em branco: aparece "A combinar" e vocês a
 
 // Lista de cidades e povoados, em ordem alfabética
 async function carregarLugares() {
-  const { data, error } = await banco.from('lugar').select('id, nome, tipo, cidade_de_referencia').order('nome');
+  const { data, error } = await banco.from('lugar').select('id, nome, tipo, cidade_de_referencia, latitude, longitude').order('nome');
   if (error) throw error;
   return data;
 }
@@ -267,6 +267,95 @@ function escreverLugarNovo(lugares) {
   });
 }
 
+// Caixinha logo embaixo do campo, onde ficam "Usar minha localização" e "Outro lugar"
+function caixaDeAcoes(select) {
+  const rotulo = select.closest('.campo') || select;
+  let caixa = rotulo.nextElementSibling;
+  if (!caixa || !caixa.classList.contains('acoes-lugar')) {
+    caixa = document.createElement('div');
+    caixa.className = 'acoes-lugar';
+    rotulo.insertAdjacentElement('afterend', caixa);
+  }
+  return caixa;
+}
+
+// ---------- Usar minha localização ----------
+// Pega o GPS do aparelho e escolhe a cidade cadastrada mais perto.
+// A posição da pessoa não é guardada em lugar nenhum.
+const DISTANCIA_MAXIMA_KM = 40;
+
+function distanciaKm(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180;
+  const a = Math.sin((lat2 - lat1) * r / 2) ** 2 +
+    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+
+function lugarMaisPerto(lugares, lat, lon) {
+  let melhor = null;
+  lugares.forEach(function (l) {
+    if (l.latitude == null || l.longitude == null) return;
+    const d = distanciaKm(lat, lon, Number(l.latitude), Number(l.longitude));
+    if (!melhor || d < melhor.km) melhor = { lugar: l, km: d };
+  });
+  return melhor;
+}
+
+function pegarPosicao() {
+  return new Promise(function (resolver, rejeitar) {
+    if (!navigator.geolocation) { rejeitar({ code: 'sem-gps' }); return; }
+    navigator.geolocation.getCurrentPosition(resolver, rejeitar,
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 });
+  });
+}
+
+function ligarMinhaLocalizacao(select, pegarLugares) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'link-botao botao-localizacao';
+  botao.textContent = '📍 Usar minha localização';
+  const caixa = caixaDeAcoes(select);
+  caixa.insertBefore(botao, caixa.firstChild);
+  botao.addEventListener('click', async function () {
+    botao.disabled = true;
+    botao.textContent = '📍 Procurando...';
+    try {
+      const pos = await pegarPosicao();
+      const perto = lugarMaisPerto(pegarLugares(), pos.coords.latitude, pos.coords.longitude);
+      if (!perto) {
+        await mostrarAviso('Não deu', 'As cidades ainda não têm posição cadastrada. Escolha na lista.');
+      } else if (perto.km > DISTANCIA_MAXIMA_KM) {
+        await mostrarAviso('Longe das cidades do app',
+          'Você está a uns ' + Math.round(perto.km) + ' km de ' + perto.lugar.nome + ', a cidade mais perto do app.\n' +
+          'Escolha na lista ou use "Outro lugar".');
+      } else {
+        select.value = String(perto.lugar.id);
+        select.dispatchEvent(new Event('change'));
+        botao.textContent = '📍 ' + perto.lugar.nome + ' (pela sua localização)';
+        botao.disabled = false;
+        return;
+      }
+    } catch (erro) {
+      console.log(erro);
+      if (erro && erro.code === 1) {
+        await mostrarAviso('Localização bloqueada',
+          'O navegador não deixou o app ver sua localização.\n' +
+          'Para liberar: toque no desenho ao lado do endereço do site (no alto da tela), depois em "Permissões" ou "Local", e escolha "Permitir".\n' +
+          'Ou escolha a cidade na lista.');
+      } else {
+        await mostrarAviso('Não achei sua localização',
+          'Confira se a localização (GPS) do aparelho está ligada e tente de novo. Ou escolha a cidade na lista.');
+      }
+    }
+    botao.textContent = '📍 Usar minha localização';
+    botao.disabled = false;
+  });
+  // Se a pessoa trocar na lista, o botão volta ao normal
+  select.addEventListener('change', function (e) {
+    if (e.isTrusted) botao.textContent = '📍 Usar minha localização';
+  });
+}
+
 // Liga a opção "Outro lugar" de uma caixa de escolha.
 // pegarLugares(): a lista atual; aoCriar(id): recarrega as listas e escolhe o lugar novo.
 function ligarOutroLugar(select, pegarLugares, aoCriar) {
@@ -279,7 +368,7 @@ function ligarOutroLugar(select, pegarLugares, aoCriar) {
   const rotulo = select.closest('.campo');
   const nomeDoCampo = rotulo && rotulo.querySelector('span') ? rotulo.querySelector('span').textContent : '';
   if (nomeDoCampo) botao.setAttribute('aria-label', 'Outro lugar em "' + nomeDoCampo + '" (escrever)');
-  (rotulo || select).insertAdjacentElement('afterend', botao);
+  caixaDeAcoes(select).appendChild(botao);
   botao.addEventListener('click', function () {
     if (select.value !== 'outro') anterior = select.value;
     select.value = 'outro';

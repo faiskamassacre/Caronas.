@@ -44,6 +44,7 @@ async function recarregarLugares() {
   preencherLugares($('origem'), lugares, true);
   preencherLugares($('destino'), lugares, true);
 }
+ligarMinhaLocalizacao($('origem'), function () { return lugares; });
 ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
 

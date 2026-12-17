@@ -42,6 +42,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/12-ajustes.sql` | Ajustes do teste completo: preço de povoado com rota direta, máximo pelo trecho do passageiro, viagem lotada recusa os pedidos que sobraram |
 | `banco/14-cidades-da-regiao.sql` | As 20 cidades da região e a distância de estrada entre todas (190 rotas) |
 | `banco/15-lugar-proprio.sql` | "Outro lugar": cada pessoa pode escrever um lugar que não está na lista (zona rural) |
+| `banco/16-localizacao.sql` | Posição de cada cidade, para o botão "Usar minha localização" |
 | `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
@@ -143,3 +144,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Avisos com o app fechado (crie a função `enviar-push` e rode `banco/13-push.sql`)
 - [x] Visual novo (tudo pelas variáveis do `estilo.css`)
 - [x] Outro lugar (zona rural) e valor "a combinar" (rode `banco/15-lugar-proprio.sql`)
+- [x] Usar minha localização em "Saindo de" (rode `banco/16-localizacao.sql`)
