@@ -325,7 +325,7 @@ button:disabled { opacity: .6; }
   font-weight: 700;
   text-decoration: underline;
 }
-.botao-outro-lugar { align-self: flex-start; margin-top: -.6rem; }
+.acoes-lugar { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin-top: -.6rem; }
 .botao-link-simples {
   display: block; margin: 1rem auto 0; padding: .6rem 1rem; min-height: 2.75rem;
   background: none; border: none; font: inherit; font-size: .9rem;

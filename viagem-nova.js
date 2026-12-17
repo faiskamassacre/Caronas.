@@ -55,6 +55,7 @@ async function recarregarLugares() {
   lugares = await carregarLugares();
   montarListas();
 }
+ligarMinhaLocalizacao($('origem'), function () { return lugares; });
 ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
 
