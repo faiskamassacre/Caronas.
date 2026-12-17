@@ -117,7 +117,22 @@ button { font-family: inherit; cursor: pointer; }
   border: 2px solid var(--verde-medio);
   border-radius: 1rem;
 }
+.atalho { position: relative; }
 .atalho span { font-size: 1.5rem; }
+.atalho .contador-bolinha {
+  position: absolute;
+  top: .4rem;
+  right: .6rem;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 .4rem;
+  border-radius: 1rem;
+  background: var(--erro);
+  color: var(--branco);
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.7rem;
+}
 .atalho:active { background: var(--verde-claro); }
 
 /* Contorno bem visível para quem navega pelo teclado */
@@ -394,6 +409,22 @@ button:disabled { opacity: .6; }
 .botao-cartao { margin-top: .9rem; min-height: 3.2rem; }
 .vazio { text-align: center; font-size: 1.1rem; color: #45604c; padding: 1rem 0; }
 .cartao-pessoa-grande { display: block; color: inherit; text-decoration: none; }
+
+/* Reservas */
+.titulo-secao { font-size: 1.15rem; color: var(--verde-escuro); margin: 1.4rem 0 .7rem; }
+.cartao > p { margin: .35rem 0 0; }
+.cartao-situacao { font-weight: 700; color: #45604c; }
+.botoes-resposta { margin-top: .9rem; }
+.botao-whatsapp { background: #128c4a; }
+.opcoes-uma-coluna { grid-template-columns: 1fr !important; }
+.opcoes-uma-coluna .opcao { white-space: normal; }
+.aviso-faixa {
+  background: #d4eedc;
+  border-left: .4rem solid var(--verde);
+  border-radius: .6rem;
+  padding: .8rem 1rem;
+  font-weight: 700;
+}
 
 /* Termos e privacidade */
 .texto-longo h2 { font-size: 1.15rem; color: var(--verde-escuro); margin: 1.4rem 0 .4rem; }

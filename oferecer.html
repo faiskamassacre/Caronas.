@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oferecer vaga · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="javascript:history.back()" aria-label="Voltar">‹</a>
+    <h1>Oferecer vaga</h1>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+
+    <section id="conteudo" hidden>
+      <h2 class="titulo-secao">O pedido</h2>
+      <ul id="pedido" class="lista-cartoes"></ul>
+
+      <form id="formulario" class="formulario" novalidate>
+        <fieldset class="campo">
+          <legend>Em qual viagem sua?</legend>
+          <div id="viagens" class="opcoes opcoes-uma-coluna"></div>
+        </fieldset>
+
+        <label class="campo">
+          <span>Valor por vaga (R$)</span>
+          <input id="valor" type="number" inputmode="decimal" min="0" step="0.5">
+          <small id="valor-ajuda"></small>
+        </label>
+
+        <p class="erro-texto" role="alert"></p>
+        <button type="submit" class="botao-ok">Oferecer vaga</button>
+      </form>
+
+      <!-- Sem viagem que sirva -->
+      <section id="sem-viagem" class="cartao-perfil" hidden>
+        <p class="destaque">Você não tem viagem nesse dia para essa rota.</p>
+        <p>Crie a viagem e depois volte aqui para oferecer a vaga.</p>
+        <a id="criar-viagem" class="botao-ok botao-link" href="viagem-nova.html">Criar viagem para esse pedido</a>
+      </section>
+    </section>
+
+    <section id="enviado" class="cartao-perfil" hidden>
+      <p class="icone-grande" aria-hidden="true">✅</p>
+      <h2>Oferta enviada!</h2>
+      <p>O passageiro vai aceitar, recusar ou fazer uma contraproposta. Acompanhe em Minhas viagens.</p>
+      <a class="botao-ok botao-link" href="minhas-viagens.html">Ir para Minhas viagens</a>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="oferecer.js"></script>
+</body>
+</html>

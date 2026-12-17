@@ -87,6 +87,8 @@ function mostrarAviso(titulo, texto, botoes) {
 // Mostra um erro de forma simples
 function mostrarErro(erro) {
   console.error(erro);
+  // Regras do banco (ex.: "Só sobraram 2 vagas") já vêm com uma frase pronta
+  if (erro && erro.code === 'P0001') return mostrarAviso('Não deu certo', erro.message);
   const semInternet = !navigator.onLine;
   return mostrarAviso('Algo deu errado',
     semInternet ? 'Precisa de internet. Tente de novo quando tiver sinal.'
@@ -176,6 +178,34 @@ function preencherResumo(lista, linhas) {
     const dd = document.createElement('dd'); dd.textContent = l[1];
     lista.appendChild(dt); lista.appendChild(dd);
   });
+}
+
+// Abre o WhatsApp da pessoa com uma mensagem pronta
+function abrirWhatsApp(telefone, texto) {
+  const numero = soNumeros(telefone);
+  const comPais = numero.length <= 11 ? '55' + numero : numero;
+  window.open('https://wa.me/' + comPais + '?text=' + encodeURIComponent(texto), '_blank');
+}
+
+// "qui., 17 de dez. · 07:00"
+function diaEHora(dataHora) {
+  const d = new Date(dataHora);
+  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
+    d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Número de reservas esperando minha resposta (para o número no atalho)
+async function reservasEsperandoMinhaResposta(usuario) {
+  const { data, error } = await banco.from('reserva')
+    .select('id, proposto_por, passageiro, situacao, viagem(motorista, data_hora)')
+    .in('situacao', ['pendente', 'contraproposta']);
+  if (error) throw error;
+  const agora = new Date();
+  return data.filter(function (r) {
+    if (!r.viagem || new Date(r.viagem.data_hora) < agora) return false;
+    const meuLado = r.viagem.motorista === usuario.id ? 'motorista' : 'passageiro';
+    return r.proposto_por !== meuLado;
+  }).length;
 }
 
 // Endereço da foto: a pessoa escolhida, ou um desenho padrão

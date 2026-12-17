@@ -3,9 +3,14 @@
 const $ = function (id) { return document.getElementById(id); };
 const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
 
+let eu = null;
+let viagem = null;
+let teto = null;
+let vagas = 1;
+
 (async function comecar() {
   try {
-    const eu = await exigirCadastro();
+    eu = await exigirCadastro();
     if (!eu) return;
     const id = new URLSearchParams(location.search).get('id');
     const [rv, lugares] = await Promise.all([
@@ -17,6 +22,7 @@ const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: 
     ]);
     if (rv.error) throw rv.error;
     const v = rv.data;
+    viagem = v;
     if (!v) { $('carregando').textContent = 'Essa viagem não existe mais.'; return; }
 
     const nomeDoLugar = function (lid) {
@@ -51,6 +57,22 @@ const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: 
     } else if (acabou) {
       $('pedir-vaga').disabled = true;
       $('pedir-vaga').textContent = v.cancelada_em ? 'Viagem cancelada' : (v.vagas_livres < 1 ? 'Sem vagas' : 'Essa viagem já saiu');
+    } else {
+      // Já pedi vaga aqui? Mostra a situação em vez do botão
+      const rr = await banco.from('reserva').select('situacao').eq('viagem', v.id).eq('passageiro', eu.usuario.id)
+        .in('situacao', ['pendente', 'contraproposta', 'aceita']).limit(1);
+      if (rr.error) throw rr.error;
+      if (rr.data.length) {
+        const textos = { pendente: 'Você já pediu vaga nessa viagem. Esperando o motorista.',
+                         contraproposta: 'Há uma contraproposta nessa viagem. Veja em Minhas viagens.',
+                         aceita: 'Sua vaga nessa viagem está confirmada! ✅' };
+        $('minha-reserva').textContent = textos[rr.data[0].situacao];
+        $('minha-reserva').hidden = false;
+        $('pedir-vaga').textContent = 'Ver em Minhas viagens';
+        $('pedir-vaga').dataset.ir = 'minhas-viagens.html';
+      }
+      const rp = await banco.rpc('teto_da_viagem', { p_viagem: v.id });
+      teto = rp.error ? null : rp.data;
     }
 
     $('carregando').hidden = true;
@@ -61,6 +83,56 @@ const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: 
   }
 })();
 
+// ---------- Pedir vaga ----------
+
+function maxVagas() { return Math.min(4, viagem.vagas_livres); }
+function atualizarVagas() {
+  $('vagas').textContent = vagas;
+  $('vagas-menos').disabled = vagas <= 1;
+  $('vagas-mais').disabled = vagas >= maxVagas();
+}
+$('vagas-menos').addEventListener('click', function () { vagas--; atualizarVagas(); });
+$('vagas-mais').addEventListener('click', function () { vagas++; atualizarVagas(); });
+
 $('pedir-vaga').addEventListener('click', function () {
-  mostrarAviso('Em breve', 'Pedir vaga chega na próxima etapa do app.');
+  if (this.dataset.ir) { location.href = this.dataset.ir; return; }
+  vagas = 1;
+  atualizarVagas();
+  $('valor').value = viagem.preco_vaga != null ? Number(viagem.preco_vaga) : '';
+  $('valor-ajuda').textContent = 'Preço do motorista: ' + (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') +
+    '. Você pode oferecer outro valor' + (teto != null ? ' (máximo ' + dinheiro(teto) + ').' : '.');
+  $('conteudo').hidden = true;
+  $('formulario').hidden = false;
+  window.scrollTo(0, 0);
+});
+
+$('cancelar').addEventListener('click', function () {
+  $('formulario').hidden = true;
+  $('conteudo').hidden = false;
+});
+
+$('formulario').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const erro = this.querySelector('.erro-texto');
+  erro.textContent = '';
+  const valor = Number(String($('valor').value).replace(',', '.'));
+  if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva o valor por vaga.'; return; }
+  if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para essa viagem é ' + dinheiro(teto) + '.'; return; }
+  if (!navigator.onLine) { erro.textContent = 'Precisa de internet para pedir vaga.'; return; }
+
+  const botao = this.querySelector('[type=submit]');
+  botao.disabled = true;
+  botao.textContent = 'Enviando...';
+  try {
+    const { error } = await banco.rpc('pedir_vaga', {
+      p_viagem: viagem.id, p_vagas: vagas, p_valor: valor, p_observacoes: $('obs').value.trim() || null
+    });
+    if (error) throw error;
+    $('formulario').hidden = true;
+    $('enviado').hidden = false;
+  } catch (err) {
+    botao.disabled = false;
+    botao.textContent = 'Enviar pedido de vaga';
+    mostrarErro(err);
+  }
 });
