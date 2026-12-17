@@ -305,3 +305,47 @@ async function enviarFoto(usuario, arquivo) {
   const { data } = banco.storage.from('fotos').getPublicUrl(nome);
   return data.publicUrl + '?v=' + Date.now(); // o "?v=" faz a foto nova aparecer na hora
 }
+
+// ---------- Denúncia e bloqueio (etapa 10) ----------
+
+// Pergunta o motivo e envia a denúncia. Devolve true se enviou.
+async function denunciarPessoa(pessoa, idDaViagem) {
+  const motivo = await mostrarAviso('Denunciar ' + pessoa.nome + '?',
+    'Escolha o motivo. Só o moderador vê a denúncia, e a pessoa não fica sabendo quem denunciou.',
+    [
+      { texto: 'Comportamento ruim', valor: 'comportamento', principal: true },
+      { texto: 'Golpe ou cobrança errada', valor: 'golpe', principal: true },
+      { texto: 'Perfil falso', valor: 'perfil_falso', principal: true },
+      { texto: 'Outro motivo', valor: 'outro', principal: true },
+      { texto: 'Voltar', valor: null }
+    ]);
+  if (!motivo) return false;
+  if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return false; }
+  try {
+    const { error } = await banco.rpc('denunciar', { p_pessoa: pessoa.id, p_motivo: motivo, p_viagem: idDaViagem || null });
+    if (error) throw error;
+    await mostrarAviso('Denúncia enviada', 'Obrigado. O moderador vai analisar.\nSe quiser parar de ver essa pessoa, toque em "Bloquear" no perfil dela.');
+    return true;
+  } catch (erro) {
+    await mostrarErro(erro);
+    return false;
+  }
+}
+
+// Avisos do moderador ainda não lidos: mostra um por um e marca como lidos
+async function mostrarAvisosDoModerador() {
+  const { data, error } = await banco.from('aviso').select('id, texto')
+    .eq('tipo', 'moderacao').eq('lido', false).order('criado_em');
+  if (error || !data) return;
+  for (const a of data) {
+    await mostrarAviso('Aviso do moderador', a.texto);
+    await banco.from('aviso').update({ lido: true }).eq('id', a.id);
+  }
+}
+
+// Número de denúncias abertas (para a bolinha do moderador)
+async function denunciasAbertas() {
+  const { count, error } = await banco.from('denuncia').select('id', { count: 'exact', head: true }).eq('situacao', 'aberta');
+  if (error) throw error;
+  return count || 0;
+}

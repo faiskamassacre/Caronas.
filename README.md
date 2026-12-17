@@ -20,6 +20,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `viagem.html` / `viagem.js` | Detalhes de uma viagem e Pedir vaga |
 | `oferecer.html` / `oferecer.js` | Motorista oferece vaga num pedido do mural |
 | `minhas-viagens.html` / `minhas-viagens.js` | Minhas viagens: reservas, viagens que vou dirigir, pedidos, cancelar, não apareceu, compartilhar |
+| `moderador.html` / `moderador.js` | Painel do moderador: denúncias, contas suspensas, preço por km, lugares e rotas |
 | `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
 | `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
@@ -35,6 +36,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/07-reservas.sql` | Pedir vaga, oferecer vaga, aceitar, recusar e contraproposta |
 | `banco/08-cancelamento.sql` | Cancelar reserva e viagem, não apareceu e nível de cancelamento |
 | `banco/09-avaliacao.sql` | Nota média em estrelas de cada pessoa |
+| `banco/10-moderacao.sql` | Denunciar, ações do moderador (arquivar, avisar, suspender, reativar) |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -111,3 +113,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 7: reservas, contraproposta e WhatsApp
 - [x] Etapa 8: minhas viagens e cancelamento (rode `banco/08-cancelamento.sql`)
 - [x] Etapa 9: avaliação com estrelas (rode `banco/09-avaliacao.sql`)
+- [x] Etapa 10: denúncia, bloqueio e painel do moderador (rode `banco/10-moderacao.sql`)
