@@ -96,16 +96,6 @@ function mostrarMensagem(m) {
   li.appendChild(quem);
   li.appendChild(texto);
   li.appendChild(rodape);
-  if (!minha) {
-    const denunciar = document.createElement('button');
-    denunciar.type = 'button';
-    denunciar.className = 'link-botao mensagem-denunciar';
-    denunciar.textContent = 'Denunciar';
-    denunciar.setAttribute('aria-label', 'Denunciar a mensagem "' + m.texto.slice(0, 40) + '"');
-    denunciar.addEventListener('click', function () { denunciarMensagem(m); });
-    rodape.appendChild(document.createTextNode(' · '));
-    rodape.appendChild(denunciar);
-  }
   $('mensagens').appendChild(li);
   $('sem-mensagens').hidden = true;
 }
@@ -171,19 +161,3 @@ $('texto').addEventListener('input', function () { $('formulario').querySelector
 $('texto').addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('formulario').requestSubmit(); }
 });
-
-async function denunciarMensagem(m) {
-  const motivo = await mostrarAviso('Denunciar esta mensagem?',
-    '“' + m.texto.slice(0, 120) + '”\nSó o moderador vê a denúncia, e a pessoa não fica sabendo quem denunciou.',
-    [
-      { texto: 'Comportamento ruim', valor: 'comportamento', principal: true },
-      { texto: 'Golpe ou cobrança errada', valor: 'golpe', principal: true },
-      { texto: 'Outro motivo', valor: 'outro', principal: true },
-      { texto: 'Voltar', valor: null }
-    ]);
-  if (!motivo) return;
-  if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
-  const { error } = await banco.rpc('denunciar_mensagem', { p_mensagem: m.id, p_motivo: motivo });
-  if (error) { mostrarErro(error); return; }
-  await mostrarAviso('Denúncia enviada', 'Obrigado. O moderador vai analisar.\nSe quiser parar de falar com essa pessoa, toque em "Bloquear" no perfil dela.');
-}

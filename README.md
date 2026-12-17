@@ -44,7 +44,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/15-lugar-proprio.sql` | "Outro lugar": cada pessoa pode escrever um lugar que não está na lista (zona rural) |
 | `banco/16-localizacao.sql` | Posição de cada cidade, para o botão "Usar minha localização" |
 | `banco/17-alerta.sql` | Alerta de viagem: "Me avise quando tiver viagem" |
-- [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`)
+- [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`); tela "💬 Conversas" na tela inicial
 | `banco/18-chat.sql` | Conversa dentro do app (chat) depois da reserva aceita, com denúncia de mensagem |
 | `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
@@ -149,4 +149,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Outro lugar (zona rural) e valor "a combinar" (rode `banco/15-lugar-proprio.sql`)
 - [x] Usar minha localização em "Saindo de" (rode `banco/16-localizacao.sql`)
 - [x] Alerta de viagem: "Me avise quando tiver viagem" no mural (rode `banco/17-alerta.sql`)
-- [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`)
+- [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`); tela "💬 Conversas" na tela inicial
