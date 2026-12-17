@@ -19,7 +19,12 @@
     // Avisos não lidos (e os que chegarem com o app aberto)
     let naoLidos = await avisosNaoLidos();
     mostrarBolinhaDeAvisos(naoLidos);
-    ouvirAvisos(usuario, function () { naoLidos++; mostrarBolinhaDeAvisos(naoLidos); });
+    ouvirAvisos(usuario, function (aviso) {
+      naoLidos++; mostrarBolinhaDeAvisos(naoLidos);
+      if (aviso && aviso.tipo === 'mensagem') mostrarBolinhaDeConversas();
+    });
+    // Conversas com mensagem nova
+    mostrarBolinhaDeConversas();
     // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
     prepararConviteDoPush();
     conferirAvisosNoCelular();
@@ -59,6 +64,16 @@ async function prepararConviteDoPush() {
       convite.hidden = true;
     }
   };
+}
+
+async function mostrarBolinhaDeConversas() {
+  const { count, error } = await banco.from('aviso').select('id', { count: 'exact', head: true })
+    .eq('tipo', 'mensagem').eq('lido', false);
+  if (error) { console.log(error); return; }
+  const bolinha = document.getElementById('contador-conversas');
+  bolinha.textContent = count;
+  bolinha.setAttribute('aria-label', count + (count === 1 ? ' conversa com mensagem nova' : ' conversas com mensagem nova'));
+  bolinha.hidden = !count;
 }
 
 function mostrarBolinhaDeAvisos(n) {
