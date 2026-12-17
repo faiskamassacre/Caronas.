@@ -319,10 +319,14 @@ button:disabled { opacity: .6; }
   background: var(--branco);
   color: var(--texto);
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .campo textarea { resize: vertical; }
 .campo select:focus, .campo textarea:focus { outline: 3px solid #f5b700; border-color: var(--verde); }
-.lado-a-lado { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.lado-a-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; }
+.lado-a-lado .campo { min-width: 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
 .chip {
@@ -491,3 +495,12 @@ button:disabled { opacity: .6; }
 .cartao-aviso:not(.nao-lido) { background: #f4faf6; box-shadow: none; }
 .pagina a.cartao-aviso { color: var(--texto); font-weight: 400; }
 .pagina a.cartao-aviso.nao-lido { font-weight: 700; }
+
+/* ---------- Ajustes do teste completo ---------- */
+/* Caixinhas e bolinhas de marcar maiores, mais fáceis de tocar */
+input[type=checkbox], input[type=radio] { width: 1.4rem; height: 1.4rem; accent-color: var(--verde); flex-shrink: 0; }
+/* Links do rodapé com área de toque maior */
+.links-rodape a { display: inline-block; padding: .6rem .4rem; }
+/* Atalhos de baixo: quebram em duas linhas se não couberem (ex.: moderador com 4 botões) */
+.atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); }
+.atalho { min-width: 0; }

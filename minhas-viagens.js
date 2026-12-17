@@ -43,7 +43,7 @@ async function carregar() {
   const ha30dias = new Date(agora.getTime() - 30 * 86400000);
   const [rr, rv, rp, ra] = await Promise.all([
     banco.from('reserva')
-      .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
+      .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), pedido:pedido_mural(origem, destino), ' +
               'viagem(id, motorista, origem, destino, data_hora, ponto_encontro, cancelada_em, perfil(id, nome, foto), veiculo(tipo, modelo, cor))')
       .order('criada_em', { ascending: false })
       .limit(150),
@@ -178,6 +178,11 @@ function cartaoReserva(r, souMotorista, grupo) {
   const li = cartaoComPessoa(outra, legenda);
 
   texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
+  // Quando a reserva veio de um pedido do mural, mostra o trecho do passageiro
+  if (r.pedido && (r.pedido.origem !== v.origem || r.pedido.destino !== v.destino)) {
+    texto(li, 'cartao-parada', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
+      nomeDoLugar(r.pedido.origem) + ' → ' + nomeDoLugar(r.pedido.destino));
+  }
   texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + r.vagas + (r.vagas === 1 ? ' vaga' : ' vagas'));
   if (r.situacao === 'aceita') {
     texto(li, 'cartao-info', 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
@@ -387,11 +392,11 @@ function botoesDeResposta(r) {
     const span = document.createElement('span');
     span.textContent = 'Novo valor por vaga (R$)';
     const campo = document.createElement('input');
-    campo.type = 'number';
+    campo.type = 'text';
     campo.inputMode = 'decimal';
     campo.min = '0';
     campo.step = '0.5';
-    campo.value = r.valor_proposto != null ? Number(r.valor_proposto) : '';
+    campo.value = valorNoCampo(r.valor_proposto);
     const dica = document.createElement('small');
     dica.textContent = 'Só dá para fazer uma contraproposta. Depois a outra pessoa aceita ou recusa.';
     rotulo.appendChild(span);
@@ -447,13 +452,14 @@ function responder(r, acao, valor) {
 }
 
 async function cancelarReserva(r, confirmada) {
-  const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : 'Desistir?',
+  const souMotorista = r.viagem.motorista === eu.usuario.id;
+  const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : (souMotorista ? 'Retirar a oferta?' : 'Desistir?'),
     confirmada
       ? 'A outra pessoa vai ver o cancelamento e a vaga volta para o mural.\nCancelar uma reserva confirmada conta no seu nível de cancelamento.'
       : 'Sua proposta será retirada. Isso não conta como cancelamento.',
-    [{ texto: confirmada ? 'Sim, cancelar' : 'Sim, desistir', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+    [{ texto: confirmada ? 'Sim, cancelar' : (souMotorista ? 'Sim, retirar' : 'Sim, desistir'), valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
   if (!certeza) return;
-  chamar('cancelar_reserva', { p_reserva: r.id }, confirmada ? 'Reserva cancelada. Avise a outra pessoa pelo WhatsApp, se puder.' : 'Pronto, você desistiu.');
+  chamar('cancelar_reserva', { p_reserva: r.id }, confirmada ? 'Reserva cancelada. Avise a outra pessoa pelo WhatsApp, se puder.' : (souMotorista ? 'Oferta retirada.' : 'Pronto, você desistiu.'));
 }
 
 async function cancelarViagem(v, comPassageiros) {

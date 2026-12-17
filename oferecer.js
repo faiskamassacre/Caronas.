@@ -55,7 +55,10 @@ function nomeDoLugar(id) {
       return;
     }
 
+    // O máximo é o do trecho do passageiro (se a rota existir), senão o da viagem
+    const precoDoTrecho = await buscarPreco(pedido.origem, pedido.destino).catch(function () { return null; });
     await Promise.all(servem.map(async function (v) {
+      if (precoDoTrecho && precoDoTrecho.teto != null) { tetos[v.id] = precoDoTrecho.teto; return; }
       const r = await banco.rpc('teto_da_viagem', { p_viagem: v.id });
       tetos[v.id] = r.error ? null : r.data;
     }));
@@ -74,7 +77,7 @@ function nomeDoLugar(id) {
         ' · ' + diaEHora(v.data_hora) + ' · ' + v.vagas_livres + ' livre(s)'));
       $('viagens').appendChild(rotulo);
     });
-    $('valor').value = pedido.valor_oferecido != null ? Number(pedido.valor_oferecido) : '';
+    $('valor').value = valorNoCampo(pedido.valor_oferecido);
     atualizarAjuda();
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
@@ -91,7 +94,7 @@ function atualizarAjuda() {
   const teto = tetos[viagemEscolhida()];
   $('valor-ajuda').textContent = 'O passageiro ofereceu ' +
     (pedido.valor_oferecido != null ? dinheiro(pedido.valor_oferecido) : 'um valor a combinar') + '.' +
-    (teto != null ? ' Máximo para essa viagem: ' + dinheiro(teto) + '.' : '');
+    (teto != null ? ' Máximo para esse trecho: ' + dinheiro(teto) + '.' : '');
 }
 
 function mostrarPedido() {
@@ -133,7 +136,7 @@ $('formulario').addEventListener('submit', async function (e) {
   if (!viagemId) { erro.textContent = 'Escolha a viagem.'; return; }
   if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   const teto = tetos[viagemId];
-  if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para essa viagem é ' + dinheiro(teto) + '.'; return; }
+  if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para esse trecho é ' + dinheiro(teto) + '.'; return; }
   if (!navigator.onLine) { erro.textContent = 'Precisa de internet para oferecer vaga.'; return; }
 
   const botao = this.querySelector('[type=submit]');

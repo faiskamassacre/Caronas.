@@ -133,7 +133,7 @@ function prepararPasso2() {
   atualizarVagas();
 
   if (preco) {
-    if (!$('preco').value) $('preco').value = Number(preco.sugerido);
+    if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
     $('preco').max = preco.teto;
     $('preco-ajuda').textContent = 'Sugerido: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km). Máximo: ' + dinheiro(preco.teto) + '.';
