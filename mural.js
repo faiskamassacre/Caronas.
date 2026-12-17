@@ -102,6 +102,7 @@ async function carregar() {
 }
 
 function mostrarBotaoDoFim(filtro) {
+  if (TIPO === 'viagens') mostrarCaixaDeAlerta(filtro);
   const consulta = new URLSearchParams();
   if (filtro.origem) consulta.set('origem', filtro.origem);
   if (filtro.destino) consulta.set('destino', filtro.destino);
@@ -114,6 +115,56 @@ function mostrarBotaoDoFim(filtro) {
     $('publicar-viagem').hidden = false;
   }
 }
+
+// ---------- Alerta de viagem ("Me avise quando tiver viagem") ----------
+
+function textoDoAlerta(filtro) {
+  const dia = filtro.dia
+    ? 'no dia ' + new Date(filtro.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    : 'em qualquer dia';
+  return (filtro.origem ? 'De ' + nomeDoLugar(filtro.origem) : 'De qualquer lugar') +
+    ' para ' + nomeDoLugar(filtro.destino) + ', ' + dia;
+}
+
+function mostrarCaixaDeAlerta(filtro) {
+  $('caixa-alerta').hidden = false;
+  if (!filtro.destino) {
+    $('alerta-texto').textContent = 'Escolha acima para onde você vai ("Indo para"). Quando um motorista publicar essa viagem, o app te avisa.';
+  } else {
+    $('alerta-texto').textContent = textoDoAlerta(filtro) + '. Quando um motorista publicar essa viagem, o app te avisa.';
+  }
+}
+
+$('criar-alerta').addEventListener('click', async function () {
+  const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
+  if (!filtro.destino) {
+    await mostrarAviso('Para onde você vai?', 'Escolha o lugar em "Indo para" (no alto da tela) e toque de novo em "Me avise".');
+    $('destino').focus();
+    return;
+  }
+  const botao = $('criar-alerta');
+  botao.disabled = true;
+  const { error } = await banco.from('alerta_viagem')
+    .insert({ origem: filtro.origem, destino: filtro.destino, data: filtro.dia || null });
+  botao.disabled = false;
+  if (error) {
+    if (error.code === 'P0001') await mostrarAviso('Não deu', error.message);
+    else if (!navigator.onLine) await mostrarAviso('Sem internet', 'Precisa de internet para criar o alerta.');
+    else mostrarErro(error);
+    return;
+  }
+  const situacao = await situacaoDosAvisosNoCelular();
+  const texto = textoDoAlerta(filtro) + '.\nQuando sair uma viagem assim, aparece um aviso no 🔔 do app.';
+  if (situacao === 'desligado') {
+    const ligar = await mostrarAviso('Alerta criado', texto + '\nQuer receber o aviso também com o app fechado?', [
+      { texto: 'Ligar avisos no celular', valor: true, principal: true },
+      { texto: 'Agora não', valor: false }
+    ]);
+    if (ligar && await ligarAvisosNoCelular()) await mostrarAviso('Pronto', 'Os avisos no celular estão ligados.');
+  } else {
+    await mostrarAviso('Alerta criado', texto + (situacao === 'ligado' ? '\nO aviso chega também com o app fechado.' : ''));
+  }
+});
 
 // ---------- Viagens (mural de motoristas) ----------
 

@@ -17,10 +17,18 @@
   </header>
 
   <main class="pagina">
+    <section id="alertas" class="caixa-alerta" aria-labelledby="alertas-titulo">
+      <h2 id="alertas-titulo">🔔 Seus alertas de viagem</h2>
+      <p id="alertas-vazio" class="nota">Você não tem alertas. Para criar, abra "Preciso de carona", escolha para onde vai e toque em "Me avise".</p>
+      <ul id="lista-alertas" class="lista-alertas"></ul>
+      <a class="link-botao" href="mural.html?tipo=viagens">Criar alerta em "Preciso de carona"</a>
+    </section>
+
     <p id="carregando" class="destaque" role="status">Carregando...</p>
     <p id="vazio" class="destaque" hidden>Nenhum aviso por enquanto.</p>
     <button id="marcar-todos" class="botao-secundario" hidden>Marcar todos como lidos</button>
     <ul id="lista-avisos" class="lista-cartoes"></ul>
+
   </main>
 
   <script src="config.js"></script>
