@@ -109,7 +109,7 @@ $('pedir-vaga').addEventListener('click', function () {
   atualizarVagas();
   $('valor').value = valorNoCampo(viagem.preco_vaga);
   $('valor-ajuda').textContent = 'Preço do motorista: ' + (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') +
-    '. Você pode oferecer outro valor' + (teto != null ? ' (máximo ' + dinheiro(teto) + ').' : '.');
+    '. Você pode oferecer outro valor' + (teto != null ? ' (máximo ' + dinheiro(teto) + ').' : '. ' + TEXTO_A_COMBINAR);
   $('conteudo').hidden = true;
   $('formulario').hidden = false;
   window.scrollTo(0, 0);
@@ -124,8 +124,8 @@ $('formulario').addEventListener('submit', async function (e) {
   e.preventDefault();
   const erro = this.querySelector('.erro-texto');
   erro.textContent = '';
-  const valor = Number(String($('valor').value).replace(',', '.'));
-  if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva o valor por vaga.'; return; }
+  const valor = lerValor($('valor'));
+  if (Number.isNaN(valor) || (valor === null && teto != null)) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para essa viagem é ' + dinheiro(teto) + '.'; return; }
   if (!navigator.onLine) { erro.textContent = 'Precisa de internet para pedir vaga.'; return; }
 

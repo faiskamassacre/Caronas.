@@ -166,24 +166,121 @@ function valorNoCampo(n) { return n == null || n === '' ? '' : String(Number(n))
 
 // 30 vira "R$ 30,00"
 function dinheiro(valor) {
+  if (valor == null || valor === '') return 'A combinar';
   return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
 }
 
+// Lê um campo de valor em reais. Vazio = null ("a combinar"). Devolve NaN se estiver errado.
+function lerValor(campo) {
+  const texto = String(campo.value).trim();
+  if (texto === '') return null;
+  const n = Number(texto.replace(',', '.'));
+  return isNaN(n) || n < 0 ? NaN : n;
+}
+const TEXTO_A_COMBINAR = 'Pode deixar em branco: aparece "A combinar" e vocês acertam o valor pelo WhatsApp.';
+
 // Lista de cidades e povoados, em ordem alfabética
 async function carregarLugares() {
-  const { data, error } = await banco.from('lugar').select('id, nome, tipo').order('nome');
+  const { data, error } = await banco.from('lugar').select('id, nome, tipo, cidade_de_referencia').order('nome');
   if (error) throw error;
   return data;
 }
 
-// Preenche uma caixa de escolha (select) com os lugares
-function preencherLugares(select, lugares) {
+// Nome para mostrar: povoado/lugar novo aparece com a cidade de perto
+function nomeComCidade(l, lugares) {
+  if (!l || l.tipo === 'cidade' || !l.cidade_de_referencia) return l ? l.nome : '';
+  const c = (lugares || []).find(function (x) { return x.id === l.cidade_de_referencia; });
+  return c ? l.nome + ' (perto de ' + c.nome + ')' : l.nome;
+}
+
+// Preenche uma caixa de escolha (select) com os lugares.
+// comOutro: põe no fim a opção "Outro lugar (escrever)".
+function preencherLugares(select, lugares, comOutro) {
+  const atual = select.value;
   select.innerHTML = '<option value="">Escolha...</option>';
   lugares.forEach(function (l) {
     const op = document.createElement('option');
     op.value = l.id;
-    op.textContent = l.nome;
+    op.textContent = nomeComCidade(l, lugares);
     select.appendChild(op);
+  });
+  if (comOutro) {
+    const op = document.createElement('option');
+    op.value = 'outro';
+    op.textContent = '➕ Outro lugar (escrever)';
+    select.appendChild(op);
+  }
+  if (atual && atual !== 'outro') select.value = atual;
+}
+
+// Janela para escrever um lugar que não está na lista.
+// Devolve o id do lugar (novo ou que já existia) ou null se desistir.
+function escreverLugarNovo(lugares) {
+  return new Promise(function (resolver) {
+    const anterior = document.activeElement;
+    const fundo = document.createElement('div');
+    fundo.className = 'aviso';
+    fundo.setAttribute('role', 'dialog');
+    fundo.setAttribute('aria-modal', 'true');
+    fundo.setAttribute('aria-labelledby', 'lugar-novo-titulo');
+    const cidades = lugares.filter(function (l) { return l.tipo === 'cidade'; });
+    fundo.innerHTML =
+      '<form class="aviso-caixa formulario" novalidate>' +
+      '<h2 id="lugar-novo-titulo">Outro lugar</h2>' +
+      '<p>Escreva o nome do lugar (fazenda, povoado, ponto conhecido) e diga de qual cidade fica perto.</p>' +
+      '<label class="campo"><span>Nome do lugar</span>' +
+      '<input id="lugar-novo-nome" type="text" maxlength="50" autocomplete="off" placeholder="Ex.: Fazenda Boa Vista"></label>' +
+      '<label class="campo"><span>Fica perto de qual cidade?</span><select id="lugar-novo-cidade"></select></label>' +
+      '<p class="erro-texto" role="alert"></p>' +
+      '<button type="submit" class="botao-ok">Usar esse lugar</button>' +
+      '<button type="button" class="botao-secundario" data-sair>Voltar</button>' +
+      '</form>';
+    document.body.appendChild(fundo);
+    preencherLugares(fundo.querySelector('#lugar-novo-cidade'), cidades);
+    const form = fundo.querySelector('form');
+    const erro = fundo.querySelector('.erro-texto');
+    function fechar(valor) {
+      fundo.remove();
+      if (anterior && anterior.focus) anterior.focus();
+      resolver(valor);
+    }
+    fundo.querySelector('[data-sair]').addEventListener('click', function () { fechar(null); });
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      erro.textContent = '';
+      const nome = fundo.querySelector('#lugar-novo-nome').value.trim();
+      const cidade = Number(fundo.querySelector('#lugar-novo-cidade').value);
+      if (nome.length < 3) { erro.textContent = 'Escreva o nome do lugar.'; return; }
+      if (!cidade) { erro.textContent = 'Escolha de qual cidade fica perto.'; return; }
+      const botao = form.querySelector('.botao-ok');
+      botao.disabled = true;
+      const { data, error } = await banco.rpc('criar_lugar', { p_nome: nome, p_cidade: cidade });
+      botao.disabled = false;
+      if (error) {
+        if (error.code === 'P0001') erro.textContent = error.message;
+        else erro.textContent = navigator.onLine ? 'Não deu certo. Tente de novo.' : 'Precisa de internet para criar um lugar.';
+        return;
+      }
+      fechar(data);
+    });
+    fundo.querySelector('#lugar-novo-nome').focus();
+  });
+}
+
+// Liga a opção "Outro lugar" de uma caixa de escolha.
+// pegarLugares(): a lista atual; aoCriar(id): recarrega as listas e escolhe o lugar novo.
+function ligarOutroLugar(select, pegarLugares, aoCriar) {
+  let anterior = select.value;
+  select.addEventListener('focus', function () { if (select.value !== 'outro') anterior = select.value; });
+  select.addEventListener('change', async function (e) {
+    if (select.value !== 'outro') { anterior = select.value; return; }
+    e.stopImmediatePropagation();
+    const id = await escreverLugarNovo(pegarLugares());
+    if (!id) { select.value = anterior; return; }
+    await aoCriar(id);
+    select.value = String(id);
+    anterior = select.value;
+    select.dispatchEvent(new Event('change'));
   });
 }
 

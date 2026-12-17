@@ -236,13 +236,80 @@ function mostrarLugares() {
   lista.innerHTML = '';
   lugares.forEach(function (l) {
     const li = document.createElement('li');
-    li.textContent = l.nome + (l.tipo === 'cidade' ? ' (cidade)' : '');
+    li.className = 'linha-lugar';
+    const nome = document.createElement('span');
+    nome.textContent = l.tipo === 'cidade' ? l.nome + ' (cidade)' : nomeComCidade(l, lugares);
+    li.appendChild(nome);
+    const trocar = document.createElement('button');
+    trocar.type = 'button';
+    trocar.className = 'link-botao';
+    trocar.textContent = 'Trocar nome';
+    trocar.setAttribute('aria-label', 'Trocar o nome de ' + l.nome);
+    trocar.addEventListener('click', function () { trocarNomeDoLugar(l); });
+    const apagar = document.createElement('button');
+    apagar.type = 'button';
+    apagar.className = 'link-botao texto-perigo';
+    apagar.textContent = 'Apagar';
+    apagar.setAttribute('aria-label', 'Apagar ' + l.nome);
+    apagar.addEventListener('click', function () { apagarLugar(l); });
+    li.appendChild(trocar);
+    li.appendChild(apagar);
     lista.appendChild(li);
   });
   const cidades = lugares.filter(function (l) { return l.tipo === 'cidade'; });
   preencherLugares($('lugar-cidade'), cidades);
   preencherLugares($('rota-a'), lugares);
   preencherLugares($('rota-b'), lugares);
+}
+
+async function recarregarTudoDosLugares() {
+  lugares = await carregarLugares();
+  mostrarLugares();
+  await carregarRotas();
+}
+
+// Trocar o nome (ex.: corrigir um lugar escrito por alguém)
+function trocarNomeDoLugar(l) {
+  const fundo = document.createElement('div');
+  fundo.className = 'aviso';
+  fundo.setAttribute('role', 'dialog');
+  fundo.setAttribute('aria-modal', 'true');
+  fundo.setAttribute('aria-labelledby', 'trocar-nome-titulo');
+  fundo.innerHTML = '<form class="aviso-caixa formulario" novalidate>' +
+    '<h2 id="trocar-nome-titulo">Trocar o nome</h2>' +
+    '<label class="campo"><span>Nome novo</span><input id="nome-novo" type="text" maxlength="50" autocomplete="off"></label>' +
+    '<button type="submit" class="botao-ok">Salvar nome</button>' +
+    '<button type="button" class="botao-secundario" data-sair>Voltar</button></form>';
+  document.body.appendChild(fundo);
+  const campo = fundo.querySelector('#nome-novo');
+  campo.value = l.nome;
+  campo.focus();
+  fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); });
+  fundo.querySelector('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const nome = campo.value.trim().replace(/\s+/g, ' ');
+    if (nome.length < 2) return;
+    const { error } = await banco.from('lugar').update({ nome: nome }).eq('id', l.id);
+    fundo.remove();
+    if (error) {
+      if (error.code === '23505') { mostrarAviso('Já existe', 'Já tem um lugar com esse nome.'); return; }
+      mostrarErro(error);
+      return;
+    }
+    await recarregarTudoDosLugares();
+    mostrarAviso('Pronto', 'O nome agora é "' + nome + '".');
+  });
+}
+
+async function apagarLugar(l) {
+  const certeza = await mostrarAviso('Apagar "' + l.nome + '"?',
+    'O lugar e as rotas dele saem da lista. Só dá para apagar se nenhuma viagem ou pedido usar esse lugar.',
+    [{ texto: 'Não, voltar', valor: false, principal: true }, { texto: 'Sim, apagar', valor: true }]);
+  if (!certeza) return;
+  const { error } = await banco.rpc('apagar_lugar', { p_lugar: l.id });
+  if (error) { mostrarErro(error); return; }
+  await recarregarTudoDosLugares();
+  mostrarAviso('Pronto', '"' + l.nome + '" foi apagado.');
 }
 
 $('lugar-tipo').addEventListener('change', function () {

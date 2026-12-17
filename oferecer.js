@@ -94,7 +94,7 @@ function atualizarAjuda() {
   const teto = tetos[viagemEscolhida()];
   $('valor-ajuda').textContent = 'O passageiro ofereceu ' +
     (pedido.valor_oferecido != null ? dinheiro(pedido.valor_oferecido) : 'um valor a combinar') + '.' +
-    (teto != null ? ' Máximo para esse trecho: ' + dinheiro(teto) + '.' : '');
+    (teto != null ? ' Máximo para esse trecho: ' + dinheiro(teto) + '.' : ' ' + TEXTO_A_COMBINAR);
 }
 
 function mostrarPedido() {
@@ -132,10 +132,10 @@ $('formulario').addEventListener('submit', async function (e) {
   const erro = this.querySelector('.erro-texto');
   erro.textContent = '';
   const viagemId = viagemEscolhida();
-  const valor = Number(String($('valor').value).replace(',', '.'));
+  const valor = lerValor($('valor'));
   if (!viagemId) { erro.textContent = 'Escolha a viagem.'; return; }
-  if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   const teto = tetos[viagemId];
+  if (Number.isNaN(valor) || (valor === null && teto != null)) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para esse trecho é ' + dinheiro(teto) + '.'; return; }
   if (!navigator.onLine) { erro.textContent = 'Precisa de internet para oferecer vaga.'; return; }
 

@@ -14,8 +14,8 @@ const pedido = { vagas: 1 };
     eu = await exigirCadastro();
     if (!eu) return;
     lugares = await carregarLugares();
-    preencherLugares($('origem'), lugares);
-    preencherLugares($('destino'), lugares);
+    preencherLugares($('origem'), lugares, true);
+    preencherLugares($('destino'), lugares, true);
     const hoje = dataLocal(new Date());
     $('data').min = hoje;
     $('data').value = hoje;
@@ -35,9 +35,17 @@ const pedido = { vagas: 1 };
 })();
 
 function nomeDoLugar(id) {
-  const l = lugares.find(function (x) { return x.id === Number(id); });
-  return l ? l.nome : '';
+  return nomeComCidade(lugares.find(function (x) { return x.id === Number(id); }), lugares);
 }
+
+// "Outro lugar": a pessoa escreve um lugar que não está na lista
+async function recarregarLugares() {
+  lugares = await carregarLugares();
+  preencherLugares($('origem'), lugares, true);
+  preencherLugares($('destino'), lugares, true);
+}
+ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
+ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
 
 function irPara(passo) {
   $('passo-1').hidden = passo !== 1;
@@ -73,12 +81,18 @@ async function atualizarPreco() {
   } catch (erro) {
     console.log(erro);
   }
-  if (preco) {
+  if (preco && preco.teto != null) {
     if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
     $('valor-ajuda').textContent = 'Preço sugerido para essa rota: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km).';
+  } else if (preco) {
+    if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
+    $('valor-ajuda').textContent = 'Sugestão pela cidade mais perto: ' + dinheiro(preco.sugerido) +
+      ' (' + Number(preco.distancia_km) + ' km). Combine o valor com o motorista. ' + TEXTO_A_COMBINAR;
   } else {
-    $('valor-ajuda').textContent = 'Ainda não temos preço sugerido para essa rota. Ofereça um valor justo.';
+    if (!valorMexido) $('valor').value = '';
+    $('valor-ajuda').textContent = 'Essa rota não tem preço sugerido (por exemplo, dentro da mesma cidade). ' +
+      'Ofereça um valor justo. ' + TEXTO_A_COMBINAR;
   }
 }
 $('origem').addEventListener('change', atualizarPreco);
@@ -98,8 +112,10 @@ $('passo-1').addEventListener('submit', function (e) {
   if (!$('data').value) { erro.textContent = 'Escolha o dia.'; return; }
   if ($('data').value < dataLocal(new Date())) { erro.textContent = 'Esse dia já passou.'; return; }
 
-  const valor = Number(String($('valor').value).replace(',', '.'));
-  if ($('valor').value === '' || isNaN(valor) || valor < 0) { erro.textContent = 'Escreva quanto quer pagar por vaga.'; return; }
+  const valor = lerValor($('valor'));
+  if (Number.isNaN(valor) || (valor === null && preco && preco.teto != null)) {
+    erro.textContent = 'Escreva quanto quer pagar por vaga.'; return;
+  }
 
   pedido.origem = origem;
   pedido.destino = destino;

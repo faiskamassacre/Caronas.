@@ -568,6 +568,9 @@ input[type=checkbox], input[type=radio] { width: 1.4rem; height: 1.4rem; accent-
 .denuncia-motivos { margin: .4rem 0 0 1.2rem; padding: 0; }
 .denuncia-motivos li { margin: .2rem 0; }
 #lista-lugares { padding: 1rem 1rem 1rem 2.4rem; margin: 0 0 1rem; }
+.linha-lugar { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; padding: .2rem 0; border-bottom: 1px solid var(--verde-claro); }
+.linha-lugar span { flex: 1 1 10rem; }
+.texto-perigo { color: var(--erro); }
 .tabela-rotas { width: 100%; border-collapse: collapse; }
 .tabela-rotas td { padding: .4rem .2rem; border-bottom: 1px solid var(--verde-claro); vertical-align: middle; }
 .tabela-rotas .botao-secundario { width: auto; padding: .5rem .8rem; min-height: 2.75rem; font-size: .9rem; }
