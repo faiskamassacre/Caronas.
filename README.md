@@ -40,6 +40,8 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/10-moderacao.sql` | Denunciar, ações do moderador (arquivar, avisar, suspender, reativar) |
 | `banco/11-avisos.sql` | Avisos automáticos (reservas e destino em comum) e Realtime |
 | `banco/12-ajustes.sql` | Ajustes do teste completo: preço de povoado com rota direta, máximo pelo trecho do passageiro, viagem lotada recusa os pedidos que sobraram |
+| `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
+| `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -58,8 +60,25 @@ Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caron
 
 ## Mudar o visual
 
-Cores, fonte, tamanho das letras e cantos ficam no começo do `estilo.css`, dentro de `:root`.
-Trocando esses valores, o app inteiro muda junto.
+Cores, degradês, sombras, fonte, tamanho das letras e cantos ficam no começo do `estilo.css`, dentro de `:root`.
+Cada valor tem um comentário dizendo onde aparece. Trocando esses valores, o app inteiro muda junto.
+
+## Ligar os avisos com o app fechado (grátis)
+
+É feito uma vez só, no Supabase:
+
+1. No Supabase, abra o projeto e toque em **Edge Functions** (menu da esquerda).
+2. Toque em **Deploy a new function** e depois em **Via Editor**.
+3. Apague todo o código de exemplo que aparece no editor.
+4. Copie todo o código de `supabase/functions/enviar-push/index.ts` e cole no editor.
+5. No campo do nome da função, escreva `enviar-push` (exatamente assim).
+6. Toque em **Deploy function** e espere aparecer que deu certo.
+7. Abra a função `enviar-push`, vá em **Details** e **desligue** a opção **Verify JWT** (ou "Enforce JWT verification"). Salve.
+   (Pode desligar sem medo: a função só manda avisos que o próprio banco criou.)
+8. Rode `banco/13-push.sql` no SQL Editor. Deve aparecer "tudo certo".
+
+Depois disso, no app, a pessoa toca em **Ligar avisos no celular** (tela inicial ou Perfil) e aceita.
+Não precisa colar nenhuma chave: a função cria as chaves de envio sozinha.
 
 ## Criar o banco no Supabase (grátis)
 
@@ -119,3 +138,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 10: denúncia, bloqueio e painel do moderador (rode `banco/10-moderacao.sql`)
 - [x] Etapa 11: avisos dentro do app (rode `banco/11-avisos.sql`)
 - [x] Etapa 12: modo sem internet mínimo (mostra o último que carregou; nada é enviado sem sinal)
+- [x] Avisos com o app fechado (crie a função `enviar-push` e rode `banco/13-push.sql`)
+- [x] Visual novo (tudo pelas variáveis do `estilo.css`)

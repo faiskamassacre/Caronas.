@@ -41,6 +41,7 @@ const $ = function (id) { return document.getElementById(id); };
     $('meus-botoes').hidden = !ehMeu;
     if (ehMeu) {
       $('link-moderador').hidden = !eu.perfil.eh_moderador;
+      mostrarSituacaoDoPush();
       await mostrarBloqueados();
     } else {
       await prepararBotoesDeOutraPessoa(perfil);
@@ -169,6 +170,35 @@ $('formulario').addEventListener('submit', async function (e) {
 
 $('botao-sair').addEventListener('click', sair);
 
+// ---------- Avisos no celular (com o app fechado) ----------
+async function mostrarSituacaoDoPush() {
+  const situacao = await situacaoDosAvisosNoCelular();
+  const textos = {
+    'ligado': '🔔 Avisos no celular: ligados. Você recebe os avisos mesmo com o app fechado.',
+    'desligado': '🔕 Avisos no celular: desligados. Ligue para saber na hora quando alguém pedir vaga ou responder.',
+    'bloqueado': '🔕 Avisos no celular: bloqueados pelo navegador. Toque no botão para ver como liberar.',
+    'nao-funciona': 'Este navegador não mostra avisos com o app fechado. No Android, use o Google Chrome.'
+  };
+  $('push-situacao').textContent = textos[situacao];
+  const botao = $('botao-push');
+  botao.hidden = situacao === 'nao-funciona';
+  botao.textContent = situacao === 'ligado' ? '🔕 Desligar avisos no celular' : '🔔 Ligar avisos no celular';
+  botao.dataset.situacao = situacao;
+}
+$('botao-push').addEventListener('click', async function () {
+  const botao = $('botao-push');
+  botao.disabled = true;
+  if (botao.dataset.situacao === 'ligado') {
+    await desligarAvisosNoCelular();
+    localStorage.setItem('caronas-push-depois', String(Date.now()));
+    await mostrarAviso('Avisos desligados', 'Você não vai mais receber avisos com o app fechado neste aparelho. Os avisos continuam aparecendo dentro do app.');
+  } else if (await ligarAvisosNoCelular()) {
+    await mostrarAviso('Avisos ligados! 🔔', 'Pronto! Quando alguém pedir vaga, responder ou cancelar, o aviso aparece no celular, mesmo com o app fechado.');
+  }
+  botao.disabled = false;
+  mostrarSituacaoDoPush();
+});
+
 $('botao-excluir').addEventListener('click', async function () {
   const certeza = await mostrarAviso('Excluir minha conta?',
     'Seu perfil, telefone, veículo, viagens e pedidos serão apagados para sempre.\n' +
@@ -182,6 +212,7 @@ $('botao-excluir').addEventListener('click', async function () {
   try {
     // Apaga a foto (se não existir, tudo bem)
     await banco.storage.from('fotos').remove([eu.usuario.id + '.jpg']);
+    await desligarAvisosNoCelular();
     const { error } = await banco.rpc('excluir_minha_conta');
     if (error) throw error;
     await banco.auth.signOut({ scope: 'local' });

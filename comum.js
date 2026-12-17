@@ -50,6 +50,7 @@ async function exigirCadastro() {
 }
 
 async function sair() {
+  await desligarAvisosNoCelular();
   await banco.auth.signOut();
   await apagarDadosGuardados();
   location.href = './';
@@ -58,6 +59,7 @@ async function sair() {
 // Apaga os dados do banco guardados para uso sem sinal (ao sair ou trocar de conta)
 async function apagarDadosGuardados() {
   try { if (window.caches) await caches.delete('caronas-dados'); } catch (erro) { console.log(erro); }
+  localStorage.removeItem('caronas-push-conferido');
 }
 banco.auth.onAuthStateChange(function (evento) {
   if (evento === 'SIGNED_OUT') apagarDadosGuardados();
@@ -410,4 +412,111 @@ function mostrarFaixaDeAviso(aviso) {
   faixa.textContent = '🔔 ' + (aviso.texto || 'Você tem um aviso novo.');
   document.body.appendChild(faixa);
   setTimeout(function () { faixa.remove(); }, 8000);
+}
+
+// ---------- Avisos com o app fechado (notificação no celular) ----------
+// Usa o "Web Push" do navegador + a função enviar-push do Supabase (grátis).
+
+function avisosNoCelularFuncionam() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+// 'nao-funciona' | 'bloqueado' | 'ligado' | 'desligado'
+async function situacaoDosAvisosNoCelular() {
+  if (!avisosNoCelularFuncionam()) return 'nao-funciona';
+  if (Notification.permission === 'denied') return 'bloqueado';
+  try {
+    const registro = await navigator.serviceWorker.getRegistration();
+    const inscricao = registro && await registro.pushManager.getSubscription();
+    return inscricao && Notification.permission === 'granted' ? 'ligado' : 'desligado';
+  } catch (erro) { console.log(erro); return 'desligado'; }
+}
+
+function base64ParaBytes(texto) {
+  const base = (texto + '==='.slice((texto.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  const bruto = atob(base);
+  const bytes = new Uint8Array(bruto.length);
+  for (let i = 0; i < bruto.length; i++) bytes[i] = bruto.charCodeAt(i);
+  return bytes;
+}
+
+function mesmaChave(inscricao, chave) {
+  const atual = inscricao.options && inscricao.options.applicationServerKey;
+  if (!atual) return true;
+  const a = new Uint8Array(atual), b = base64ParaBytes(chave);
+  return a.length === b.length && a.every(function (x, i) { return x === b[i]; });
+}
+
+// Chave pública de envio (vem da função enviar-push; fica guardada no aparelho)
+async function chaveDeEnvio() {
+  const guardada = localStorage.getItem('caronas-chave-push');
+  if (guardada) return guardada;
+  const { data, error } = await banco.functions.invoke('enviar-push', { body: { acao: 'chave' } });
+  if (error || !data || !data.chave) {
+    console.log(error);
+    throw new Error('A função enviar-push ainda não está pronta no Supabase.');
+  }
+  localStorage.setItem('caronas-chave-push', data.chave);
+  return data.chave;
+}
+
+// Liga os avisos neste aparelho. "silencioso": só confere/renova, sem perguntar nada.
+async function ligarAvisosNoCelular(silencioso) {
+  if (!avisosNoCelularFuncionam()) {
+    if (!silencioso) await mostrarAviso('Não dá neste aparelho',
+      'Este navegador não mostra avisos com o app fechado.\nNo Android, abra o app pelo Google Chrome.');
+    return false;
+  }
+  if (!navigator.onLine) {
+    if (!silencioso) await mostrarAviso('Sem internet', 'Precisa de internet para ligar os avisos. Tente de novo quando tiver sinal.');
+    return false;
+  }
+  let permissao = Notification.permission;
+  if (permissao === 'default' && !silencioso) permissao = await Notification.requestPermission();
+  if (permissao !== 'granted') {
+    if (!silencioso) await mostrarAviso('Avisos bloqueados',
+      'O navegador está bloqueando os avisos deste app.\n' +
+      'Para liberar: toque no desenho ao lado do endereço do site (no alto da tela), depois em "Permissões" ou "Notificações", e escolha "Permitir".\n' +
+      'Depois toque de novo em "Ligar avisos no celular".');
+    return false;
+  }
+  try {
+    const registro = await navigator.serviceWorker.ready;
+    const chave = await chaveDeEnvio();
+    let inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao && silencioso) return false; // sem pedido da pessoa, não liga nada novo
+    if (inscricao && !mesmaChave(inscricao, chave)) { await inscricao.unsubscribe(); inscricao = null; }
+    if (!inscricao) {
+      inscricao = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ParaBytes(chave) });
+    }
+    const j = inscricao.toJSON();
+    const { error } = await banco.rpc('guardar_aparelho_push',
+      { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error) throw error;
+    localStorage.setItem('caronas-push-conferido', String(Date.now()));
+    return true;
+  } catch (erro) {
+    if (!silencioso) mostrarErro(erro); else console.log(erro);
+    return false;
+  }
+}
+
+// Desliga os avisos neste aparelho (também usado ao sair da conta)
+async function desligarAvisosNoCelular() {
+  try {
+    if (!avisosNoCelularFuncionam()) return;
+    const registro = await navigator.serviceWorker.getRegistration();
+    const inscricao = registro && await registro.pushManager.getSubscription();
+    if (!inscricao) return;
+    await banco.from('push_inscricao').delete().eq('endpoint', inscricao.endpoint);
+    await inscricao.unsubscribe();
+  } catch (erro) { console.log(erro); }
+}
+
+// Uma vez por dia, confere se o aparelho ligado continua certo no banco (sem perguntar nada)
+async function conferirAvisosNoCelular() {
+  if (!avisosNoCelularFuncionam() || Notification.permission !== 'granted') return;
+  const ultima = Number(localStorage.getItem('caronas-push-conferido') || 0);
+  if (Date.now() - ultima < 24 * 60 * 60 * 1000) return;
+  await ligarAvisosNoCelular(true);
 }
