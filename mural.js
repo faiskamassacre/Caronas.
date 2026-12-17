@@ -44,7 +44,7 @@ let niveis = {};
 ['origem', 'destino', 'data'].forEach(function (id) { $(id).addEventListener('change', carregar); });
 
 // "Usar minha localização" em "Saindo de" (fica embaixo das duas caixas)
-ligarMinhaLocalizacao($('origem'), function () { return lugares; });
+ligarMinhaLocalizacao($('origem'), function () { return lugares; }, true);
 $('filtro').querySelector('.lado-a-lado').after($('origem').closest('.campo').nextElementSibling);
 $('qualquer-dia').addEventListener('click', function () { $('data').value = ''; carregar(); });
 

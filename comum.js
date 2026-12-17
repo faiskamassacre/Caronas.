@@ -280,7 +280,8 @@ function caixaDeAcoes(select) {
 }
 
 // ---------- Usar minha localização ----------
-// Pega o GPS do aparelho e escolhe a cidade cadastrada mais perto.
+// Pega o GPS do aparelho e escolhe a cidade cadastrada mais perto; depois pergunta
+// ao OpenStreetMap o bairro e, se ele estiver na lista, escolhe o bairro.
 // A posição da pessoa não é guardada em lugar nenhum.
 const DISTANCIA_MAXIMA_KM = 40;
 
@@ -309,19 +310,82 @@ function pegarPosicao() {
   });
 }
 
-function ligarMinhaLocalizacao(select, pegarLugares) {
+// Tira acentos e maiúsculas, para comparar nomes ("São Raimundo" = "sao raimundo")
+function nomeSimples(texto) {
+  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+// Pergunta ao OpenStreetMap (Nominatim, grátis) o endereço daquele ponto.
+// Uma pergunta por toque no botão. Se falhar (sem internet, demora), devolve null.
+async function enderecoDoPonto(lat, lon) {
+  const controle = new AbortController();
+  const tempo = setTimeout(function () { controle.abort(); }, 8000);
+  try {
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1' +
+      '&accept-language=pt-BR&lat=' + lat.toFixed(5) + '&lon=' + lon.toFixed(5);
+    const resposta = await fetch(url, { signal: controle.signal });
+    if (!resposta.ok) return null;
+    const dados = await resposta.json();
+    return dados && dados.address ? dados.address : null;
+  } catch (erro) {
+    console.log(erro);
+    return null;
+  } finally {
+    clearTimeout(tempo);
+  }
+}
+
+// Procura, entre os lugares que ficam perto da cidade, um com o nome do bairro do endereço
+function lugarDoEndereco(lugares, cidade, endereco) {
+  const nomes = ['neighbourhood', 'suburb', 'quarter', 'city_district', 'residential',
+    'hamlet', 'village', 'isolated_dwelling', 'farm']
+    .map(function (k) { return endereco[k]; })
+    .filter(function (n) { return n && nomeSimples(n) !== nomeSimples(cidade.nome); });
+  const daCidade = lugares.filter(function (l) { return l.cidade_de_referencia === cidade.id; });
+  for (const nome of nomes) {
+    const procurado = nomeSimples(nome);
+    const achado = daCidade.find(function (l) { return nomeSimples(l.nome) === procurado; }) ||
+      daCidade.find(function (l) { return nomeSimples(l.nome).replace(/^(bairro|vila|jardim|jd) /, '') === procurado.replace(/^(bairro|vila|jardim|jd) /, ''); });
+    if (achado) return { lugar: achado, bairro: nome };
+  }
+  return { lugar: null, bairro: nomes[0] || '' };
+}
+
+// Texto curto do endereço: "Rua X, 12 – Bairro Y"
+function textoDoEndereco(endereco) {
+  const rua = [endereco.road, endereco.house_number].filter(Boolean).join(', ');
+  const bairro = endereco.neighbourhood || endereco.suburb || endereco.quarter ||
+    endereco.hamlet || endereco.village || '';
+  return [rua, bairro].filter(Boolean).join(' – ');
+}
+
+// soCidade: só escolhe a cidade (no mural, para não esconder viagens da cidade toda)
+function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
   const botao = document.createElement('button');
   botao.type = 'button';
   botao.className = 'link-botao botao-localizacao';
   botao.textContent = '📍 Usar minha localização';
   const caixa = caixaDeAcoes(select);
   caixa.insertBefore(botao, caixa.firstChild);
+  // Linha com o endereço achado (só aparece depois de usar o botão)
+  const linha = document.createElement('p');
+  linha.className = 'nota endereco-achado';
+  linha.setAttribute('aria-live', 'polite');
+  linha.hidden = true;
+  caixa.appendChild(linha);
+  function limparLinha() { linha.hidden = true; linha.textContent = ''; }
+  let peloBotao = false;
+
   botao.addEventListener('click', async function () {
     botao.disabled = true;
     botao.textContent = '📍 Procurando...';
+    limparLinha();
     try {
       const pos = await pegarPosicao();
-      const perto = lugarMaisPerto(pegarLugares(), pos.coords.latitude, pos.coords.longitude);
+      const lat = pos.coords.latitude, lon = pos.coords.longitude;
+      const lugares = pegarLugares();
+      const perto = lugarMaisPerto(lugares, lat, lon);
       if (!perto) {
         await mostrarAviso('Não deu', 'As cidades ainda não têm posição cadastrada. Escolha na lista.');
       } else if (perto.km > DISTANCIA_MAXIMA_KM) {
@@ -329,9 +393,26 @@ function ligarMinhaLocalizacao(select, pegarLugares) {
           'Você está a uns ' + Math.round(perto.km) + ' km de ' + perto.lugar.nome + ', a cidade mais perto do app.\n' +
           'Escolha na lista ou use "Outro lugar".');
       } else {
-        select.value = String(perto.lugar.id);
+        // Primeiro a cidade; depois tenta achar o bairro pelo endereço
+        let escolhido = perto.lugar;
+        if (!soCidade) botao.textContent = '📍 Procurando o bairro...';
+        const endereco = soCidade ? null : await enderecoDoPonto(lat, lon);
+        if (endereco) {
+          const achado = lugarDoEndereco(lugares, perto.lugar, endereco);
+          if (achado.lugar) escolhido = achado.lugar;
+          const texto = textoDoEndereco(endereco);
+          if (texto || (!achado.lugar && achado.bairro)) {
+            linha.textContent = 'Você está em: ' + (texto || achado.bairro) +
+              (achado.lugar || !achado.bairro ? '.' : '. Esse bairro ainda não está na lista, então escolhemos a cidade.') +
+              ' (endereço: © OpenStreetMap)';
+            linha.hidden = false;
+          }
+        }
+        select.value = String(escolhido.id);
+        peloBotao = true;
         select.dispatchEvent(new Event('change'));
-        botao.textContent = '📍 ' + perto.lugar.nome + ' (pela sua localização)';
+        peloBotao = false;
+        botao.textContent = '📍 ' + nomeComCidade(escolhido, lugares) + ' (pela sua localização)';
         botao.disabled = false;
         return;
       }
@@ -352,7 +433,7 @@ function ligarMinhaLocalizacao(select, pegarLugares) {
   });
   // Se a pessoa trocar na lista, o botão volta ao normal
   select.addEventListener('change', function (e) {
-    if (e.isTrusted) botao.textContent = '📍 Usar minha localização';
+    if (!peloBotao) { botao.textContent = '📍 Usar minha localização'; limparLinha(); }
   });
 }
 
