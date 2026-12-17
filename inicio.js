@@ -16,6 +16,10 @@
       bolinha.setAttribute('aria-label', n + ' esperando por você');
       bolinha.hidden = false;
     }
+    // Avisos não lidos (e os que chegarem com o app aberto)
+    let naoLidos = await avisosNaoLidos();
+    mostrarBolinhaDeAvisos(naoLidos);
+    ouvirAvisos(usuario, function () { naoLidos++; mostrarBolinhaDeAvisos(naoLidos); });
     // Recado do moderador (se houver)
     await mostrarAvisosDoModerador();
     // Moderador: atalho para o painel com o número de denúncias abertas
@@ -31,6 +35,13 @@
     }
   } catch (erro) { console.log(erro); }
 })();
+
+function mostrarBolinhaDeAvisos(n) {
+  const bolinha = document.getElementById('contador-avisos');
+  bolinha.textContent = n;
+  bolinha.setAttribute('aria-label', n + (n === 1 ? ' aviso novo' : ' avisos novos'));
+  bolinha.hidden = n < 1;
+}
 
 // Botões de telas que ainda vão ser feitas: pedem login e depois avisam "Em breve"
 document.querySelectorAll('[data-destino]').forEach(function (botao) {
