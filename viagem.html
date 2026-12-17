@@ -28,7 +28,40 @@
 
       <dl id="detalhes" class="resumo-lista"></dl>
 
+      <p id="minha-reserva" class="aviso-faixa" hidden></p>
       <button id="pedir-vaga" class="botao-ok">Pedir vaga</button>
+    </section>
+
+    <!-- Formulário de pedir vaga -->
+    <form id="formulario" class="formulario" hidden novalidate>
+      <h2 class="titulo-secao">Pedir vaga</h2>
+      <div class="campo">
+        <span id="vagas-rotulo">Quantas vagas?</span>
+        <div class="contador" role="group" aria-labelledby="vagas-rotulo">
+          <button type="button" id="vagas-menos" aria-label="Menos uma vaga">−</button>
+          <output id="vagas" aria-live="polite">1</output>
+          <button type="button" id="vagas-mais" aria-label="Mais uma vaga">+</button>
+        </div>
+      </div>
+      <label class="campo">
+        <span>Valor que ofereço por vaga (R$)</span>
+        <input id="valor" type="number" inputmode="decimal" min="0" step="0.5">
+        <small id="valor-ajuda"></small>
+      </label>
+      <label class="campo">
+        <span>Observações (opcional)</span>
+        <textarea id="obs" maxlength="300" rows="3" placeholder="Ex.: Levo duas malas"></textarea>
+      </label>
+      <p class="erro-texto" role="alert"></p>
+      <button type="submit" class="botao-ok">Enviar pedido de vaga</button>
+      <button type="button" id="cancelar" class="botao-secundario">Voltar</button>
+    </form>
+
+    <section id="enviado" class="cartao-perfil" hidden>
+      <p class="icone-grande" aria-hidden="true">✅</p>
+      <h2>Pedido enviado!</h2>
+      <p>O motorista vai aceitar, recusar ou fazer uma contraproposta. Acompanhe em Minhas viagens.</p>
+      <a class="botao-ok botao-link" href="minhas-viagens.html">Ir para Minhas viagens</a>
     </section>
   </main>
 

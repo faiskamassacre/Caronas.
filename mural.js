@@ -193,12 +193,10 @@ function cartaoPedido(p) {
   if (p.observacoes) linha(corpo, 'cartao-obs', '“' + p.observacoes + '”');
   linha(corpo, 'cartao-preco', p.valor_oferecido != null ? 'Oferece ' + dinheiro(p.valor_oferecido) + ' por vaga' : 'Valor a combinar');
 
-  const botao = document.createElement('button');
-  botao.className = 'botao-ok botao-cartao';
+  const botao = document.createElement('a');
+  botao.className = 'botao-ok botao-link botao-cartao';
+  botao.href = 'oferecer.html?pedido=' + p.id;
   botao.textContent = 'Oferecer vaga';
-  botao.addEventListener('click', function () {
-    mostrarAviso('Em breve', 'Oferecer vaga num pedido chega na próxima etapa do app.');
-  });
   li.appendChild(botao);
   return li;
 }

@@ -6,7 +6,16 @@
     const usuario = await usuarioLogado();
     if (!usuario) return;
     const perfil = await meuPerfil(usuario);
-    if (perfil) document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+    if (!perfil) return;
+    document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+    // Número de reservas esperando minha resposta
+    const n = await reservasEsperandoMinhaResposta(usuario);
+    if (n > 0) {
+      const bolinha = document.getElementById('contador-reservas');
+      bolinha.textContent = n;
+      bolinha.setAttribute('aria-label', n + ' esperando sua resposta');
+      bolinha.hidden = false;
+    }
   } catch (erro) { console.log(erro); }
 })();
 

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Minhas viagens · Caronas Itamaraty</title>
+  <meta name="theme-color" content="#1b7a3d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <h1>Minhas viagens</h1>
+    <p class="subtitulo">Reservas e propostas</p>
+  </header>
+
+  <main class="pagina">
+    <p id="carregando" class="destaque" role="status">Carregando...</p>
+
+    <section id="secao-responder" hidden>
+      <h2 class="titulo-secao">🔔 Esperando sua resposta</h2>
+      <ul id="lista-responder" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="secao-aceitas" hidden>
+      <h2 class="titulo-secao">✅ Confirmadas</h2>
+      <ul id="lista-aceitas" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="secao-esperando" hidden>
+      <h2 class="titulo-secao">⏳ Esperando a outra pessoa</h2>
+      <ul id="lista-esperando" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="secao-outras" hidden>
+      <h2 class="titulo-secao">Recusadas e antigas</h2>
+      <ul id="lista-outras" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="vazio" class="cartao-perfil" hidden>
+      <p class="destaque">Você ainda não tem reservas.</p>
+      <a class="botao-ok botao-link" href="mural.html?tipo=viagens">Procurar carona</a>
+      <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos">Ver quem precisa de carona</a>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
+  <script src="minhas-viagens.js"></script>
+</body>
+</html>
