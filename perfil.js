@@ -36,6 +36,8 @@ const $ = function (id) { return document.getElementById(id); };
     }
 
     mostrarCartao(perfil, rv.data, ehMeu ? meuTelefone : null);
+    const niveis = await carregarNiveis([perfil.id]);
+    $('ver-nota').textContent = textoDaPessoa(niveis[perfil.id]);
     $('meus-botoes').hidden = !ehMeu;
     $('carregando').hidden = true;
   } catch (erro) {

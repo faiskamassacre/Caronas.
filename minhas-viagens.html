@@ -13,7 +13,7 @@
   <header class="topo topo-com-voltar">
     <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
     <h1>Minhas viagens</h1>
-    <p class="subtitulo">Reservas e propostas</p>
+    <p class="subtitulo">Viagens, reservas e pedidos</p>
   </header>
 
   <main class="pagina">
@@ -22,6 +22,11 @@
     <section id="secao-responder" hidden>
       <h2 class="titulo-secao">🔔 Esperando sua resposta</h2>
       <ul id="lista-responder" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="secao-dirigir" hidden>
+      <h2 class="titulo-secao">🚗 Viagens que vou dirigir</h2>
+      <ul id="lista-dirigir" class="lista-cartoes"></ul>
     </section>
 
     <section id="secao-aceitas" hidden>
@@ -34,15 +39,20 @@
       <ul id="lista-esperando" class="lista-cartoes"></ul>
     </section>
 
-    <section id="secao-outras" hidden>
-      <h2 class="titulo-secao">Recusadas e antigas</h2>
-      <ul id="lista-outras" class="lista-cartoes"></ul>
+    <section id="secao-pedidos" hidden>
+      <h2 class="titulo-secao">📋 Meus pedidos no mural</h2>
+      <ul id="lista-pedidos" class="lista-cartoes"></ul>
+    </section>
+
+    <section id="secao-passadas" hidden>
+      <h2 class="titulo-secao">🕓 Passadas e encerradas</h2>
+      <ul id="lista-passadas" class="lista-cartoes"></ul>
     </section>
 
     <section id="vazio" class="cartao-perfil" hidden>
-      <p class="destaque">Você ainda não tem reservas.</p>
+      <p class="destaque">Você ainda não tem viagens nem reservas.</p>
       <a class="botao-ok botao-link" href="mural.html?tipo=viagens">Procurar carona</a>
-      <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos">Ver quem precisa de carona</a>
+      <a class="botao-secundario botao-link" href="viagem-nova.html">Oferecer carona</a>
     </section>
   </main>
 

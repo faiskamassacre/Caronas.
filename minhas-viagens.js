@@ -1,15 +1,27 @@
-// Minhas viagens: reservas em que sou passageiro ou motorista,
-// com aceitar, recusar, contraproposta e WhatsApp depois do aceite.
+// Minhas viagens: tudo o que é meu, como motorista e como passageiro.
+//   - reservas esperando minha resposta (aceitar, contraproposta, recusar)
+//   - viagens que vou dirigir (compartilhar, cancelar viagem)
+//   - reservas confirmadas (WhatsApp, compartilhar, cancelar)
+//   - esperando a outra pessoa (desistir)
+//   - meus pedidos no mural (cancelar pedido)
+//   - passadas (não apareceu, até 24 horas depois)
 
 const $ = function (id) { return document.getElementById(id); };
-const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
+const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
+const ICONE_VEICULO = { carro: '🚗', moto: '🏍️', caminhonete: '🛻' };
+const GRUPOS = ['responder', 'dirigir', 'aceitas', 'esperando', 'pedidos', 'passadas'];
 
 let eu = null;
 let lugares = [];
+let niveis = {};
 
 function nomeDoLugar(id) {
   const l = lugares.find(function (x) { return x.id === id; });
   return l ? l.nome : '?';
+}
+function primeiroNome(pessoa) { return pessoa && pessoa.nome ? pessoa.nome.split(' ')[0] : 'a outra pessoa'; }
+function textoVeiculo(vei) {
+  return vei ? [ICONE_VEICULO[vei.tipo] + ' ' + NOMES_VEICULO[vei.tipo], vei.modelo, vei.cor].filter(Boolean).join(' · ') : '';
 }
 
 (async function comecar() {
@@ -25,99 +37,95 @@ function nomeDoLugar(id) {
 })();
 
 async function carregar() {
-  const { data, error } = await banco.from('reserva')
-    .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
-            'viagem(id, motorista, origem, destino, data_hora, ponto_encontro, cancelada_em, perfil(id, nome, foto), veiculo(tipo, modelo, cor))')
-    .order('criada_em', { ascending: false })
-    .limit(100);
-  if (error) throw error;
-
-  ['responder', 'aceitas', 'esperando', 'outras'].forEach(function (k) { $('lista-' + k).innerHTML = ''; });
   const agora = new Date();
-  const umaSemanaAtras = new Date(agora.getTime() - 7 * 86400000);
-  let total = 0;
+  const ha30dias = new Date(agora.getTime() - 30 * 86400000);
+  const [rr, rv, rp] = await Promise.all([
+    banco.from('reserva')
+      .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
+              'viagem(id, motorista, origem, destino, data_hora, ponto_encontro, cancelada_em, perfil(id, nome, foto), veiculo(tipo, modelo, cor))')
+      .order('criada_em', { ascending: false })
+      .limit(150),
+    banco.from('viagem')
+      .select('id, origem, destino, paradas, data_hora, vagas_total, vagas_livres, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor)')
+      .eq('motorista', eu.usuario.id)
+      .gte('data_hora', ha30dias.toISOString())
+      .order('data_hora'),
+    banco.from('pedido_mural')
+      .select('*')
+      .eq('passageiro', eu.usuario.id)
+      .eq('situacao', 'aberto')
+      .gte('data', dataLocal(agora))
+      .order('data')
+  ]);
+  if (rr.error) throw rr.error;
+  if (rv.error) throw rv.error;
+  if (rp.error) throw rp.error;
 
-  data.forEach(function (r) {
-    if (!r.viagem) return;  // viagem escondida (bloqueio) ou apagada
+  const reservas = rr.data.filter(function (r) { return r.viagem && new Date(r.viagem.data_hora) > ha30dias; });
+  niveis = await carregarNiveis(reservas.map(function (r) {
+    return r.viagem.motorista === eu.usuario.id ? r.passageiro : r.viagem.motorista;
+  }));
+
+  GRUPOS.forEach(function (k) { $('lista-' + k).innerHTML = ''; });
+
+  // Reservas
+  reservas.forEach(function (r) {
     const saida = new Date(r.viagem.data_hora);
     const souMotorista = r.viagem.motorista === eu.usuario.id;
     const meuLado = souMotorista ? 'motorista' : 'passageiro';
-    const aberta = (r.situacao === 'pendente' || r.situacao === 'contraproposta') && saida > agora && !r.viagem.cancelada_em;
+    const futura = saida > agora && !r.viagem.cancelada_em;
+    const aberta = r.situacao === 'pendente' || r.situacao === 'contraproposta';
 
     let grupo;
-    if (aberta && r.proposto_por !== meuLado) grupo = 'responder';
-    else if (aberta) grupo = 'esperando';
-    else if (r.situacao === 'aceita' && saida > umaSemanaAtras) grupo = 'aceitas';
-    else if (saida > umaSemanaAtras) grupo = 'outras';
-    else return;  // antigas demais
-
+    if (aberta && futura) grupo = r.proposto_por !== meuLado ? 'responder' : 'esperando';
+    else if (r.situacao === 'aceita' && futura) grupo = 'aceitas';
+    else grupo = 'passadas';
     $('lista-' + grupo).appendChild(cartaoReserva(r, souMotorista, grupo));
-    total++;
   });
 
-  ['responder', 'aceitas', 'esperando', 'outras'].forEach(function (k) {
-    $('secao-' + k).hidden = !$('lista-' + k).children.length;
+  // Viagens que vou dirigir
+  rv.data.forEach(function (v) {
+    if (v.cancelada_em || new Date(v.data_hora) < agora) return;
+    const passageiros = reservas.filter(function (r) { return r.viagem.id === v.id && r.situacao === 'aceita'; });
+    $('lista-dirigir').appendChild(cartaoMinhaViagem(v, passageiros));
+  });
+
+  // Meus pedidos abertos
+  rp.data.forEach(function (p) { $('lista-pedidos').appendChild(cartaoPedido(p)); });
+
+  let total = 0;
+  GRUPOS.forEach(function (k) {
+    const n = $('lista-' + k).children.length;
+    $('secao-' + k).hidden = !n;
+    total += n;
   });
   $('vazio').hidden = total > 0;
   $('carregando').hidden = true;
 }
 
-function cartaoReserva(r, souMotorista, grupo) {
-  const v = r.viagem;
-  const outra = souMotorista ? r.passageiro_perfil : v.perfil;
+// ---------- Partes comuns dos cartões ----------
+
+function cartaoComPessoa(pessoa, legenda) {
   const li = document.createElement('li');
   li.className = 'cartao';
-
-  // Pessoa
-  const pessoa = document.createElement('a');
-  pessoa.className = 'cartao-pessoa';
-  pessoa.href = 'perfil.html?id=' + (outra ? outra.id : '');
+  if (!pessoa) return li;
+  const a = document.createElement('a');
+  a.className = 'cartao-pessoa';
+  a.href = 'perfil.html?id=' + pessoa.id;
   const foto = document.createElement('img');
   foto.className = 'foto-pequena';
-  foto.src = enderecoDaFoto(outra && outra.foto);
+  foto.src = enderecoDaFoto(pessoa.foto);
   foto.alt = '';
   const nomes = document.createElement('span');
   const nome = document.createElement('strong');
-  nome.textContent = outra ? outra.nome : 'Pessoa';
-  const papel = document.createElement('small');
-  papel.textContent = souMotorista ? 'Passageiro na sua viagem' : 'Motorista';
+  nome.textContent = pessoa.nome;
+  const sub = document.createElement('small');
+  sub.textContent = legenda;
   nomes.appendChild(nome);
-  nomes.appendChild(papel);
-  pessoa.appendChild(foto);
-  pessoa.appendChild(nomes);
-  li.appendChild(pessoa);
-
-  // Dados
-  texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
-  texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + r.vagas + (r.vagas === 1 ? ' vaga' : ' vagas'));
-  if (r.situacao === 'aceita') {
-    texto(li, 'cartao-info', 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
-    if (v.veiculo) texto(li, 'cartao-info', [NOMES_VEICULO[v.veiculo.tipo], v.veiculo.modelo, v.veiculo.cor].filter(Boolean).join(' · '));
-  }
-  if (r.observacoes) texto(li, 'cartao-obs', '“' + r.observacoes + '”');
-
-  const valor = r.valor_proposto != null ? dinheiro(r.valor_proposto) + ' por vaga' : 'Valor a combinar';
-  const quemPropos = r.proposto_por === 'motorista' ? (souMotorista ? 'Você' : 'O motorista') : (souMotorista ? 'O passageiro' : 'Você');
-  if (r.situacao === 'aceita') texto(li, 'cartao-preco', 'Combinado: ' + valor);
-  else if (r.situacao === 'contraproposta') texto(li, 'cartao-preco', 'Contraproposta: ' + valor + ' (' + quemPropos.toLowerCase() + ')');
-  else texto(li, 'cartao-preco', quemPropos + (quemPropos === 'Você' ? ' propôs: ' : ' propõe: ') + valor);
-
-  // Situação
-  const situacoes = {
-    recusada: 'Recusada', cancelada: 'Cancelada', nao_apareceu: 'Não apareceu', aceita: 'Confirmada ✅'
-  };
-  if (grupo === 'esperando') texto(li, 'cartao-situacao', 'Esperando ' + (outra ? outra.nome.split(' ')[0] : 'a outra pessoa') + ' responder.');
-  else if (grupo === 'outras') texto(li, 'cartao-situacao', situacoes[r.situacao] || (v.cancelada_em ? 'Viagem cancelada' : 'Expirou'));
-
-  // Ações
-  if (grupo === 'responder') li.appendChild(botoesDeResposta(r));
-  if (r.situacao === 'aceita' && grupo === 'aceitas') {
-    const zap = document.createElement('button');
-    zap.className = 'botao-ok botao-cartao botao-whatsapp';
-    zap.textContent = '💬 Conversar no WhatsApp';
-    zap.addEventListener('click', function () { conversar(r, outra, souMotorista); });
-    li.appendChild(zap);
-  }
+  nomes.appendChild(sub);
+  a.appendChild(foto);
+  a.appendChild(nomes);
+  li.appendChild(a);
   return li;
 }
 
@@ -126,6 +134,152 @@ function texto(pai, classe, t) {
   p.className = classe;
   p.textContent = t;
   pai.appendChild(p);
+  return p;
+}
+
+function botao(rotulo, classe, acao, tipo) {
+  const b = document.createElement('button');
+  b.type = tipo || 'button';
+  b.className = classe;
+  b.textContent = rotulo;
+  if (acao) b.addEventListener('click', acao);
+  return b;
+}
+
+function caixaDeBotoes(pai) {
+  const caixa = document.createElement('div');
+  caixa.className = 'lista-botoes botoes-resposta';
+  pai.appendChild(caixa);
+  return caixa;
+}
+
+function quandoPorExtenso(dataHora) {
+  const d = new Date(dataHora);
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' }) +
+    ', às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ---------- Cartão de reserva ----------
+
+function cartaoReserva(r, souMotorista, grupo) {
+  const v = r.viagem;
+  const outra = souMotorista ? r.passageiro_perfil : v.perfil;
+  const legenda = (souMotorista ? 'Passageiro na sua viagem' : 'Motorista') +
+    (grupo === 'responder' || grupo === 'esperando' ? ' · ' + textoDaPessoa(niveis[outra && outra.id]) : '');
+  const li = cartaoComPessoa(outra, legenda);
+
+  texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
+  texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + r.vagas + (r.vagas === 1 ? ' vaga' : ' vagas'));
+  if (r.situacao === 'aceita') {
+    texto(li, 'cartao-info', 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
+    if (v.veiculo) texto(li, 'cartao-info', textoVeiculo(v.veiculo));
+  }
+  if (r.observacoes) texto(li, 'cartao-obs', '“' + r.observacoes + '”');
+
+  const valor = r.valor_proposto != null ? dinheiro(r.valor_proposto) + ' por vaga' : 'Valor a combinar';
+  const quemPropos = r.proposto_por === 'motorista' ? (souMotorista ? 'Você' : 'O motorista') : (souMotorista ? 'O passageiro' : 'Você');
+  if (r.situacao === 'aceita' || r.situacao === 'nao_apareceu') texto(li, 'cartao-preco', 'Combinado: ' + valor);
+  else if (r.situacao === 'contraproposta') texto(li, 'cartao-preco', 'Contraproposta: ' + valor + ' (' + quemPropos.toLowerCase() + ')');
+  else texto(li, 'cartao-preco', quemPropos + (quemPropos === 'Você' ? ' propôs: ' : ' propõe: ') + valor);
+
+  if (grupo === 'esperando') texto(li, 'cartao-situacao', 'Esperando ' + primeiroNome(outra) + ' responder.');
+  if (grupo === 'passadas') texto(li, 'cartao-situacao', situacaoPassada(r));
+
+  // Botões
+  if (grupo === 'responder') li.appendChild(botoesDeResposta(r));
+
+  if (grupo === 'aceitas') {
+    const caixa = caixaDeBotoes(li);
+    caixa.appendChild(botao('💬 Conversar no WhatsApp', 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
+    if (!souMotorista) {
+      caixa.appendChild(botao('👪 Compartilhar minha viagem', 'botao-secundario', function () {
+        compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
+          nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
+          'Motorista: ' + (outra ? outra.nome : '') + '\n' +
+          (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
+          'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
+      }));
+    }
+    caixa.appendChild(botao('Cancelar reserva', 'botao-perigo', function () { cancelarReserva(r, true); }));
+  }
+
+  if (grupo === 'esperando') {
+    caixaDeBotoes(li).appendChild(botao(souMotorista ? 'Retirar oferta' : 'Desistir do pedido', 'botao-perigo',
+      function () { cancelarReserva(r, false); }));
+  }
+
+  if (grupo === 'passadas' && r.situacao === 'aceita') {
+    const saida = new Date(v.data_hora);
+    const limite = new Date(saida.getTime() + 24 * 3600000);
+    if (new Date() >= saida && new Date() <= limite) {
+      caixaDeBotoes(li).appendChild(botao(
+        (souMotorista ? primeiroNome(outra) : 'O motorista') + ' não apareceu', 'botao-perigo',
+        function () { naoApareceu(r, outra); }));
+    }
+  }
+  return li;
+}
+
+function situacaoPassada(r) {
+  if (r.situacao === 'nao_apareceu') return r.faltou === eu.usuario.id ? 'Marcaram que você não apareceu' : 'Não apareceu';
+  if (r.situacao === 'cancelada') {
+    if (r.viagem.cancelada_em) return 'Viagem cancelada pelo motorista';
+    return r.cancelada_por === eu.usuario.id ? 'Você cancelou' : 'Cancelada pela outra pessoa';
+  }
+  if (r.situacao === 'recusada') return 'Recusada';
+  if (r.situacao === 'aceita') return 'Viagem feita ✅';
+  if (r.viagem.cancelada_em) return 'Viagem cancelada pelo motorista';
+  return 'Expirou sem resposta';
+}
+
+// ---------- Cartão de viagem que vou dirigir ----------
+
+function cartaoMinhaViagem(v, passageiros) {
+  const li = document.createElement('li');
+  li.className = 'cartao';
+  texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
+  if (v.paradas && v.paradas.length) texto(li, 'cartao-parada', 'Passa por: ' + v.paradas.map(nomeDoLugar).join(', '));
+  texto(li, 'cartao-info', diaEHora(v.data_hora));
+  texto(li, 'cartao-info', (v.vagas_total - v.vagas_livres) + ' de ' + v.vagas_total + ' vagas ocupadas');
+  texto(li, 'cartao-info', 'Passageiros: ' + (passageiros.length
+    ? passageiros.map(function (r) { return (r.passageiro_perfil ? r.passageiro_perfil.nome : '?') + ' (' + r.vagas + ')'; }).join(', ')
+    : 'nenhum ainda'));
+
+  const caixa = caixaDeBotoes(li);
+  const ver = document.createElement('a');
+  ver.className = 'botao-secundario botao-link';
+  ver.href = 'mural.html?tipo=pedidos&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
+  ver.textContent = '👀 Ver quem precisa de carona';
+  caixa.appendChild(ver);
+  caixa.appendChild(botao('👪 Compartilhar minha viagem', 'botao-secundario', function () {
+    compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
+      nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
+      'Motorista: ' + eu.perfil.nome + '\n' +
+      (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
+      (passageiros.length ? 'Passageiros: ' + passageiros.map(function (r) { return r.passageiro_perfil ? r.passageiro_perfil.nome : '?'; }).join(', ') : ''));
+  }));
+  caixa.appendChild(botao('Cancelar viagem', 'botao-perigo', function () { cancelarViagem(v, passageiros.length); }));
+  return li;
+}
+
+// ---------- Cartão de pedido meu ----------
+
+function cartaoPedido(p) {
+  const li = document.createElement('li');
+  li.className = 'cartao';
+  texto(li, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
+  texto(li, 'cartao-info', new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) +
+    ' · ' + p.vagas + (p.vagas === 1 ? ' vaga' : ' vagas'));
+  texto(li, 'cartao-preco', p.valor_oferecido != null ? 'Ofereço ' + dinheiro(p.valor_oferecido) + ' por vaga' : 'Valor a combinar');
+  texto(li, 'cartao-situacao', 'Esperando ofertas dos motoristas.');
+  const caixa = caixaDeBotoes(li);
+  const procurar = document.createElement('a');
+  procurar.className = 'botao-secundario botao-link';
+  procurar.href = 'mural.html?tipo=viagens&origem=' + p.origem + '&destino=' + p.destino + '&data=' + p.data;
+  procurar.textContent = 'Procurar viagens';
+  caixa.appendChild(procurar);
+  caixa.appendChild(botao('Cancelar pedido', 'botao-perigo', function () { cancelarPedido(p); }));
+  return li;
 }
 
 // ---------- Aceitar, recusar, contraproposta ----------
@@ -133,18 +287,9 @@ function texto(pai, classe, t) {
 function botoesDeResposta(r) {
   const caixa = document.createElement('div');
   caixa.className = 'lista-botoes botoes-resposta';
-
-  const aceitar = botao('Aceitar', 'botao-ok', function () { responder(r, 'aceitar'); });
-  caixa.appendChild(aceitar);
+  caixa.appendChild(botao('Aceitar', 'botao-ok', function () { responder(r, 'aceitar'); }));
 
   if (r.contrapropostas_feitas < 1) {
-    const contra = botao('Contraproposta', 'botao-secundario', function () {
-      contra.hidden = true;
-      form.hidden = false;
-      campo.focus();
-    });
-    caixa.appendChild(contra);
-
     const form = document.createElement('form');
     form.className = 'formulario';
     form.hidden = true;
@@ -171,6 +316,12 @@ function botoesDeResposta(r) {
       if (campo.value === '' || isNaN(valor) || valor < 0) { mostrarAviso('Falta o valor', 'Escreva o novo valor por vaga.'); return; }
       responder(r, 'contraproposta', valor);
     });
+    const contra = botao('Contraproposta', 'botao-secundario', function () {
+      contra.hidden = true;
+      form.hidden = false;
+      campo.focus();
+    });
+    caixa.appendChild(contra);
     caixa.appendChild(form);
   }
 
@@ -182,31 +333,70 @@ function botoesDeResposta(r) {
   return caixa;
 }
 
-function botao(rotulo, classe, acao, tipo) {
-  const b = document.createElement('button');
-  b.type = tipo || 'button';
-  b.className = classe;
-  b.textContent = rotulo;
-  if (acao) b.addEventListener('click', acao);
-  return b;
-}
+// ---------- Ações no banco ----------
 
-async function responder(r, acao, valor) {
-  if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para responder.'); return; }
+async function chamar(funcao, parametros, mensagemPronto) {
+  if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
   try {
-    const { data, error } = await banco.rpc('responder_reserva', { p_reserva: r.id, p_acao: acao, p_valor: valor == null ? null : valor });
+    const { data, error } = await banco.rpc(funcao, parametros);
     if (error) throw error;
-    const textos = {
-      aceita: 'Reserva confirmada! Agora vocês podem conversar pelo WhatsApp.',
-      recusada: 'Você recusou.',
-      contraproposta: 'Contraproposta enviada. Agora é a vez da outra pessoa.'
-    };
-    await mostrarAviso('Pronto', textos[data] || 'Feito.');
-    await carregar();
+    await mostrarAviso('Pronto', typeof mensagemPronto === 'function' ? mensagemPronto(data) : mensagemPronto);
   } catch (erro) {
     await mostrarErro(erro);
-    carregar();
   }
+  await carregar();
+}
+
+function responder(r, acao, valor) {
+  const textos = {
+    aceita: 'Reserva confirmada! Agora vocês podem conversar pelo WhatsApp.',
+    recusada: 'Você recusou.',
+    contraproposta: 'Contraproposta enviada. Agora é a vez da outra pessoa.'
+  };
+  return chamar('responder_reserva', { p_reserva: r.id, p_acao: acao, p_valor: valor == null ? null : valor },
+    function (d) { return textos[d] || 'Feito.'; });
+}
+
+async function cancelarReserva(r, confirmada) {
+  const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : 'Desistir?',
+    confirmada
+      ? 'A outra pessoa vai ver o cancelamento e a vaga volta para o mural.\nCancelar uma reserva confirmada conta no seu nível de cancelamento.'
+      : 'Sua proposta será retirada. Isso não conta como cancelamento.',
+    [{ texto: confirmada ? 'Sim, cancelar' : 'Sim, desistir', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+  if (!certeza) return;
+  chamar('cancelar_reserva', { p_reserva: r.id }, confirmada ? 'Reserva cancelada. Avise a outra pessoa pelo WhatsApp, se puder.' : 'Pronto, você desistiu.');
+}
+
+async function cancelarViagem(v, comPassageiros) {
+  const certeza = await mostrarAviso('Cancelar a viagem?',
+    comPassageiros
+      ? 'Todas as reservas desta viagem serão canceladas e os passageiros vão ver o aviso.\nConta como um cancelamento no seu nível.'
+      : 'A viagem sai do mural.',
+    [{ texto: 'Sim, cancelar a viagem', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+  if (!certeza) return;
+  chamar('cancelar_viagem', { p_viagem: v.id }, 'Viagem cancelada.');
+}
+
+async function naoApareceu(r, outra) {
+  const certeza = await mostrarAviso('Não apareceu?',
+    'Confirme só se ' + primeiroNome(outra) + ' realmente não apareceu.\nIsso conta como cancelamento para essa pessoa e esta reserva não terá avaliação.',
+    [{ texto: 'Sim, não apareceu', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+  if (!certeza) return;
+  chamar('marcar_nao_apareceu', { p_reserva: r.id }, 'Anotado.');
+}
+
+async function cancelarPedido(p) {
+  const certeza = await mostrarAviso('Cancelar o pedido?', 'Ele sai do mural dos motoristas.',
+    [{ texto: 'Sim, cancelar', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+  if (!certeza) return;
+  try {
+    const { error } = await banco.from('pedido_mural').update({ situacao: 'cancelado' }).eq('id', p.id);
+    if (error) throw error;
+    await mostrarAviso('Pronto', 'Pedido cancelado.');
+  } catch (erro) {
+    await mostrarErro(erro);
+  }
+  carregar();
 }
 
 // ---------- WhatsApp ----------
@@ -218,14 +408,10 @@ async function conversar(r, outra, souMotorista) {
     if (!data) { mostrarAviso('Sem telefone', 'Essa pessoa ainda não cadastrou o WhatsApp.'); return; }
     const v = r.viagem;
     const meuNome = eu.perfil.nome.split(' ')[0];
-    const quando = new Date(v.data_hora).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' }) +
-      ', às ' + new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const rota = nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino);
-    const mensagem = souMotorista
-      ? 'Oi, ' + outra.nome.split(' ')[0] + '! Aqui é ' + meuNome + ', do Caronas Itamaraty. Aceitei sua reserva: ' + rota + ', ' + quando +
-        '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.'
-      : 'Oi, ' + outra.nome.split(' ')[0] + '! Aqui é ' + meuNome + ', do Caronas Itamaraty. Minha reserva está confirmada: ' + rota + ', ' + quando +
-        '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.';
+    const mensagem = 'Oi, ' + primeiroNome(outra) + '! Aqui é ' + meuNome + ', do Caronas Itamaraty. ' +
+      (souMotorista ? 'Aceitei sua reserva: ' : 'Minha reserva está confirmada: ') + rota + ', ' + quandoPorExtenso(v.data_hora) +
+      '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.';
     abrirWhatsApp(data, mensagem);
   } catch (erro) {
     mostrarErro(erro);

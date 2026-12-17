@@ -10,6 +10,7 @@ const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: 
 
 let eu = null;
 let lugares = [];
+let niveis = {};
 
 (async function comecar() {
   if (TIPO === 'viagens') {
@@ -75,6 +76,8 @@ async function carregar() {
   $('lista').innerHTML = '';
   try {
     const itens = TIPO === 'viagens' ? await buscarViagens(filtro) : await buscarPedidos(filtro);
+    if (minha !== carregamento) return;
+    niveis = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
     if (minha !== carregamento) return;
     $('carregando').hidden = true;
     itens.forEach(function (item) {
@@ -219,7 +222,7 @@ function criarCartao(perfil) {
   const nome = document.createElement('strong');
   nome.textContent = perfil ? perfil.nome : 'Pessoa';
   const nota = document.createElement('small');
-  nota.textContent = 'Novo no app';  // nota em estrelas chega na etapa 9
+  nota.textContent = textoDaPessoa(perfil && niveis[perfil.id]);
   nomes.appendChild(nome);
   nomes.appendChild(nota);
   topo.appendChild(foto);

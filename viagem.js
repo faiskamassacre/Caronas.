@@ -35,6 +35,8 @@ let vagas = 1;
     $('foto').alt = 'Foto de ' + (v.perfil ? v.perfil.nome : 'motorista');
     $('nome').textContent = v.perfil ? v.perfil.nome : 'Motorista';
     $('pessoa').href = 'perfil.html?id=' + v.motorista;
+    const niveis = await carregarNiveis([v.motorista]);
+    $('nota').textContent = textoDaPessoa(niveis[v.motorista]);
 
     const veiculo = v.veiculo ? [NOMES_VEICULO[v.veiculo.tipo], v.veiculo.modelo, v.veiculo.cor].filter(Boolean).join(' · ') : 'Não informado';
     preencherResumo($('detalhes'), [

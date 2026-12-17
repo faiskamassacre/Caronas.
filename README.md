@@ -19,7 +19,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `mural.html` / `mural.js` | Murais: viagens (`?tipo=viagens`) e pedidos (`?tipo=pedidos`), com filtro |
 | `viagem.html` / `viagem.js` | Detalhes de uma viagem e Pedir vaga |
 | `oferecer.html` / `oferecer.js` | Motorista oferece vaga num pedido do mural |
-| `minhas-viagens.html` / `minhas-viagens.js` | Reservas: aceitar, recusar, contraproposta e WhatsApp |
+| `minhas-viagens.html` / `minhas-viagens.js` | Minhas viagens: reservas, viagens que vou dirigir, pedidos, cancelar, não apareceu, compartilhar |
 | `termos.html` / `privacidade.html` | Termos de uso e política de privacidade |
 | `lib/supabase.js` | Biblioteca oficial do Supabase (licença MIT) |
 | `manifest.webmanifest` | Nome, ícone e cores do app quando instalado |
@@ -33,6 +33,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/05-viagem.sql` | Preço sugerido, teto e regras da viagem |
 | `banco/06-pedido.sql` | Regras do pedido de carona |
 | `banco/07-reservas.sql` | Pedir vaga, oferecer vaga, aceitar, recusar e contraproposta |
+| `banco/08-cancelamento.sql` | Cancelar reserva e viagem, não apareceu e nível de cancelamento |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -106,4 +107,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 4: publicar viagem com preço sugerido
 - [x] Etapa 5: publicar pedido de carona
 - [x] Etapa 6: murais e busca por paradas
-- [x] Etapa 7: reservas, contraproposta e WhatsApp (rode `banco/07-reservas.sql`)
+- [x] Etapa 7: reservas, contraproposta e WhatsApp
+- [x] Etapa 8: minhas viagens e cancelamento (rode `banco/08-cancelamento.sql`)
