@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v17';
+const VERSAO = 'caronas-v18';
 
 const ARQUIVOS = [
   './',
@@ -40,7 +40,8 @@ const ARQUIVOS = [
   './icons/icone-192.png',
   './icons/icone-512.png',
   './icons/icone-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/aviso-badge.png'
 ];
 
 self.addEventListener('install', function (evento) {
@@ -132,5 +133,46 @@ self.addEventListener('fetch', function (evento) {
           return guardado || caches.match('./index.html');
         });
       })
+  );
+});
+
+// ---------- Avisos com o app fechado (notificação no celular) ----------
+// A função enviar-push (Supabase) manda { titulo, texto, link }.
+self.addEventListener('push', function (evento) {
+  let dados = {};
+  try { dados = evento.data ? evento.data.json() : {}; }
+  catch (e) { dados = { texto: evento.data ? evento.data.text() : '' }; }
+  const titulo = dados.titulo || 'Caronas Itamaraty';
+  const opcoes = {
+    body: dados.texto || 'Você tem um aviso novo.',
+    icon: './icons/icone-192.png',
+    badge: './icons/aviso-badge.png',
+    lang: 'pt-BR',
+    tag: 'aviso-' + (dados.id || Date.now()),
+    data: { link: dados.link || 'avisos.html' }
+  };
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
+      // Com o app aberto na frente, o aviso já aparece dentro dele
+      const aberto = janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; });
+      if (aberto) return;
+      return self.registration.showNotification(titulo, opcoes);
+    })
+  );
+});
+
+// Tocar na notificação abre o app na tela certa
+self.addEventListener('notificationclick', function (evento) {
+  evento.notification.close();
+  const destino = new URL(evento.notification.data && evento.notification.data.link || 'avisos.html', self.registration.scope).href;
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
+      for (const j of janelas) {
+        if (j.url.indexOf(self.registration.scope) === 0 && 'navigate' in j) {
+          return j.navigate(destino).then(function (k) { return (k || j).focus(); });
+        }
+      }
+      return self.clients.openWindow(destino);
+    })
   );
 });

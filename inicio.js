@@ -20,6 +20,9 @@
     let naoLidos = await avisosNaoLidos();
     mostrarBolinhaDeAvisos(naoLidos);
     ouvirAvisos(usuario, function () { naoLidos++; mostrarBolinhaDeAvisos(naoLidos); });
+    // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
+    prepararConviteDoPush();
+    conferirAvisosNoCelular();
     // Recado do moderador (se houver)
     await mostrarAvisosDoModerador();
     // Moderador: atalho para o painel com o número de denúncias abertas
@@ -35,6 +38,28 @@
     }
   } catch (erro) { console.log(erro); }
 })();
+
+// Mostra o convite só para quem ainda não decidiu (e some por 7 dias em "Agora não")
+async function prepararConviteDoPush() {
+  const situacao = await situacaoDosAvisosNoCelular();
+  if (situacao !== 'desligado') return;
+  const depois = Number(localStorage.getItem('caronas-push-depois') || 0);
+  if (Date.now() - depois < 7 * 24 * 60 * 60 * 1000) return;
+  const convite = document.getElementById('convite-push');
+  convite.hidden = false;
+  document.getElementById('convite-push-nao').onclick = function () {
+    localStorage.setItem('caronas-push-depois', String(Date.now()));
+    convite.hidden = true;
+  };
+  document.getElementById('convite-push-sim').onclick = async function () {
+    if (await ligarAvisosNoCelular()) {
+      convite.hidden = true;
+      await mostrarAviso('Avisos ligados! 🔔', 'Pronto! Os avisos vão aparecer no celular mesmo com o app fechado.\nPara desligar, vá em Perfil.');
+    } else if (Notification.permission === 'denied') {
+      convite.hidden = true;
+    }
+  };
+}
 
 function mostrarBolinhaDeAvisos(n) {
   const bolinha = document.getElementById('contador-avisos');
