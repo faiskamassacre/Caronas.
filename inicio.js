@@ -8,12 +8,12 @@
     const perfil = await meuPerfil(usuario);
     if (!perfil) return;
     document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
-    // Número de reservas esperando minha resposta
+    // Número de reservas esperando minha resposta (e viagens para avaliar)
     const n = await reservasEsperandoMinhaResposta(usuario);
     if (n > 0) {
       const bolinha = document.getElementById('contador-reservas');
       bolinha.textContent = n;
-      bolinha.setAttribute('aria-label', n + ' esperando sua resposta');
+      bolinha.setAttribute('aria-label', n + ' esperando por você');
       bolinha.hidden = false;
     }
   } catch (erro) { console.log(erro); }
