@@ -4,6 +4,8 @@
 --    ela vale; senão, usa a cidade a que o povoado pertence (como antes).
 -- 2. Oferta para um pedido do mural: o máximo é o do trecho do passageiro
 --    (ex.: Itamaraty → Ubaitaba), não o da viagem inteira (Itamaraty → Itabuna).
+-- 3. Quando a viagem lota, os pedidos de vaga que não cabem mais são recusados
+--    sozinhos, e a pessoa recebe o aviso "a viagem lotou".
 -- Cole no SQL Editor do Supabase e toque em "Run". Pode rodar de novo.
 -- =====================================================================
 
@@ -119,6 +121,12 @@ begin
     end if;
     update viagem set vagas_livres = vagas_livres - r.vagas where id = v.id;
     update reserva set situacao = 'aceita' where id = r.id;
+    -- Pedidos que não cabem mais nas vagas que sobraram são recusados (com aviso "a viagem lotou")
+    perform set_config('caronas.motivo', 'lotou', true);
+    update reserva set situacao = 'recusada'
+    where viagem = v.id and id <> r.id and situacao in ('pendente', 'contraproposta')
+      and vagas > (select vagas_livres from viagem where id = v.id);
+    perform set_config('caronas.motivo', '', true);
     if r.pedido_mural is not null then
       update pedido_mural set situacao = 'atendido' where id = r.pedido_mural;
     end if;
@@ -129,3 +137,72 @@ begin
   end if;
 end;
 $$;
+
+-- Avisos das reservas, agora com o aviso "a viagem lotou" (etapa 11)
+create or replace function public.avisar_reserva() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v viagem;
+  viagem_txt text;
+  vagas_txt text;
+  link text := 'minhas-viagens.html';
+begin
+  select * into v from viagem where id = new.viagem;
+  viagem_txt := texto_da_viagem(v);
+  vagas_txt := new.vagas || case when new.vagas = 1 then ' vaga' else ' vagas' end;
+
+  if tg_op = 'INSERT' then
+    if new.proposto_por = 'passageiro' then
+      perform criar_aviso(v.motorista, 'reserva_pedida',
+        primeiro_nome(new.passageiro) || ' pediu ' || vagas_txt || ' na sua viagem ' || viagem_txt || '.', link);
+    else
+      perform criar_aviso(new.passageiro, 'reserva_oferecida',
+        primeiro_nome(v.motorista) || ' ofereceu ' || vagas_txt || ' para você: ' || viagem_txt || '.', link);
+    end if;
+    return new;
+  end if;
+
+  if new.situacao is not distinct from old.situacao
+     and new.contrapropostas_feitas is not distinct from old.contrapropostas_feitas then
+    return new;
+  end if;
+
+  if new.situacao = 'aceita' then
+    perform criar_aviso(v.motorista, 'reserva_aceita',
+      primeiro_nome(new.passageiro) || ' aceitou. Reserva confirmada: ' || viagem_txt || '. Combine pelo WhatsApp.', link);
+    perform criar_aviso(new.passageiro, 'reserva_aceita',
+      primeiro_nome(v.motorista) || ' aceitou. Sua vaga está confirmada: ' || viagem_txt || '. Combine pelo WhatsApp.', link);
+
+  elsif new.situacao = 'contraproposta' then
+    perform criar_aviso(case when new.proposto_por = 'motorista' then new.passageiro else v.motorista end,
+      'reserva_contraproposta',
+      'Você recebeu uma contraproposta de ' ||
+      coalesce('R$ ' || replace(to_char(new.valor_proposto, 'FM999990.00'), '.', ','), 'valor a combinar') ||
+      ' por vaga: ' || viagem_txt || '.', link);
+
+  elsif new.situacao = 'recusada' and current_setting('caronas.motivo', true) = 'lotou' then
+    perform criar_aviso(new.passageiro, 'reserva_recusada',
+      'A viagem lotou antes da sua reserva ser aceita: ' || viagem_txt || '. Procure outra carona no mural.', 'mural.html?tipo=viagens');
+
+  elsif new.situacao = 'recusada' then
+    perform criar_aviso(v.motorista, 'reserva_recusada', 'A reserva foi recusada: ' || viagem_txt || '.', link);
+    perform criar_aviso(new.passageiro, 'reserva_recusada', 'A reserva foi recusada: ' || viagem_txt || '.', link);
+
+  elsif new.situacao = 'cancelada' then
+    -- Avisa quem NÃO cancelou (também quando o moderador suspende uma conta)
+    if new.cancelada_por = v.motorista then
+      perform criar_aviso(new.passageiro, 'reserva_cancelada',
+        primeiro_nome(v.motorista) || ' cancelou: ' || viagem_txt || '. Procure outra carona no mural.', 'mural.html?tipo=viagens');
+    else
+      perform criar_aviso(v.motorista, 'reserva_cancelada',
+        primeiro_nome(new.passageiro) || ' cancelou a reserva: ' || viagem_txt || '. A vaga voltou para o mural.', link);
+    end if;
+
+  elsif new.situacao = 'nao_apareceu' then
+    perform criar_aviso(new.faltou, 'nao_apareceu',
+      'Marcaram que você não apareceu: ' || viagem_txt || '. Isso conta no seu nível de cancelamento.', link);
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.avisar_reserva() from public, anon, authenticated;

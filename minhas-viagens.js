@@ -452,13 +452,14 @@ function responder(r, acao, valor) {
 }
 
 async function cancelarReserva(r, confirmada) {
-  const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : 'Desistir?',
+  const souMotorista = r.viagem.motorista === eu.usuario.id;
+  const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : (souMotorista ? 'Retirar a oferta?' : 'Desistir?'),
     confirmada
       ? 'A outra pessoa vai ver o cancelamento e a vaga volta para o mural.\nCancelar uma reserva confirmada conta no seu nível de cancelamento.'
       : 'Sua proposta será retirada. Isso não conta como cancelamento.',
-    [{ texto: confirmada ? 'Sim, cancelar' : 'Sim, desistir', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+    [{ texto: confirmada ? 'Sim, cancelar' : (souMotorista ? 'Sim, retirar' : 'Sim, desistir'), valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
   if (!certeza) return;
-  chamar('cancelar_reserva', { p_reserva: r.id }, confirmada ? 'Reserva cancelada. Avise a outra pessoa pelo WhatsApp, se puder.' : 'Pronto, você desistiu.');
+  chamar('cancelar_reserva', { p_reserva: r.id }, confirmada ? 'Reserva cancelada. Avise a outra pessoa pelo WhatsApp, se puder.' : (souMotorista ? 'Oferta retirada.' : 'Pronto, você desistiu.'));
 }
 
 async function cancelarViagem(v, comPassageiros) {
