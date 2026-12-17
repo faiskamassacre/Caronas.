@@ -4,16 +4,18 @@
 //   - reservas confirmadas (WhatsApp, compartilhar, cancelar)
 //   - esperando a outra pessoa (desistir)
 //   - meus pedidos no mural (cancelar pedido)
+//   - avaliar (estrelas, de 24 horas até 8 dias depois da saída)
 //   - passadas (não apareceu, até 24 horas depois)
 
 const $ = function (id) { return document.getElementById(id); };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 const ICONE_VEICULO = { carro: '🚗', moto: '🏍️', caminhonete: '🛻' };
-const GRUPOS = ['responder', 'dirigir', 'aceitas', 'esperando', 'pedidos', 'passadas'];
+const GRUPOS = ['responder', 'avaliar', 'dirigir', 'aceitas', 'esperando', 'pedidos', 'passadas'];
 
 let eu = null;
 let lugares = [];
 let niveis = {};
+let minhasNotas = {}; // { idDaReserva: estrelas que eu dei }
 
 function nomeDoLugar(id) {
   const l = lugares.find(function (x) { return x.id === id; });
@@ -39,7 +41,7 @@ function textoVeiculo(vei) {
 async function carregar() {
   const agora = new Date();
   const ha30dias = new Date(agora.getTime() - 30 * 86400000);
-  const [rr, rv, rp] = await Promise.all([
+  const [rr, rv, rp, ra] = await Promise.all([
     banco.from('reserva')
       .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
               'viagem(id, motorista, origem, destino, data_hora, ponto_encontro, cancelada_em, perfil(id, nome, foto), veiculo(tipo, modelo, cor))')
@@ -55,11 +57,17 @@ async function carregar() {
       .eq('passageiro', eu.usuario.id)
       .eq('situacao', 'aberto')
       .gte('data', dataLocal(agora))
-      .order('data')
+      .order('data'),
+    banco.from('avaliacao')
+      .select('reserva, estrelas')
+      .eq('quem_avaliou', eu.usuario.id)
   ]);
   if (rr.error) throw rr.error;
   if (rv.error) throw rv.error;
   if (rp.error) throw rp.error;
+  if (ra.error) throw ra.error;
+  minhasNotas = {};
+  ra.data.forEach(function (a) { minhasNotas[a.reserva] = a.estrelas; });
 
   const reservas = rr.data.filter(function (r) { return r.viagem && new Date(r.viagem.data_hora) > ha30dias; });
   niveis = await carregarNiveis(reservas.map(function (r) {
@@ -79,6 +87,7 @@ async function carregar() {
     let grupo;
     if (aberta && futura) grupo = r.proposto_por !== meuLado ? 'responder' : 'esperando';
     else if (r.situacao === 'aceita' && futura) grupo = 'aceitas';
+    else if (podeAvaliar(r, agora) && !minhasNotas[r.id]) grupo = 'avaliar';
     else grupo = 'passadas';
     $('lista-' + grupo).appendChild(cartaoReserva(r, souMotorista, grupo));
   });
@@ -184,6 +193,7 @@ function cartaoReserva(r, souMotorista, grupo) {
 
   if (grupo === 'esperando') texto(li, 'cartao-situacao', 'Esperando ' + primeiroNome(outra) + ' responder.');
   if (grupo === 'passadas') texto(li, 'cartao-situacao', situacaoPassada(r));
+  if (grupo === 'avaliar') texto(li, 'cartao-situacao', 'Viagem concluída ✅');
 
   // Botões
   if (grupo === 'responder') li.appendChild(botoesDeResposta(r));
@@ -208,7 +218,9 @@ function cartaoReserva(r, souMotorista, grupo) {
       function () { cancelarReserva(r, false); }));
   }
 
-  if (grupo === 'passadas' && r.situacao === 'aceita') {
+  if (grupo === 'avaliar') li.appendChild(formularioDeEstrelas(r, outra, souMotorista));
+
+  if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
     const saida = new Date(v.data_hora);
     const limite = new Date(saida.getTime() + 24 * 3600000);
     if (new Date() >= saida && new Date() <= limite) {
@@ -227,9 +239,86 @@ function situacaoPassada(r) {
     return r.cancelada_por === eu.usuario.id ? 'Você cancelou' : 'Cancelada pela outra pessoa';
   }
   if (r.situacao === 'recusada') return 'Recusada';
-  if (r.situacao === 'aceita') return 'Viagem feita ✅';
+  if (r.situacao === 'aceita') {
+    if (minhasNotas[r.id]) return 'Viagem feita ✅ · Você deu ' + '★'.repeat(minhasNotas[r.id]);
+    return 'Viagem feita ✅';
+  }
   if (r.viagem.cancelada_em) return 'Viagem cancelada pelo motorista';
   return 'Expirou sem resposta';
+}
+
+// ---------- Avaliação com estrelas ----------
+
+const SIGNIFICADO_ESTRELAS = ['', 'Muito ruim', 'Ruim', 'Normal', 'Boa', 'Ótima'];
+
+function formularioDeEstrelas(r, outra, souMotorista) {
+  const form = document.createElement('form');
+  form.className = 'avaliar';
+  const pergunta = document.createElement('p');
+  pergunta.className = 'avaliar-pergunta';
+  pergunta.textContent = 'Toque nas estrelas para avaliar ' + (souMotorista ? primeiroNome(outra) : 'o motorista') + ':';
+  form.appendChild(pergunta);
+
+  const grupo = document.createElement('div');
+  grupo.className = 'estrelas';
+  grupo.setAttribute('role', 'radiogroup');
+  grupo.setAttribute('aria-label', 'Estrelas, de 1 a 5');
+  const significado = document.createElement('p');
+  significado.className = 'avaliar-significado';
+  significado.setAttribute('aria-live', 'polite');
+  const enviar = botao('Enviar avaliação', 'botao-ok', null, 'submit');
+  enviar.disabled = true;
+  let escolha = 0;
+
+  const botoesEstrela = [];
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'estrela';
+    b.textContent = '★';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', 'false');
+    b.setAttribute('aria-label', n + (n === 1 ? ' estrela' : ' estrelas') + ': ' + SIGNIFICADO_ESTRELAS[n]);
+    b.addEventListener('click', function () {
+      escolha = n;
+      botoesEstrela.forEach(function (x, i) {
+        x.classList.toggle('acesa', i < n);
+        x.setAttribute('aria-checked', i === n - 1 ? 'true' : 'false');
+      });
+      significado.textContent = n + (n === 1 ? ' estrela' : ' estrelas') + ': ' + SIGNIFICADO_ESTRELAS[n];
+      enviar.disabled = false;
+    });
+    botoesEstrela.push(b);
+    grupo.appendChild(b);
+  }
+  form.appendChild(grupo);
+  form.appendChild(significado);
+  form.appendChild(enviar);
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!escolha) return;
+    if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
+    enviar.disabled = true;
+    try {
+      const { error } = await banco.from('avaliacao').insert({
+        reserva: r.id,
+        quem_avaliou: eu.usuario.id,
+        quem_foi_avaliado: outra.id,
+        estrelas: escolha
+      });
+      if (error) {
+        if (error.code === '23505') throw { code: 'P0001', message: 'Você já avaliou esta viagem.' };
+        if (error.code === '42501') throw { code: 'P0001', message: 'Não dá para avaliar esta viagem agora. A avaliação abre 24 horas depois da saída e fica aberta por 7 dias.' };
+        throw error;
+      }
+      await mostrarAviso('Obrigado!', 'Sua avaliação ajuda a comunidade a viajar com mais confiança.');
+    } catch (erro) {
+      await mostrarErro(erro);
+    }
+    carregar();
+  });
+  return form;
 }
 
 // ---------- Cartão de viagem que vou dirigir ----------

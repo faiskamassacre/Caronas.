@@ -34,6 +34,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/06-pedido.sql` | Regras do pedido de carona |
 | `banco/07-reservas.sql` | Pedir vaga, oferecer vaga, aceitar, recusar e contraproposta |
 | `banco/08-cancelamento.sql` | Cancelar reserva e viagem, não apareceu e nível de cancelamento |
+| `banco/09-avaliacao.sql` | Nota média em estrelas de cada pessoa |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -109,3 +110,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Etapa 6: murais e busca por paradas
 - [x] Etapa 7: reservas, contraproposta e WhatsApp
 - [x] Etapa 8: minhas viagens e cancelamento (rode `banco/08-cancelamento.sql`)
+- [x] Etapa 9: avaliação com estrelas (rode `banco/09-avaliacao.sql`)

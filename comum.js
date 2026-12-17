@@ -196,16 +196,31 @@ function diaEHora(dataHora) {
 
 // Número de reservas esperando minha resposta (para o número no atalho)
 async function reservasEsperandoMinhaResposta(usuario) {
-  const { data, error } = await banco.from('reserva')
-    .select('id, proposto_por, passageiro, situacao, viagem(motorista, data_hora)')
-    .in('situacao', ['pendente', 'contraproposta']);
-  if (error) throw error;
+  const [rr, ra] = await Promise.all([
+    banco.from('reserva')
+      .select('id, proposto_por, passageiro, situacao, viagem(motorista, data_hora, cancelada_em)')
+      .in('situacao', ['pendente', 'contraproposta', 'aceita']),
+    banco.from('avaliacao').select('reserva').eq('quem_avaliou', usuario.id)
+  ]);
+  if (rr.error) throw rr.error;
+  const avaliadas = new Set((ra.data || []).map(function (a) { return a.reserva; }));
   const agora = new Date();
-  return data.filter(function (r) {
-    if (!r.viagem || new Date(r.viagem.data_hora) < agora) return false;
+  return rr.data.filter(function (r) {
+    if (!r.viagem) return false;
+    if (r.situacao === 'aceita') return podeAvaliar(r, agora) && !avaliadas.has(r.id);
+    if (new Date(r.viagem.data_hora) < agora) return false;
     const meuLado = r.viagem.motorista === usuario.id ? 'motorista' : 'passageiro';
     return r.proposto_por !== meuLado;
   }).length;
+}
+
+// Avaliação: abre 24 horas depois da saída e fica aberta por 7 dias
+// (o banco confere a mesma regra)
+function podeAvaliar(r, agora) {
+  if (r.situacao !== 'aceita' || !r.viagem || r.viagem.cancelada_em) return false;
+  const saida = new Date(r.viagem.data_hora).getTime();
+  const t = (agora || new Date()).getTime();
+  return t >= saida + 24 * 3600000 && t <= saida + 8 * 86400000;
 }
 
 // ---------- Nível de cancelamento ----------
@@ -216,22 +231,35 @@ const TEXTO_NIVEL = {
   frequentemente: 'Cancela com frequência'
 };
 
-// Devolve { idDaPessoa: 'nunca' | 'raramente' | ... } (quem não aparece é "novo")
+// Devolve { idDaPessoa: { nivel, media, quantidade } }
+//   nivel: 'nunca' | 'raramente' | ... (quem não aparece é "novo")
+//   media e quantidade: nota em estrelas (só aparece depois da 1ª avaliação)
 async function carregarNiveis(ids) {
   const unicos = Array.from(new Set(ids.filter(Boolean)));
   if (!unicos.length) return {};
-  const { data, error } = await banco.from('nivel_cancelamento').select('perfil, nivel').in('perfil', unicos);
-  if (error) { console.log(error); return {}; }
+  const [rn, ra] = await Promise.all([
+    banco.from('nivel_cancelamento').select('perfil, nivel').in('perfil', unicos),
+    banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos)
+  ]);
   const mapa = {};
-  data.forEach(function (n) { mapa[n.perfil] = n.nivel; });
+  function pegar(id) { return mapa[id] || (mapa[id] = {}); }
+  if (rn.error) console.log(rn.error);
+  else rn.data.forEach(function (n) { pegar(n.perfil).nivel = n.nivel; });
+  if (ra.error) console.log(ra.error);
+  else ra.data.forEach(function (n) { pegar(n.perfil).media = Number(n.media); pegar(n.perfil).quantidade = n.quantidade; });
   return mapa;
 }
 
-// Texto curto para mostrar no cartão: "Novo no app · Nunca cancela"
-function textoDaPessoa(nivel) {
-  // A nota em estrelas entra na etapa 9
-  const partes = ['Novo no app'];
-  if (TEXTO_NIVEL[nivel]) partes.push(TEXTO_NIVEL[nivel]);
+// Nota em estrelas: "★ 4,8 (3 avaliações)"
+function textoDaNota(media, quantidade) {
+  return '★ ' + media.toFixed(1).replace('.', ',') + ' (' + quantidade + (quantidade === 1 ? ' avaliação)' : ' avaliações)');
+}
+
+// Texto curto para mostrar no cartão: "★ 4,8 (3 avaliações) · Nunca cancela" ou "Novo no app"
+function textoDaPessoa(rep) {
+  rep = rep || {};
+  const partes = [rep.quantidade ? textoDaNota(rep.media, rep.quantidade) : 'Novo no app'];
+  if (TEXTO_NIVEL[rep.nivel]) partes.push(TEXTO_NIVEL[rep.nivel]);
   return partes.join(' · ');
 }
 

@@ -16,6 +16,10 @@
 
   /* Cantos arredondados */
   --canto: 1.3rem;
+
+  /* Estrelas da avaliação */
+  --estrela: #e0a400;
+  --estrela-apagada: #c9d3cb;
 }
 
 * { box-sizing: border-box; }
@@ -438,3 +442,16 @@ button:disabled { opacity: .6; }
   .botao-texto { align-items: center; }
   .atalhos { max-width: 56rem; }
 }
+
+/* ---------- Avaliação com estrelas (etapa 9) ---------- */
+.avaliar { margin-top: .9rem; display: flex; flex-direction: column; gap: .5rem; }
+.avaliar-pergunta { font-weight: 700; }
+.estrelas { display: flex; flex-wrap: wrap; gap: .2rem; }
+.estrela {
+  font-size: 2.2rem; line-height: 1; min-width: 2.6rem; min-height: 2.6rem;
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--estrela-apagada);
+}
+.estrela.acesa { color: var(--estrela); }
+.estrela:focus-visible { outline: 3px solid var(--verde-escuro); border-radius: var(--canto); }
+.avaliar-significado { min-height: 1.4em; color: #45604c; }
