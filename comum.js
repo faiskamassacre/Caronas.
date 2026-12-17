@@ -12,7 +12,16 @@ const PASTA_DO_APP = new URL('./', location.href).href;
 // Devolve o usuário logado, ou null
 async function usuarioLogado() {
   const { data } = await banco.auth.getSession();
-  return data.session ? data.session.user : null;
+  if (data.session) return data.session.user;
+  // Sem sinal, o login pode não conseguir se renovar: usa o que está guardado no aparelho
+  if (!navigator.onLine) {
+    try {
+      const chave = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+      const guardado = JSON.parse(localStorage.getItem(chave) || 'null');
+      if (guardado && guardado.user) return guardado.user;
+    } catch (erro) { console.log(erro); }
+  }
+  return null;
 }
 
 // Devolve o perfil do usuário logado, ou null se ainda não fez o cadastro
@@ -42,8 +51,17 @@ async function exigirCadastro() {
 
 async function sair() {
   await banco.auth.signOut();
+  await apagarDadosGuardados();
   location.href = './';
 }
+
+// Apaga os dados do banco guardados para uso sem sinal (ao sair ou trocar de conta)
+async function apagarDadosGuardados() {
+  try { if (window.caches) await caches.delete('caronas-dados'); } catch (erro) { console.log(erro); }
+}
+banco.auth.onAuthStateChange(function (evento) {
+  if (evento === 'SIGNED_OUT') apagarDadosGuardados();
+});
 
 // ---------- Aviso na tela (popup) ----------
 // mostrarAviso('Título', 'Texto', [{ texto: 'Sim', valor: true, principal: true }, { texto: 'Não', valor: false }])
