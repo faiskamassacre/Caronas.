@@ -683,6 +683,9 @@ function ouvirAvisos(usuario, aoChegar) {
 }
 
 function mostrarFaixaDeAviso(aviso) {
+  // Na conversa aberta, a mensagem nova já aparece na tela
+  if (aviso.link && location.pathname.endsWith('/' + aviso.link.split('?')[0]) &&
+      location.search === '?' + (aviso.link.split('?')[1] || '')) return;
   const velha = document.getElementById('faixa-aviso-novo');
   if (velha) velha.remove();
   const faixa = document.createElement('a');
