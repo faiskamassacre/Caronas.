@@ -40,6 +40,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/10-moderacao.sql` | Denunciar, ações do moderador (arquivar, avisar, suspender, reativar) |
 | `banco/11-avisos.sql` | Avisos automáticos (reservas e destino em comum) e Realtime |
 | `banco/12-ajustes.sql` | Ajustes do teste completo: preço de povoado com rota direta, máximo pelo trecho do passageiro, viagem lotada recusa os pedidos que sobraram |
+| `banco/14-cidades-da-regiao.sql` | As 20 cidades da região e a distância de estrada entre todas (190 rotas) |
 | `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
