@@ -1,7 +1,7 @@
 // Detalhes de uma viagem: viagem.html?id=123
 
 const $ = function (id) { return document.getElementById(id); };
-const NOMES_VEICULO = { carro: '🚗 Carro', moto: '🏍️ Moto', caminhonete: '🛻 Caminhonete' };
+const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
 let viagem = null;

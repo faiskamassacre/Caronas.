@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vou viajar · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" id="voltar" href="./" aria-label="Voltar">‹</a>
+    <a class="voltar" id="voltar" href="./" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Vou viajar</h1>
     <p class="subtitulo" id="passo-texto">Passo 1 de 3</p>
   </header>
@@ -27,7 +27,7 @@
 
     <!-- Passo 1: rota -->
     <form id="passo-1" class="formulario" hidden novalidate>
-      <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos">👀 Ver quem precisa de carona</a>
+      <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#eye"></use></svg> Ver quem precisa de carona</a>
       <label class="campo">
         <span>Saindo de</span>
         <select id="origem" required></select>
@@ -97,7 +97,7 @@
 
     <!-- Pronto -->
     <section id="pronto" class="cartao-perfil" hidden>
-      <p class="icone-grande" aria-hidden="true">✅</p>
+      <p class="icone-grande icone-sucesso" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#circle-check-big"></use></svg></p>
       <h2>Viagem publicada!</h2>
       <p>Ela já aparece para quem procura carona nessa rota.</p>
       <a class="botao-ok botao-link" id="ver-pedidos" href="mural.html?tipo=pedidos">Ver quem precisa de carona nessa rota</a>

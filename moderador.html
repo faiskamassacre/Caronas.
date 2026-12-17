@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Painel do moderador · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início">‹</a>
+    <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Painel do moderador</h1>
     <p class="subtitulo">Denúncias, lugares, rotas e preço</p>
   </header>
@@ -21,18 +21,18 @@
 
     <div id="conteudo" hidden>
       <section>
-        <h2 class="titulo-secao">🚩 Denúncias novas</h2>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg> Denúncias novas</h2>
         <p id="sem-denuncias" class="destaque" hidden>Nenhuma denúncia nova. 🎉</p>
         <ul id="lista-denuncias" class="lista-cartoes"></ul>
       </section>
 
       <section id="secao-suspensos" hidden>
-        <h2 class="titulo-secao">⛔ Contas suspensas</h2>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user-x"></use></svg> Contas suspensas</h2>
         <ul id="lista-suspensos" class="lista-cartoes"></ul>
       </section>
 
       <section>
-        <h2 class="titulo-secao">💰 Preço sugerido</h2>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#coins"></use></svg> Preço sugerido</h2>
         <form id="form-preco" class="formulario cartao" novalidate>
           <label class="campo">
             <span>Valor por km (R$)</span>
@@ -49,7 +49,7 @@
       </section>
 
       <section>
-        <h2 class="titulo-secao">📍 Lugares</h2>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#map-pin"></use></svg> Lugares</h2>
         <ul id="lista-lugares" class="cartao denuncia-motivos"></ul>
         <form id="form-lugar" class="formulario cartao" novalidate>
           <h3>Novo lugar</h3>
@@ -73,7 +73,7 @@
       </section>
 
       <section>
-        <h2 class="titulo-secao">🛣️ Rotas (distância em km)</h2>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#route"></use></svg> Rotas (distância em km)</h2>
         <div class="cartao">
           <table class="tabela-rotas">
             <tbody id="lista-rotas"></tbody>

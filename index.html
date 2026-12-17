@@ -5,72 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Caronas Itamaraty</title>
   <meta name="description" content="Caronas comunitárias para Itamaraty, Ibirapitanga e região.">
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-  <header class="topo">
-    <h1>Caronas Itamaraty</h1>
+  <header class="topo topo-inicio">
     <p class="subtitulo" id="saudacao">Viaje junto e divida o custo.</p>
+    <h1>Para onde você vai?</h1>
   </header>
-
   <main class="inicio">
+    <!-- Busca: abre o mural de viagens -->
+    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar carona</span></a>
+
     <!-- Os dois botões principais -->
     <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
-      <span class="botao-icone" aria-hidden="true">🚗</span>
+      <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg></span>
       <span class="botao-texto">
         <strong>Vou viajar</strong>
         <small>Tenho vagas no carro ou na moto</small>
       </span>
     </button>
-
     <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
-      <span class="botao-icone" aria-hidden="true">🙋</span>
+      <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#users"></use></svg></span>
       <span class="botao-texto">
         <strong>Preciso de carona</strong>
         <small>Quero ir para algum lugar</small>
       </span>
     </button>
-  </main>
 
-  <!-- Convite para ligar os avisos com o app fechado -->
-  <section id="convite-push" class="convite-push" hidden aria-labelledby="convite-push-titulo">
-    <h2 id="convite-push-titulo">🔔 Saber na hora</h2>
-    <p>Ligue os avisos no celular para saber quando alguém pedir vaga, responder ou cancelar, mesmo com o app fechado.</p>
-    <button id="convite-push-sim" class="botao-ok">Ligar avisos no celular</button>
-    <button id="convite-push-nao" class="botao-secundario">Agora não</button>
-  </section>
+    <!-- Convite para ligar os avisos com o app fechado -->
+    <section id="convite-push" class="convite-push" hidden aria-labelledby="convite-push-titulo">
+      <h2 id="convite-push-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg> Saber na hora</h2>
+      <p>Ligue os avisos no celular para saber quando alguém pedir vaga, responder ou cancelar, mesmo com o app fechado.</p>
+      <button id="convite-push-sim" class="botao-ok">Ligar avisos no celular</button>
+      <button id="convite-push-nao" class="botao-secundario">Agora não</button>
+    </section>
 
-  <!-- Atalhos embaixo -->
-  <nav class="atalhos" aria-label="Atalhos">
-    <button class="atalho" data-pagina="minhas-viagens.html">
-      <span aria-hidden="true">📅</span>
-      Minhas viagens
-      <span id="contador-reservas" class="contador-bolinha" hidden></span>
-    </button>
-    <button class="atalho" data-pagina="conversas.html">
-      <span aria-hidden="true">💬</span>
-      Conversas
-      <span id="contador-conversas" class="contador-bolinha" hidden></span>
-    </button>
-    <button class="atalho" data-pagina="avisos.html">
-      <span aria-hidden="true">🔔</span>
-      Avisos
-      <span id="contador-avisos" class="contador-bolinha" hidden></span>
-    </button>
-    <button class="atalho" data-pagina="perfil.html">
-      <span aria-hidden="true">👤</span>
-      Perfil
-    </button>
-    <button id="atalho-moderador" class="atalho" data-pagina="moderador.html" hidden>
-      <span aria-hidden="true">🛡️</span>
-      Moderar
+    <!-- Só o moderador vê -->
+    <button id="atalho-moderador" class="botao-secundario" data-pagina="moderador.html" hidden>
+      <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg> Painel do moderador
       <span id="contador-denuncias" class="contador-bolinha" hidden></span>
     </button>
-  </nav>
+  </main>
+
+  <!-- Barra de baixo: Início, Viagens, Conversas, Avisos, Perfil -->
+  <nav id="barra-baixo" data-ativa="inicio"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

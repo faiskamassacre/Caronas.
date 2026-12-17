@@ -9,7 +9,6 @@
 
 const $ = function (id) { return document.getElementById(id); };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
-const ICONE_VEICULO = { carro: '🚗', moto: '🏍️', caminhonete: '🛻' };
 const GRUPOS = ['responder', 'avaliar', 'dirigir', 'aceitas', 'esperando', 'pedidos', 'passadas'];
 
 let eu = null;
@@ -23,7 +22,7 @@ function nomeDoLugar(id) {
 }
 function primeiroNome(pessoa) { return pessoa && pessoa.nome ? pessoa.nome.split(' ')[0] : 'a outra pessoa'; }
 function textoVeiculo(vei) {
-  return vei ? [ICONE_VEICULO[vei.tipo] + ' ' + NOMES_VEICULO[vei.tipo], vei.modelo, vei.cor].filter(Boolean).join(' · ') : '';
+  return vei ? [NOMES_VEICULO[vei.tipo], vei.modelo, vei.cor].filter(Boolean).join(' · ') : '';
 }
 
 (async function comecar() {
@@ -150,7 +149,8 @@ function botao(rotulo, classe, acao, tipo) {
   const b = document.createElement('button');
   b.type = tipo || 'button';
   b.className = classe;
-  b.textContent = rotulo;
+  // rotulo pode ser um texto ou [ícone, texto]
+  if (Array.isArray(rotulo)) comIcone(b, rotulo[0], rotulo[1]); else b.textContent = rotulo;
   if (acao) b.addEventListener('click', acao);
   return b;
 }
@@ -205,10 +205,10 @@ function cartaoReserva(r, souMotorista, grupo) {
 
   if (grupo === 'aceitas') {
     const caixa = caixaDeBotoes(li);
-    caixa.appendChild(botao('💬 Conversar no app', 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
-    caixa.appendChild(botao('📱 Conversar no WhatsApp', 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
+    caixa.appendChild(botao(['message-circle', 'Conversar no app'], 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
+    caixa.appendChild(botao(['phone', 'Conversar no WhatsApp'], 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
     if (!souMotorista) {
-      caixa.appendChild(botao('👪 Compartilhar minha viagem', 'botao-secundario', function () {
+      caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
         compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
           nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
           'Motorista: ' + (outra ? outra.nome : '') + '\n' +
@@ -231,7 +231,7 @@ function cartaoReserva(r, souMotorista, grupo) {
     const ver = document.createElement('a');
     ver.className = 'link-botao';
     ver.href = 'conversa.html?reserva=' + r.id;
-    ver.textContent = '💬 Ver a conversa';
+    comIcone(ver, 'message-circle', 'Ver a conversa');
     li.appendChild(ver);
   }
 
@@ -353,9 +353,9 @@ function cartaoMinhaViagem(v, passageiros) {
   const ver = document.createElement('a');
   ver.className = 'botao-secundario botao-link';
   ver.href = 'mural.html?tipo=pedidos&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
-  ver.textContent = '👀 Ver quem precisa de carona';
+  comIcone(ver, 'eye', 'Ver quem precisa de carona');
   caixa.appendChild(ver);
-  caixa.appendChild(botao('👪 Compartilhar minha viagem', 'botao-secundario', function () {
+  caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
     compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
       nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
       'Motorista: ' + eu.perfil.nome + '\n' +

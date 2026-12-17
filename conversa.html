@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Conversa · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" href="conversas.html" aria-label="Voltar para Conversas">‹</a>
+    <a class="voltar" href="conversas.html" aria-label="Voltar para Conversas"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1 id="titulo">Conversa</h1>
     <p class="subtitulo" id="subtitulo"></p>
   </header>
@@ -24,7 +24,7 @@
         <img id="foto" class="foto-pequena" src="icons/sem-foto.svg" alt="" width="56" height="56">
         <span><strong id="nome"></strong><small class="miudo">Toque para ver o perfil</small></span>
       </a>
-      <p class="nota conversa-dica">🔒 Só vocês dois veem esta conversa. Não mande dinheiro adiantado nem senhas.</p>
+      <p class="nota conversa-dica"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#lock"></use></svg> Só vocês dois veem esta conversa. Não mande dinheiro adiantado nem senhas.</p>
 
       <ol id="mensagens" class="mensagens" aria-live="polite" aria-label="Mensagens"></ol>
       <p id="sem-mensagens" class="vazio" hidden>Nenhuma mensagem ainda. Mande um "oi" para combinar a viagem.</p>

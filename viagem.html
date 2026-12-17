@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Detalhes da viagem · Caronas Itamaraty</title>
-  <meta name="theme-color" content="#1d8a54">
+  <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" href="javascript:history.back()" aria-label="Voltar">‹</a>
+    <a class="voltar" href="javascript:history.back()" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Detalhes da viagem</h1>
   </header>
 
@@ -30,7 +30,7 @@
 
       <p id="minha-reserva" class="aviso-faixa" hidden></p>
       <button id="pedir-vaga" class="botao-ok">Pedir vaga</button>
-      <button id="denunciar" class="botao-link-simples" hidden>🚩 Denunciar esta viagem</button>
+      <button id="denunciar" class="botao-link-simples" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg> Denunciar esta viagem</button>
     </section>
 
     <!-- Formulário de pedir vaga -->
@@ -59,7 +59,7 @@
     </form>
 
     <section id="enviado" class="cartao-perfil" hidden>
-      <p class="icone-grande" aria-hidden="true">✅</p>
+      <p class="icone-grande icone-sucesso" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#circle-check-big"></use></svg></p>
       <h2>Pedido enviado!</h2>
       <p>O motorista vai aceitar, recusar ou fazer uma contraproposta. Acompanhe em Minhas viagens.</p>
       <a class="botao-ok botao-link" href="minhas-viagens.html">Ir para Minhas viagens</a>
