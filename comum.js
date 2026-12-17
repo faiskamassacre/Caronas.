@@ -208,6 +208,38 @@ async function reservasEsperandoMinhaResposta(usuario) {
   }).length;
 }
 
+// ---------- Nível de cancelamento ----------
+const TEXTO_NIVEL = {
+  nunca: 'Nunca cancela',
+  raramente: 'Cancela raramente',
+  as_vezes: 'Cancela às vezes',
+  frequentemente: 'Cancela com frequência'
+};
+
+// Devolve { idDaPessoa: 'nunca' | 'raramente' | ... } (quem não aparece é "novo")
+async function carregarNiveis(ids) {
+  const unicos = Array.from(new Set(ids.filter(Boolean)));
+  if (!unicos.length) return {};
+  const { data, error } = await banco.from('nivel_cancelamento').select('perfil, nivel').in('perfil', unicos);
+  if (error) { console.log(error); return {}; }
+  const mapa = {};
+  data.forEach(function (n) { mapa[n.perfil] = n.nivel; });
+  return mapa;
+}
+
+// Texto curto para mostrar no cartão: "Novo no app · Nunca cancela"
+function textoDaPessoa(nivel) {
+  // A nota em estrelas entra na etapa 9
+  const partes = ['Novo no app'];
+  if (TEXTO_NIVEL[nivel]) partes.push(TEXTO_NIVEL[nivel]);
+  return partes.join(' · ');
+}
+
+// Abre o WhatsApp para escolher um contato (ex.: compartilhar a viagem com a família)
+function compartilharNoWhatsApp(texto) {
+  window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+
 // Endereço da foto: a pessoa escolhida, ou um desenho padrão
 function enderecoDaFoto(foto) { return foto || 'icons/sem-foto.svg'; }
 
