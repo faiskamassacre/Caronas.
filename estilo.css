@@ -2,10 +2,10 @@
    Caronas Itamaraty: visual do app
    Para mudar o visual do app inteiro, troque só os valores deste :root.
    ===================================================================== */
-/* Fonte Inter, guardada no próprio app (grátis, licença OFL) */
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("fontes/inter-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("fontes/inter-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 800; font-display: swap; src: url("fontes/inter-latin-800-normal.woff2") format("woff2"); }
+/* Fonte Figtree, guardada no próprio app (grátis, licença OFL) */
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url("fontes/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 700; font-display: swap; src: url("fontes/figtree-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 800; font-display: swap; src: url("fontes/figtree-latin-800-normal.woff2") format("woff2"); }
 
 :root {
   /* Estilo C, Contraste Forte: preto, amarelo e branco */
@@ -38,8 +38,8 @@
   --foco: #111111;               /* contorno de quem usa teclado */
 
   /* Letras: troque aqui para mudar a fonte e o tamanho do app inteiro */
-  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --tamanho-letra: 17px;          /* tamanho base, igual ao Figma */
+  --fonte: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tamanho-letra: 16px;          /* tamanho base das letras */
 
   /* Cantos arredondados */
   --canto: .8rem;
@@ -792,3 +792,56 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
   .botao-grande { min-height: 5.6rem; flex-direction: row; text-align: left; justify-content: flex-start; }
   .botao-texto { align-items: flex-start; }
 }
+
+/* =====================================================================
+   Proporções no jeito dos exemplos: botões em pílula, títulos grandes
+   e grossos, listas com respiro e barra de baixo flutuante.
+   ===================================================================== */
+:root { --canto-botao: 999px; --altura-botao: 3rem; --altura-barra: 5.4rem; }
+.botao-ok, .botao-secundario, .botao-perigo, .botao-google {
+  border-radius: var(--canto-botao); min-height: var(--altura-botao); font-size: 1.1rem; font-weight: 800;
+}
+.botao-cartao { min-height: var(--altura-botao); }
+.topo h1 { font-size: 1.5rem; }
+.topo-inicio h1 { font-size: 2rem; line-height: 1.1; }
+.titulo-secao { font-size: 1.4rem; margin: 1.8rem 0 .8rem; letter-spacing: -.01em; }
+.texto-longo h2 { font-size: 1.3rem; }
+.cartao-perfil h2 { font-size: 1.6rem; font-weight: 800; }
+.aviso-caixa h2 { font-size: 1.4rem; font-weight: 800; }
+.pagina { padding: 1.2rem 1.5rem 2rem; line-height: 1.5; }
+.destaque { font-size: 1.1rem; }
+.cartao { border-radius: 1rem; padding: 1.1rem 1.2rem; }
+.cartao-rota { font-size: 1.25rem; }
+.cartao-preco { font-size: 1.25rem; }
+.campo input[type=text], .campo input[type=tel], .campo input[type=number],
+.campo input[type=date], .campo input[type=time], .campo select, .campo textarea { min-height: 3rem; border-radius: .8rem; }
+.busca { border-radius: 999px; }
+.botao-grande { border-radius: 1.2rem; }
+
+/* Barra de baixo flutuante (pílula escura no meio da tela) */
+.barra-baixo {
+  left: 50%; right: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; gap: .2rem; padding: .35rem .6rem;
+  background: #2b2b2b; border: none; border-radius: 999px; box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .25);
+}
+.barra-item { min-height: 3rem; min-width: 3.2rem; color: #bdbdbd; font-size: 0; gap: 0; }
+.barra-item.ativa { color: var(--destaque); }
+.barra-item.ativa .barra-icone { background: none; }
+.barra-item:active .barra-icone { background: rgba(255, 255, 255, .12); }
+.barra-icone { font-size: 1.5rem; padding: .3rem .5rem; }
+.barra-item .contador-bolinha { top: .1rem; right: .1rem; box-shadow: 0 0 0 2px #2b2b2b; font-size: .7rem; }
+/* Ajuste fino das proporções */
+:root { --altura-botao: 2.85rem; --altura-barra: 5rem; }
+.botao-ok, .botao-secundario, .botao-perigo, .botao-google { font-size: 1rem; }
+.topo { padding-top: 1.1rem; padding-bottom: 1rem; }
+.topo h1 { font-size: 1.3rem; }
+.topo-inicio { padding-bottom: 2.6rem; }
+.topo-inicio h1 { font-size: 1.75rem; }
+.titulo-secao { font-size: 1.3rem; }
+.botao-grande { min-height: 4.6rem; padding: .9rem 1rem; }
+.botao-texto strong { font-size: 1.2rem; }
+.botao-texto small { font-size: .9rem; }
+.botao-icone { width: 2.8rem; height: 2.8rem; font-size: 1.3rem; }
+.barra-icone { font-size: 1.3rem; padding: .25rem .45rem; }
+.barra-item { min-height: 2.75rem; min-width: 2.9rem; }
+.barra-baixo { padding: .3rem .5rem; }
