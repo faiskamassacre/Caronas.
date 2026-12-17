@@ -159,6 +159,9 @@ function dataLocal(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+// Valor no campo com vírgula: 12.5 vira "12,5" (no Brasil o teclado do celular usa vírgula)
+function valorNoCampo(n) { return n == null || n === '' ? '' : String(Number(n)).replace('.', ','); }
+
 // 30 vira "R$ 30,00"
 function dinheiro(valor) {
   return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');

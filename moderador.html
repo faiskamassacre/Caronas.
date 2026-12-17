@@ -36,12 +36,12 @@
         <form id="form-preco" class="formulario cartao" novalidate>
           <label class="campo">
             <span>Valor por km (R$)</span>
-            <input id="valor-km" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+            <input id="valor-km" type="text" inputmode="decimal" autocomplete="off" min="0.01" step="0.01" required>
             <small>Preço sugerido = distância × valor por km.</small>
           </label>
           <label class="campo">
             <span>Teto (quantas vezes o sugerido)</span>
-            <input id="teto" type="number" inputmode="decimal" min="1" step="0.1" required>
+            <input id="teto" type="text" inputmode="decimal" autocomplete="off" min="1" step="0.1" required>
             <small>Ex.: 1,5 = o motorista pode cobrar até 50% a mais que o sugerido.</small>
           </label>
           <button type="submit" class="botao-ok">Salvar preço</button>
@@ -91,7 +91,7 @@
           </label>
           <label class="campo">
             <span>Distância (km)</span>
-            <input id="rota-km" type="number" inputmode="decimal" min="0.1" step="0.1" required>
+            <input id="rota-km" type="text" inputmode="decimal" autocomplete="off" min="0.1" step="0.1" required>
           </label>
           <button type="submit" class="botao-ok">Adicionar rota</button>
         </form>

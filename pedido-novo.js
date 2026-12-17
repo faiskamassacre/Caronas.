@@ -74,7 +74,7 @@ async function atualizarPreco() {
     console.log(erro);
   }
   if (preco) {
-    if (!valorMexido) $('valor').value = Number(preco.sugerido);
+    if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
     $('valor-ajuda').textContent = 'Preço sugerido para essa rota: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km).';
   } else {

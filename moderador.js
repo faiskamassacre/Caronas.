@@ -211,8 +211,8 @@ async function carregarPreco() {
   const { data, error } = await banco.from('configuracao').select('valor_por_km, teto_multiplicador').eq('id', 1).maybeSingle();
   if (error) throw error;
   if (data) {
-    $('valor-km').value = Number(data.valor_por_km);
-    $('teto').value = Number(data.teto_multiplicador);
+    $('valor-km').value = valorNoCampo(data.valor_por_km);
+    $('teto').value = valorNoCampo(data.teto_multiplicador);
   }
 }
 
@@ -284,11 +284,11 @@ async function carregarRotas() {
     nome.textContent = nomeDoLugar(r.lugar_a) + ' ↔ ' + nomeDoLugar(r.lugar_b);
     const tdKm = document.createElement('td');
     const km = document.createElement('input');
-    km.type = 'number';
+    km.type = 'text';
     km.inputMode = 'decimal';
     km.min = '0.1';
     km.step = '0.1';
-    km.value = Number(r.distancia_km);
+    km.value = valorNoCampo(r.distancia_km);
     km.setAttribute('aria-label', 'Distância em km de ' + nome.textContent);
     tdKm.appendChild(km);
     const tdBotao = document.createElement('td');

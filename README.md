@@ -39,6 +39,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/09-avaliacao.sql` | Nota média em estrelas de cada pessoa |
 | `banco/10-moderacao.sql` | Denunciar, ações do moderador (arquivar, avisar, suspender, reativar) |
 | `banco/11-avisos.sql` | Avisos automáticos (reservas e destino em comum) e Realtime |
+| `banco/12-ajustes.sql` | Ajustes do teste completo: preço de povoado com rota direta, máximo pelo trecho do passageiro |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.

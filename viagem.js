@@ -58,25 +58,28 @@ let vagas = 1;
       $('denunciar').hidden = false;
       $('denunciar').onclick = function () { denunciarPessoa({ id: v.motorista, nome: v.perfil ? v.perfil.nome : 'o motorista' }, v.id); };
     }
+    // Já pedi vaga aqui? Mostra a situação (mesmo se a viagem já lotou ou saiu)
+    let minhaReserva = null;
+    if (!minha) {
+      const rr = await banco.from('reserva').select('situacao').eq('viagem', v.id).eq('passageiro', eu.usuario.id)
+        .in('situacao', ['pendente', 'contraproposta', 'aceita']).limit(1);
+      if (rr.error) throw rr.error;
+      minhaReserva = rr.data[0] || null;
+    }
     if (minha) {
       $('pedir-vaga').hidden = true;
+    } else if (minhaReserva) {
+      const textos = { pendente: 'Você já pediu vaga nessa viagem. Esperando o motorista.',
+                       contraproposta: 'Há uma contraproposta nessa viagem. Veja em Minhas viagens.',
+                       aceita: 'Sua vaga nessa viagem está confirmada! ✅' };
+      $('minha-reserva').textContent = textos[minhaReserva.situacao];
+      $('minha-reserva').hidden = false;
+      $('pedir-vaga').textContent = 'Ver em Minhas viagens';
+      $('pedir-vaga').dataset.ir = 'minhas-viagens.html';
     } else if (acabou) {
       $('pedir-vaga').disabled = true;
       $('pedir-vaga').textContent = v.cancelada_em ? 'Viagem cancelada' : (v.vagas_livres < 1 ? 'Sem vagas' : 'Essa viagem já saiu');
     } else {
-      // Já pedi vaga aqui? Mostra a situação em vez do botão
-      const rr = await banco.from('reserva').select('situacao').eq('viagem', v.id).eq('passageiro', eu.usuario.id)
-        .in('situacao', ['pendente', 'contraproposta', 'aceita']).limit(1);
-      if (rr.error) throw rr.error;
-      if (rr.data.length) {
-        const textos = { pendente: 'Você já pediu vaga nessa viagem. Esperando o motorista.',
-                         contraproposta: 'Há uma contraproposta nessa viagem. Veja em Minhas viagens.',
-                         aceita: 'Sua vaga nessa viagem está confirmada! ✅' };
-        $('minha-reserva').textContent = textos[rr.data[0].situacao];
-        $('minha-reserva').hidden = false;
-        $('pedir-vaga').textContent = 'Ver em Minhas viagens';
-        $('pedir-vaga').dataset.ir = 'minhas-viagens.html';
-      }
       const rp = await banco.rpc('teto_da_viagem', { p_viagem: v.id });
       teto = rp.error ? null : rp.data;
     }
@@ -104,7 +107,7 @@ $('pedir-vaga').addEventListener('click', function () {
   if (this.dataset.ir) { location.href = this.dataset.ir; return; }
   vagas = 1;
   atualizarVagas();
-  $('valor').value = viagem.preco_vaga != null ? Number(viagem.preco_vaga) : '';
+  $('valor').value = valorNoCampo(viagem.preco_vaga);
   $('valor-ajuda').textContent = 'Preço do motorista: ' + (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') +
     '. Você pode oferecer outro valor' + (teto != null ? ' (máximo ' + dinheiro(teto) + ').' : '.');
   $('conteudo').hidden = true;

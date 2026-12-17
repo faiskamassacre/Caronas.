@@ -156,6 +156,7 @@ $('formulario').addEventListener('submit', async function (e) {
       if (r3.error) throw r3.error;
     }
 
+    await mostrarAviso('Pronto', 'Seu perfil foi salvo.');
     location.reload();
   } catch (erro) {
     botao.disabled = false;
