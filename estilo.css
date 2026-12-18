@@ -988,7 +988,7 @@ body.tela-viva {
 /* Minhas viagens: foto no topo, chamada e botão em pílula */
 .foto-topo {
   position: relative; height: 11.5rem;
-  background: url("imagens/estrada-por-do-sol.jpg") center / cover no-repeat;
+  background: url("imagens/minhas-viagens-amigos.jpg") center / cover no-repeat;
 }
 .foto-topo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f0f0f00 55%, var(--fundo)); }
 .chamada { max-width: 30rem; margin: 0 auto; padding: .6rem 1.6rem 1.4rem; text-align: center; }
