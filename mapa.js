@@ -43,24 +43,63 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
 })();
 
 // Ponto azul com a posição da pessoa. Fica só no aparelho: nada é enviado nem guardado.
-// O navegador pergunta uma vez; se a pessoa não deixar, o mapa fica na região, sem insistir.
-async function mostrarOndeEstou(mapa) {
-  if (!navigator.geolocation) return;
-  try {
-    if (navigator.permissions) {
-      const p = await navigator.permissions.query({ name: 'geolocation' });
-      if (p.state === 'denied') return;
-      // Já perguntamos antes e a pessoa fechou sem responder: não pergunta de novo
-      if (p.state === 'prompt' && localStorage.getItem('caronas-mapa-perguntou')) return;
-    }
-  } catch (e) { /* navegador sem permissions: segue */ }
-  try { localStorage.setItem('caronas-mapa-perguntou', '1'); } catch (e) { /* sem espaço: tudo bem */ }
+// Ao abrir o Início, o app pede a localização (depois da abertura, para o pedido não ficar escondido).
+// O botão de mira no canto do mapa pede de novo e leva o mapa até a pessoa.
+let marcaOndeEstou = null;
 
+function desenharOndeEstou(mapa, pos, mover) {
+  const aqui = [pos.coords.latitude, pos.coords.longitude];
+  if (marcaOndeEstou) marcaOndeEstou.forEach(function (m) { mapa.removeLayer(m); });
+  marcaOndeEstou = [
+    L.circle(aqui, { radius: Math.min(pos.coords.accuracy, 500), color: '#4da3ff', weight: 1, fillColor: '#4da3ff', fillOpacity: .15, interactive: false }).addTo(mapa),
+    L.circleMarker(aqui, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(mapa)
+  ];
+  if (mover) mapa.flyTo(aqui, 14, { duration: 1.2 });
+}
+
+function pedirOndeEstou(mapa, botao) {
+  if (!navigator.geolocation) { avisoLocalizacao('Este aparelho não mostra a localização.'); return; }
+  if (botao) botao.classList.add('procurando');
   navigator.geolocation.getCurrentPosition(function (pos) {
-    const aqui = [pos.coords.latitude, pos.coords.longitude];
-    L.circle(aqui, { radius: Math.min(pos.coords.accuracy, 500), color: '#4da3ff', weight: 1, fillColor: '#4da3ff', fillOpacity: .15, interactive: false }).addTo(mapa);
-    L.circleMarker(aqui, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(mapa);
-    mapa.flyTo(aqui, 14, { duration: 1.2 });
-  }, function () { /* sem permissão ou sem sinal: fica a região */ },
-  { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    if (botao) botao.classList.remove('procurando');
+    desenharOndeEstou(mapa, pos, true);
+  }, function (erro) {
+    if (botao) botao.classList.remove('procurando');
+    if (!botao) return; // ao abrir, sem permissão: fica a região, sem incomodar
+    if (erro.code === 1) {
+      avisoLocalizacao('A localização está bloqueada. Toque no cadeado ao lado do endereço (ou em Configurações do app) > Permissões > Localização > Permitir.');
+    } else {
+      avisoLocalizacao('Não deu para achar sua localização agora. Veja se a localização do aparelho está ligada e tente de novo.');
+    }
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+
+function avisoLocalizacao(texto) {
+  let aviso = document.getElementById('aviso-localizacao');
+  if (!aviso) {
+    aviso = document.createElement('p');
+    aviso.id = 'aviso-localizacao';
+    aviso.className = 'aviso-localizacao';
+    aviso.setAttribute('role', 'status');
+    document.querySelector('.topo-inicio').appendChild(aviso);
+  }
+  aviso.textContent = texto;
+  clearTimeout(avisoLocalizacao.tempo);
+  avisoLocalizacao.tempo = setTimeout(function () { aviso.remove(); }, 9000);
+}
+
+function mostrarOndeEstou(mapa) {
+  // Botão de mira, no canto de baixo do mapa
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'botao-onde-estou';
+  botao.setAttribute('aria-label', 'Mostrar onde estou no mapa');
+  botao.innerHTML = '<svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#locate-fixed"></use></svg>';
+  botao.addEventListener('click', function () { pedirOndeEstou(mapa, botao); });
+  document.querySelector('.topo-inicio').appendChild(botao);
+
+  if (!navigator.geolocation) return;
+  // Espera a abertura do app sumir antes de pedir a localização
+  const espera = document.querySelector('.abertura') ? 3000 : 300;
+  setTimeout(function () { pedirOndeEstou(mapa, null); }, espera);
 }
