@@ -217,7 +217,7 @@ Em ordem de quanto ajudam pelo esforço. Nenhuma tem custo.
 | Umami | [GitHub](https://github.com/umami-software/umami) | MIT | Mesma ideia, mais completo, mas precisa de servidor próprio. Fica para depois. |
 | Botão "Dar uma ideia" | — | feito no próprio app | Uma tabelinha `sugestoes` no Supabase e um botão no Perfil. Grátis e já dentro do app que todos usam no teste. |
 | Accessibility testing tools | [GitHub](https://github.com/akikoo/accessibility-testing-tools) | MIT | Lista de ferramentas grátis para checar acessibilidade no navegador. |
-| ANDI | [GitHub](https://github.com/SSAgov/ANDI) | domínio público (governo dos EUA) | Favorito do navegador que aponta problemas de leitura de tela e contraste. |
+| ANDI | [GitHub](https://github.com/SSAgov/ANDI) | grátis (ferramenta do governo dos EUA) | Favorito do navegador que aponta problemas de leitura de tela e contraste. |
 | Pa11y | [GitHub](https://github.com/pa11y/pa11y) | LGPL-3.0 | Teste automático de acessibilidade das páginas (uso como ferramenta, sem entrar no app). |
 | Pipsy | [GitHub](https://github.com/Nour-yahyaoui/pipsy) | Apache-2.0 | Ilustrações coloridas em SVG para **telas vazias** ("Nenhuma viagem hoje"). |
 
