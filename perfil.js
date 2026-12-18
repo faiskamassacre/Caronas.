@@ -3,7 +3,7 @@
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;          // { usuario, perfil }
-let meuVeiculo = null;  // linha da tabela veiculo, ou null
+let meuVeiculo = null;  // linha da tabela veiculo, ou null (o veículo agora é escolhido em "Vou viajar")
 let meuTelefone = '';
 let arquivoDaFoto = null;
 
@@ -110,11 +110,6 @@ function abrirEdicao() {
   $('foto').src = enderecoDaFoto(eu.perfil.foto);
   $('nome').value = eu.perfil.nome;
   $('telefone').value = telefoneBonito(meuTelefone);
-  const tipo = meuVeiculo ? meuVeiculo.tipo : '';
-  document.querySelector('input[name=tipo][value="' + tipo + '"]').checked = true;
-  $('modelo').value = meuVeiculo ? meuVeiculo.modelo || '' : '';
-  $('cor').value = meuVeiculo ? meuVeiculo.cor || '' : '';
-  $('detalhes-veiculo').hidden = !tipo;
   arquivoDaFoto = null;
   $('erro').textContent = '';
 
@@ -135,13 +130,15 @@ function fecharEdicao() {
 $('botao-editar').addEventListener('click', abrirEdicao);
 $('cancelar-edicao').addEventListener('click', fecharEdicao);
 
-$('opcoes-veiculo').addEventListener('change', function () {
-  $('detalhes-veiculo').hidden = !document.querySelector('input[name=tipo]:checked').value;
-});
-
 $('arquivo-foto').addEventListener('change', function (e) {
-  arquivoDaFoto = e.target.files[0] || null;
-  if (arquivoDaFoto) $('foto').src = URL.createObjectURL(arquivoDaFoto);
+  const escolhida = e.target.files[0];
+  e.target.value = ''; // deixa escolher a mesma foto de novo
+  if (!escolhida) return;
+  recortarFoto(escolhida).then(function (recortada) {
+    if (!recortada) return;
+    arquivoDaFoto = recortada;
+    $('foto').src = URL.createObjectURL(recortada);
+  });
 });
 
 $('telefone').addEventListener('input', function () {
@@ -155,7 +152,6 @@ $('formulario').addEventListener('submit', async function (e) {
 
   const nome = $('nome').value.trim();
   const telefone = soNumeros($('telefone').value);
-  const tipo = document.querySelector('input[name=tipo]:checked').value;
   if (nome.length < 2) { $('erro').textContent = 'Escreva seu nome.'; return; }
   if (telefone.length < 10 || telefone.length > 11) {
     $('erro').textContent = 'Escreva o telefone com DDD, por exemplo (73) 99999-0000.';
@@ -174,16 +170,6 @@ $('formulario').addEventListener('submit', async function (e) {
 
     const r2 = await banco.from('contato').upsert({ perfil: id, telefone_whatsapp: telefone });
     if (r2.error) throw r2.error;
-
-    if (tipo) {
-      const r3 = await banco.from('veiculo').upsert(
-        { dono: id, tipo: tipo, modelo: $('modelo').value.trim() || null, cor: $('cor').value.trim() || null },
-        { onConflict: 'dono' });
-      if (r3.error) throw r3.error;
-    } else if (meuVeiculo) {
-      const r3 = await banco.from('veiculo').delete().eq('dono', id);
-      if (r3.error) throw r3.error;
-    }
 
     await mostrarAviso('Pronto', 'Seu perfil foi salvo.');
     location.reload();

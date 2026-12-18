@@ -8,6 +8,7 @@ const $ = function (id) { return document.getElementById(id); };
 let eu = null;
 let veiculo = null;
 let lugares = [];          // [{ id, nome, tipo }]
+let distancias = {};       // 'a-b' -> km entre duas cidades (tabela rota)
 let preco = null;          // { distancia_km, sugerido, teto } ou null
 let passoAtual = 1;
 const viagem = { paradas: [], vagas: 1 };
@@ -18,15 +19,18 @@ const viagem = { paradas: [], vagas: 1 };
     eu = await exigirCadastro();
     if (!eu) return;
 
-    const [rv, rl] = await Promise.all([
+    const [rv, rl, rr] = await Promise.all([
       banco.from('veiculo').select('*').eq('dono', eu.usuario.id).maybeSingle(),
-      carregarLugares()
+      carregarLugares(),
+      banco.from('rota').select('lugar_a, lugar_b, distancia_km')
     ]);
     if (rv.error) throw rv.error;
     $('carregando').hidden = true;
 
-    veiculo = rv.data;
-    if (!veiculo) { $('sem-veiculo').hidden = false; $('passo-texto').hidden = true; return; }
+    veiculo = rv.data;   // o último veículo usado (ou null): o motorista escolhe no passo 2
+    if (!rr.error) (rr.data || []).forEach(function (r) {
+      distancias[r.lugar_a + '-' + r.lugar_b] = distancias[r.lugar_b + '-' + r.lugar_a] = Number(r.distancia_km);
+    });
 
     lugares = rl;
     montarListas();
@@ -58,6 +62,7 @@ async function recarregarLugares() {
 ligarMinhaLocalizacao($('origem'), function () { return lugares; });
 ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
+ligarOutroLugar($('parada-nova'), function () { return lugares; }, recarregarLugares);
 
 // ---------- Passos ----------
 function irPara(passo) {
@@ -69,18 +74,110 @@ function irPara(passo) {
 
 // O botão de voltar do topo volta um passo
 $('voltar').addEventListener('click', function (e) {
-  if (passoAtual > 1 && $('pronto').hidden && veiculo) { e.preventDefault(); irPara(passoAtual - 1); }
+  if (passoAtual > 1 && $('pronto').hidden) { e.preventDefault(); irPara(passoAtual - 1); }
 });
 
 // ---------- Passo 1: rota ----------
 function montarListas() {
   preencherLugares($('origem'), lugares, true);
   preencherLugares($('destino'), lugares, true);
+  preencherLugares($('parada-nova'), lugares, true);
+  $('parada-nova').options[0].textContent = 'Escolha um lugar...';
   montarParadas();
 }
 
-// Paradas no caminho foram tiradas da tela (a pedido do responsável): a viagem vai direto
-function montarParadas() { viagem.paradas = []; }
+// ---------- Lugares no caminho (paradas) ----------
+// A cidade de um lugar (o próprio lugar, se for cidade)
+function cidadeDe(id) {
+  const l = lugares.find(function (x) { return x.id === Number(id); });
+  if (!l) return null;
+  return l.tipo === 'cidade' || !l.cidade_de_referencia ? l.id : l.cidade_de_referencia;
+}
+function km(a, b) {
+  const ca = cidadeDe(a), cb = cidadeDe(b);
+  if (!ca || !cb) return null;
+  if (ca === cb) return 0;
+  const d = distancias[ca + '-' + cb];
+  return d == null ? null : d;
+}
+// Cidades que ficam no caminho: ir por elas quase não aumenta a distância
+function cidadesNoCaminho(origem, destino) {
+  const total = km(origem, destino);
+  if (!total) return [];
+  return lugares.filter(function (l) {
+    if (l.tipo !== 'cidade' || l.id === cidadeDe(origem) || l.id === cidadeDe(destino)) return false;
+    const ida = km(origem, l.id), volta = km(l.id, destino);
+    return ida != null && volta != null && ida + volta <= total * 1.15 + 2;
+  }).sort(function (a, b) { return km(origem, a.id) - km(origem, b.id); });
+}
+// Põe as paradas na ordem do caminho (pela distância desde a saída)
+function ordenarParadas(origem) {
+  viagem.paradas.sort(function (a, b) {
+    const da = km(origem, a), db = km(origem, b);
+    if (da == null || db == null) return 0;
+    return da - db;
+  });
+}
+
+function montarParadas() {
+  const origem = Number($('origem').value), destino = Number($('destino').value);
+  const caixa = $('caixa-paradas');
+  if (!origem || !destino || origem === destino) { caixa.hidden = true; viagem.paradas = []; return; }
+  caixa.hidden = false;
+  viagem.paradas = viagem.paradas.filter(function (p) { return p !== origem && p !== destino; });
+  ordenarParadas(origem);
+
+  // Sugestões: cidades no caminho, para marcar com um toque
+  const sugestoes = $('sugestoes-paradas');
+  sugestoes.innerHTML = '';
+  const noCaminho = cidadesNoCaminho(origem, destino);
+  noCaminho.forEach(function (l) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'chip chip-parada';
+    const marcada = viagem.paradas.includes(l.id);
+    botao.setAttribute('aria-pressed', marcada ? 'true' : 'false');
+    botao.textContent = (marcada ? '✓ ' : '+ ') + l.nome;
+    botao.addEventListener('click', function () {
+      if (viagem.paradas.includes(l.id)) viagem.paradas = viagem.paradas.filter(function (p) { return p !== l.id; });
+      else viagem.paradas.push(l.id);
+      montarParadas();
+    });
+    sugestoes.appendChild(botao);
+  });
+  sugestoes.hidden = !noCaminho.length;
+
+  // Lista das paradas escolhidas, na ordem do caminho
+  const lista = $('paradas-escolhidas');
+  lista.innerHTML = '';
+  viagem.paradas.forEach(function (id) {
+    const li = document.createElement('li');
+    const nome = document.createElement('span');
+    nome.textContent = nomeDoLugar(id);
+    const tirar = document.createElement('button');
+    tirar.type = 'button';
+    tirar.className = 'tirar-parada';
+    tirar.setAttribute('aria-label', 'Tirar ' + nomeDoLugar(id));
+    tirar.textContent = '✕';
+    tirar.addEventListener('click', function () {
+      viagem.paradas = viagem.paradas.filter(function (p) { return p !== id; });
+      montarParadas();
+    });
+    li.appendChild(nome);
+    li.appendChild(tirar);
+    lista.appendChild(li);
+  });
+}
+
+$('parada-nova').addEventListener('change', function () {
+  const id = Number(this.value);
+  this.value = '';
+  if (!id) return;
+  const origem = Number($('origem').value), destino = Number($('destino').value);
+  if (id === origem || id === destino) { mostrarAviso('Esse lugar já está', 'Esse lugar já é a saída ou o destino da viagem.'); return; }
+  if (!viagem.paradas.includes(id)) viagem.paradas.push(id);
+  montarParadas();
+});
 
 $('origem').addEventListener('change', montarParadas);
 $('destino').addEventListener('change', montarParadas);
@@ -102,6 +199,7 @@ $('passo-1').addEventListener('submit', async function (e) {
   viagem.origem = origem;
   viagem.destino = destino;
   viagem.paradas = viagem.paradas.filter(function (p) { return p !== origem && p !== destino; });
+  ordenarParadas(origem);
   viagem.dataHora = dataHora;
 
   // Busca o preço sugerido dessa rota
@@ -116,11 +214,19 @@ $('passo-1').addEventListener('submit', async function (e) {
 });
 
 // ---------- Passo 2: detalhes ----------
-function prepararPasso2() {
-  const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);
-  $('veiculo-texto').textContent = 'Veículo: ' + partes.join(' · ');
+function tipoEscolhido() {
+  const marcado = document.querySelector('input[name=tipo]:checked');
+  return marcado ? marcado.value : '';
+}
 
-  viagem.vagas = Math.min(viagem.vagas, MAX_VAGAS[veiculo.tipo]);
+function prepararPasso2() {
+  // Já deixa marcado o último veículo usado
+  if (veiculo && !tipoEscolhido()) {
+    const opcao = document.querySelector('input[name=tipo][value="' + veiculo.tipo + '"]');
+    if (opcao) opcao.checked = true;
+    if (!$('modelo').value) $('modelo').value = veiculo.modelo || '';
+    if (!$('cor').value) $('cor').value = veiculo.cor || '';
+  }
   atualizarVagas();
 
   if (preco && preco.teto != null) {
@@ -139,10 +245,13 @@ function prepararPasso2() {
 }
 
 function atualizarVagas() {
+  const maximo = MAX_VAGAS[tipoEscolhido()] || 4;
+  viagem.vagas = Math.min(viagem.vagas, maximo);
   $('vagas').textContent = viagem.vagas;
   $('vagas-menos').disabled = viagem.vagas <= 1;
-  $('vagas-mais').disabled = viagem.vagas >= MAX_VAGAS[veiculo.tipo];
+  $('vagas-mais').disabled = viagem.vagas >= maximo;
 }
+$('opcoes-veiculo').addEventListener('change', atualizarVagas);
 $('vagas-menos').addEventListener('click', function () { viagem.vagas--; atualizarVagas(); });
 $('vagas-mais').addEventListener('click', function () { viagem.vagas++; atualizarVagas(); });
 
@@ -151,6 +260,7 @@ $('passo-2').addEventListener('submit', function (e) {
   const erro = this.querySelector('.erro-texto');
   erro.textContent = '';
 
+  if (!tipoEscolhido()) { erro.textContent = 'Escolha o veículo da viagem.'; return; }
   const valor = lerValor($('preco'));
   const temMaximo = preco && preco.teto != null;
   if (Number.isNaN(valor) || (valor === null && temMaximo)) { erro.textContent = 'Escreva o preço por vaga.'; return; }
@@ -159,6 +269,7 @@ $('passo-2').addEventListener('submit', function (e) {
     return;
   }
 
+  viagem.veiculo = { tipo: tipoEscolhido(), modelo: $('modelo').value.trim() || null, cor: $('cor').value.trim() || null };
   viagem.preco = valor;
   viagem.ponto = $('ponto').value.trim();
   viagem.carga = $('carga').checked;
@@ -171,9 +282,10 @@ $('passo-2').addEventListener('submit', function (e) {
 function mostrarResumo() {
   const quando = viagem.dataHora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) +
     ', às ' + viagem.dataHora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);
+  const partes = [NOMES_VEICULO[viagem.veiculo.tipo], viagem.veiculo.modelo, viagem.veiculo.cor].filter(Boolean);
   const linhas = [
     ['Rota', nomeDoLugar(viagem.origem) + ' → ' + nomeDoLugar(viagem.destino)],
+    ['Passa por', viagem.paradas.length ? viagem.paradas.map(nomeDoLugar).join(', ') : 'Vai direto'],
     ['Quando', quando],
     ['Vagas', viagem.vagas + (viagem.vagas === 1 ? ' vaga' : ' vagas')],
     ['Veículo', partes.join(' · ')],
@@ -191,6 +303,13 @@ $('publicar').addEventListener('click', async function () {
   botao.disabled = true;
   botao.textContent = 'Publicando...';
   try {
+    // Guarda o veículo escolhido (cada pessoa tem um; ele é atualizado)
+    const rv = await banco.from('veiculo').upsert(
+      { dono: eu.usuario.id, tipo: viagem.veiculo.tipo, modelo: viagem.veiculo.modelo, cor: viagem.veiculo.cor },
+      { onConflict: 'dono' }).select('id').single();
+    if (rv.error) throw rv.error;
+    veiculo = Object.assign({ id: rv.data.id }, viagem.veiculo);
+
     const { error } = await banco.from('viagem').insert({
       motorista: eu.usuario.id,
       veiculo: veiculo.id,

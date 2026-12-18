@@ -89,27 +89,6 @@
         <input id="telefone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(73) 99999-0000">
       </label>
 
-      <fieldset class="campo">
-        <legend>Você dirige? Qual veículo?</legend>
-        <div class="opcoes" id="opcoes-veiculo">
-          <label class="opcao"><input type="radio" name="tipo" value=""> Não dirijo</label>
-          <label class="opcao"><input type="radio" name="tipo" value="carro"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg> Carro</label>
-          <label class="opcao"><input type="radio" name="tipo" value="moto"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bike"></use></svg> Moto</label>
-          <label class="opcao"><input type="radio" name="tipo" value="caminhonete"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#truck"></use></svg> Caminhonete</label>
-        </div>
-      </fieldset>
-
-      <div id="detalhes-veiculo" hidden>
-        <label class="campo">
-          <span>Modelo</span>
-          <input id="modelo" type="text" maxlength="40" placeholder="Ex.: Gol, Biz, Strada">
-        </label>
-        <label class="campo">
-          <span>Cor</span>
-          <input id="cor" type="text" maxlength="20" placeholder="Ex.: Prata">
-        </label>
-      </div>
-
       <p id="erro" class="erro-texto" role="alert"></p>
 
       <button type="submit" class="botao-ok">Salvar</button>

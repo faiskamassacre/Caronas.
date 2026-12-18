@@ -19,12 +19,6 @@
   <main class="pagina">
     <p id="carregando" class="destaque">Carregando...</p>
 
-    <!-- Sem veículo no perfil -->
-    <section id="sem-veiculo" class="cartao-perfil" hidden>
-      <p class="destaque">Para oferecer carona, cadastre primeiro o seu veículo no perfil.</p>
-      <a class="botao-ok botao-link" href="perfil.html">Ir para o perfil</a>
-    </section>
-
     <!-- Passo 1: rota -->
     <form id="passo-1" class="formulario" hidden novalidate>
       <a class="botao-secundario botao-link" href="mural.html?tipo=pedidos"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#eye"></use></svg> Ver quem precisa de carona</a>
@@ -36,6 +30,18 @@
         <span>Indo para</span>
         <select id="destino" required></select>
       </label>
+
+      <!-- Lugares por onde passa: quem vai de um deles também acha a viagem -->
+      <fieldset class="campo" id="caixa-paradas" hidden>
+        <legend>Passa por algum lugar no caminho? (opcional)</legend>
+        <small>Quem precisa ir de um desses lugares também vai achar a sua viagem.</small>
+        <div class="chips" id="sugestoes-paradas" aria-label="Lugares no caminho"></div>
+        <ul class="paradas-escolhidas" id="paradas-escolhidas"></ul>
+        <label class="campo campo-parada">
+          <span>Adicionar outro lugar no caminho</span>
+          <select id="parada-nova"></select>
+        </label>
+      </fieldset>
 
       <div class="lado-a-lado">
         <label class="campo">
@@ -54,7 +60,24 @@
 
     <!-- Passo 2: detalhes -->
     <form id="passo-2" class="formulario" hidden novalidate>
-      <p id="veiculo-texto" class="veiculo-texto"></p>
+      <fieldset class="campo">
+        <legend>Qual veículo você vai usar?</legend>
+        <div class="opcoes" id="opcoes-veiculo">
+          <label class="opcao"><input type="radio" name="tipo" value="carro"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg> Carro</label>
+          <label class="opcao"><input type="radio" name="tipo" value="moto"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bike"></use></svg> Moto</label>
+          <label class="opcao"><input type="radio" name="tipo" value="caminhonete"> <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#truck"></use></svg> Caminhonete</label>
+        </div>
+      </fieldset>
+      <div class="lado-a-lado">
+        <label class="campo">
+          <span>Modelo (opcional)</span>
+          <input id="modelo" type="text" maxlength="40" placeholder="Ex.: Gol, Biz">
+        </label>
+        <label class="campo">
+          <span>Cor (opcional)</span>
+          <input id="cor" type="text" maxlength="20" placeholder="Ex.: Prata">
+        </label>
+      </div>
 
       <div class="campo">
         <span id="vagas-rotulo">Quantas vagas?</span>
