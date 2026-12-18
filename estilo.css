@@ -1041,3 +1041,21 @@ body.tela-viva {
 @keyframes ab-fecha { to { clip-path: circle(0% at 50% 55%); opacity: .6; } }
 @keyframes ab-some { to { opacity: 0; } }
 .abertura-calma, .abertura-calma * { animation: none !important; }
+
+/* Botão "onde estou" no mapa do Início */
+.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
+  position: absolute; right: 1rem; bottom: 1.6rem; z-index: 2;
+  width: 2.9rem; height: 2.9rem; border-radius: 50%;
+  border: 1px solid #333; background: #1c1c1c; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer;
+}
+.topo-inicio .botao-onde-estou .icone { width: 1.35rem; height: 1.35rem; }
+.topo-inicio .botao-onde-estou:active { transform: scale(.92); }
+.topo-inicio .botao-onde-estou.procurando .icone { color: #4da3ff; animation: ab-pisca 1s ease-in-out infinite; }
+@keyframes ab-pisca { 50% { opacity: .35; } }
+.tela-viva .topo-inicio > .aviso-localizacao:not(.mapa-regiao):not(.mapa-creditos) {
+  position: absolute; left: 1rem; right: 4.6rem; bottom: 1.3rem; z-index: 2; margin: 0;
+  background: rgba(28,28,28,.95); color: #fff; border-radius: .9rem; padding: .6rem .8rem;
+  font-size: .85rem; line-height: 1.35;
+}
