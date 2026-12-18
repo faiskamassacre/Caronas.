@@ -1010,30 +1010,34 @@ body.tela-viva {
 .pino-mapa i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--destaque); border: 3px solid #0f0f0f; box-shadow: 0 0 0 2px var(--destaque); }
 .leaflet-container { font-family: var(--fonte); }
 
-/* ===== Abertura (logo Lite Caronas) ===== */
+/* ===== Abertura (logo Lite Caronas, estilo da abertura do Lyft) ===== */
 .abertura {
   position: fixed; inset: 0; z-index: 9999;
   background: #0f0f0f;
   display: flex; align-items: center; justify-content: center;
-  transition: opacity .4s ease;
+  clip-path: circle(150% at 50% 55%);
+  animation: ab-fecha .2s ease-in 2.55s forwards;
 }
-.abertura-logo { width: min(62vw, 16rem); height: auto; }
-.abertura .ab-varre {
-  transform-box: fill-box; transform-origin: left; transform: scaleX(0);
-  animation: ab-varre .9s cubic-bezier(.5,0,.2,1) .15s forwards;
+.abertura-logo { width: min(56vw, 15rem); height: auto; }
+.abertura [class^="ab-p"] {
+  transform-box: fill-box;
+  animation: ab-encolhe .22s cubic-bezier(.6,0,.9,.6) forwards;
 }
-.abertura .ab-1, .abertura .ab-2, .abertura .ab-3, .abertura .ab-4, .abertura .ab-5 {
-  opacity: 0; animation: ab-sobe .45s ease-out forwards;
-}
-.abertura .ab-1 { animation-delay: .9s; }
-.abertura .ab-2 { animation-delay: 1s; }
-.abertura .ab-3 { animation-delay: 1.1s; }
-.abertura .ab-4 { animation-delay: 1.2s; animation-name: ab-entra; }
-.abertura .ab-5 { animation-delay: 1.5s; animation-name: ab-aparece; }
-.abertura-saindo { opacity: 0; pointer-events: none; }
-.abertura-saindo .abertura-logo { transform: scale(1.06); transition: transform .4s ease; }
-@keyframes ab-varre { to { transform: scaleX(1); } }
-@keyframes ab-sobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes ab-entra { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
-@keyframes ab-aparece { from { opacity: 0; } to { opacity: 1; } }
-.abertura-calma .ab-varre, .abertura-calma [class^="ab-"] { animation: none !important; opacity: 1 !important; transform: none !important; }
+.abertura .ab-p0 { transform-origin: bottom; animation-delay: 1.60s; }
+.abertura .ab-p1 { transform-origin: bottom; animation-delay: 1.67s; }
+.abertura .ab-p2 { transform-origin: top; animation-delay: 1.72s; }
+.abertura .ab-p3 { transform-origin: bottom; animation-delay: 1.75s; }
+.abertura .ab-p4 { transform-origin: top; animation-delay: 1.80s; }
+.abertura .ab-p5 { transform-origin: bottom; animation-delay: 1.87s; }
+.abertura .ab-p6 { transform-origin: top; animation-delay: 1.90s; }
+.abertura .ab-p7 { transform-origin: bottom; animation-delay: 1.96s; }
+.abertura .ab-p9 { transform-origin: bottom; animation-delay: 1.78s; }
+.abertura .ab-p8 { transform-origin: bottom; animation: ab-baixa .2s ease-in 2s forwards; }
+.abertura .ab-traco { transform-box: fill-box; transform-origin: right; animation: ab-risca .25s ease-in 2.22s forwards; }
+.abertura-pular { animation: ab-some .25s ease forwards; }
+@keyframes ab-encolhe { to { transform: scaleY(0); } }
+@keyframes ab-baixa { to { transform: scaleY(.3); } }
+@keyframes ab-risca { to { transform: scaleX(0); } }
+@keyframes ab-fecha { to { clip-path: circle(0% at 50% 55%); opacity: .6; } }
+@keyframes ab-some { to { opacity: 0; } }
+.abertura-calma, .abertura-calma * { animation: none !important; }
