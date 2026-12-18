@@ -209,6 +209,20 @@ Em ordem de quanto ajudam pelo esforço. Nenhuma tem custo.
 
 ---
 
+## 12. Para o teste com a comunidade (etapa 13): medir e ouvir
+
+| Nome | Link | Licença | O que dá para aproveitar |
+|------|------|---------|--------------------------|
+| GoatCounter | [GitHub](https://github.com/arp242/goatcounter) · [site](https://www.goatcounter.com) | EUPL-1.2 (serviço hospedado grátis) | Conta quantas pessoas abrem cada tela, **sem cookies e sem dados pessoais** (combina com a LGPD). Mostra se o povo chega até "Pedir vaga" ou desiste no meio. |
+| Umami | [GitHub](https://github.com/umami-software/umami) | MIT | Mesma ideia, mais completo, mas precisa de servidor próprio. Fica para depois. |
+| Botão "Dar uma ideia" | — | feito no próprio app | Uma tabelinha `sugestoes` no Supabase e um botão no Perfil. Grátis e já dentro do app que todos usam no teste. |
+| Accessibility testing tools | [GitHub](https://github.com/akikoo/accessibility-testing-tools) | MIT | Lista de ferramentas grátis para checar acessibilidade no navegador. |
+| ANDI | [GitHub](https://github.com/SSAgov/ANDI) | domínio público (governo dos EUA) | Favorito do navegador que aponta problemas de leitura de tela e contraste. |
+| Pa11y | [GitHub](https://github.com/pa11y/pa11y) | LGPL-3.0 | Teste automático de acessibilidade das páginas (uso como ferramenta, sem entrar no app). |
+| Pipsy | [GitHub](https://github.com/Nour-yahyaoui/pipsy) | Apache-2.0 | Ilustrações coloridas em SVG para **telas vazias** ("Nenhuma viagem hoje"). |
+
+---
+
 ## O que foi visto e descartado
 
 - **Kits de telas de carona no Figma** (Creative Market, Gumroad, TemplateMonster): quase todos **pagos**.
