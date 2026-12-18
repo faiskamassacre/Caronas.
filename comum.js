@@ -272,6 +272,196 @@ function preencherLugares(select, lugares, comOutro) {
     select.appendChild(op);
   }
   if (atual && atual !== 'outro') select.value = atual;
+  campoDeDigitarLugar(select);
+}
+
+// ---------- Escrever o nome do lugar (com sugestões) ----------
+// Em vez da lista enorme, a pessoa toca no campo, o teclado abre, ela digita
+// e as cidades que combinam aparecem logo embaixo. Um toque na sugestão escolhe
+// e já leva para o próximo campo. A caixa de escolha (select) continua por baixo,
+// escondida, e é ela que o resto do app usa.
+function semAcento(texto) {
+  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function campoDeDigitarLugar(select) {
+  if (select._digitar) { select._digitar.sincronizar(); return; }
+
+  const id = (select.id || 'lugar') + '-digitar';
+  const caixa = document.createElement('div');
+  caixa.className = 'digitar-lugar';
+  const campo = document.createElement('input');
+  campo.type = 'text';
+  campo.id = id;
+  campo.className = 'digitar-lugar-campo';
+  campo.autocomplete = 'off';
+  campo.spellcheck = false;
+  campo.setAttribute('autocapitalize', 'words');
+  campo.setAttribute('role', 'combobox');
+  campo.setAttribute('aria-autocomplete', 'list');
+  campo.setAttribute('aria-expanded', 'false');
+  campo.setAttribute('enterkeyhint', 'next');
+  const lista = document.createElement('ul');
+  lista.className = 'digitar-lugar-lista';
+  lista.id = id + '-lista';
+  lista.setAttribute('role', 'listbox');
+  lista.hidden = true;
+  campo.setAttribute('aria-controls', lista.id);
+  const limpar = document.createElement('button');
+  limpar.type = 'button';
+  limpar.className = 'digitar-lugar-limpar';
+  limpar.setAttribute('aria-label', 'Apagar');
+  limpar.textContent = '✕';
+  caixa.appendChild(campo);
+  caixa.appendChild(limpar);
+  caixa.appendChild(lista);
+  select.insertAdjacentElement('beforebegin', caixa);
+  select.classList.add('select-escondido');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+
+  // Quando o código muda select.value, o texto do campo acompanha
+  const original = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  Object.defineProperty(select, 'value', {
+    configurable: true,
+    get: function () { return original.get.call(select); },
+    set: function (v) { original.set.call(select, v); sincronizar(); }
+  });
+  select.addEventListener('change', function () { sincronizar(); });
+
+  let marcada = -1;
+  let opcoesVisiveis = [];
+
+  function opcaoAtual() { return select.options[select.selectedIndex]; }
+  function sincronizar() {
+    const op = opcaoAtual();
+    campo.placeholder = select.options[0] ? select.options[0].textContent.replace('Escolha...', 'Digite o nome da cidade') : '';
+    campo.value = op && op.value && op.value !== 'outro' ? op.textContent : '';
+    limpar.hidden = !campo.value;
+  }
+
+  function mostrar() {
+    const busca = semAcento(campo.value);
+    const todas = Array.from(select.options).filter(function (o) { return o.value && o.value !== 'outro'; });
+    let achadas = todas;
+    if (busca) {
+      const comeco = [], meio = [];
+      todas.forEach(function (o) {
+        const nome = semAcento(o.textContent);
+        if (nome.startsWith(busca) || nome.split(/[\s(-]+/).some(function (p) { return p.startsWith(busca); })) comeco.push(o);
+        else if (nome.includes(busca)) meio.push(o);
+      });
+      achadas = comeco.concat(meio);
+    }
+    opcoesVisiveis = achadas.slice(0, 40);
+    const temOutro = Array.from(select.options).some(function (o) { return o.value === 'outro'; });
+    lista.innerHTML = '';
+    opcoesVisiveis.forEach(function (o, i) {
+      const li = document.createElement('li');
+      li.id = id + '-op-' + i;
+      li.setAttribute('role', 'option');
+      li.dataset.valor = o.value;
+      li.textContent = o.textContent;
+      lista.appendChild(li);
+    });
+    if (!opcoesVisiveis.length) {
+      const li = document.createElement('li');
+      li.className = 'digitar-lugar-nada';
+      li.textContent = 'Nenhuma cidade com esse nome.';
+      lista.appendChild(li);
+    }
+    if (temOutro) {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      li.id = id + '-op-outro';
+      li.className = 'digitar-lugar-outro';
+      li.dataset.valor = 'outro';
+      li.textContent = '+ Outro lugar (escrever)';
+      lista.appendChild(li);
+      opcoesVisiveis = opcoesVisiveis.concat([{ value: 'outro' }]);
+    }
+    marcada = busca && opcoesVisiveis.length && opcoesVisiveis[0].value !== 'outro' ? 0 : -1;
+    pintar();
+    lista.hidden = false;
+    campo.setAttribute('aria-expanded', 'true');
+  }
+  function esconder() {
+    lista.hidden = true;
+    campo.setAttribute('aria-expanded', 'false');
+    campo.removeAttribute('aria-activedescendant');
+  }
+  function pintar() {
+    Array.from(lista.querySelectorAll('[role=option]')).forEach(function (li, i) {
+      const sim = i === marcada;
+      li.classList.toggle('marcada', sim);
+      li.setAttribute('aria-selected', sim ? 'true' : 'false');
+      if (sim) { campo.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+    });
+  }
+
+  function escolher(valor) {
+    esconder();
+    if (valor === 'outro') {
+      select.value = 'outro';
+      select.dispatchEvent(new Event('change'));
+      return;
+    }
+    select.value = valor;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    irParaOProximo();
+  }
+  // Depois de escolher, o próximo campo de lugar vazio já fica pronto para digitar
+  function irParaOProximo() {
+    const form = select.form || document;
+    const campos = Array.from(form.querySelectorAll('.digitar-lugar-campo'));
+    const proximo = campos.slice(campos.indexOf(campo) + 1).find(function (c) {
+      const sel = c.closest('.digitar-lugar').nextElementSibling;
+      return !c.value && !c.closest('[hidden]') && !(sel && sel.hasAttribute('data-sem-pular'));
+    });
+    if (proximo) proximo.focus();
+    else campo.blur();
+  }
+
+  campo.addEventListener('focus', function () { campo.select(); mostrar(); });
+  campo.addEventListener('input', function () { limpar.hidden = !campo.value; mostrar(); });
+  campo.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (lista.hidden) mostrar(); marcada = Math.min(marcada + 1, opcoesVisiveis.length - 1); pintar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); marcada = Math.max(marcada - 1, 0); pintar(); }
+    else if (e.key === 'Enter') {
+      if (!lista.hidden && marcada >= 0 && opcoesVisiveis[marcada]) { e.preventDefault(); escolher(opcoesVisiveis[marcada].value); }
+    } else if (e.key === 'Escape') { esconder(); sincronizar(); }
+  });
+  // pointerdown para escolher antes do campo perder o foco
+  lista.addEventListener('pointerdown', function (e) {
+    const li = e.target.closest('[role=option]');
+    if (!li) return;
+    e.preventDefault();
+    escolher(li.dataset.valor);
+  });
+  campo.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (document.activeElement === campo) return;
+      esconder();
+      // Apagou tudo: fica sem escolha. Senão, volta o nome do que está escolhido.
+      if (!campo.value.trim() && select.value && select.value !== 'outro') {
+        select.value = '';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      sincronizar();
+    }, 150);
+  });
+  limpar.addEventListener('click', function () {
+    if (select.value) {
+      select.value = '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    campo.value = '';
+    limpar.hidden = true;
+    campo.focus();
+  });
+
+  select._digitar = { sincronizar: sincronizar, campo: campo };
+  sincronizar();
 }
 
 // Janela para escrever um lugar que não está na lista.
