@@ -883,3 +883,85 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
 .menu-item .contador-bolinha { position: static; box-shadow: none; }
 .menu-item[data-perigo] { color: var(--erro); }
 .menu-item[data-perigo] .menu-seta { color: var(--erro); }
+
+/* ============ Telas vivas: fundo escuro e movimentos (Início, Minhas viagens, Perfil) ============ */
+body.tela-viva {
+  --fundo: #0f0f0f; --cartao: #1c1c1c; --texto: #ffffff; --texto-suave: #b8b8b8;
+  --borda: #2e2e2e; --destaque-suave: #2a2614;
+  background: var(--fundo); color: var(--texto);
+}
+.tela-viva .topo { background: #0f0f0f; }
+.tela-viva .titulo-secao, .tela-viva .pagina a, .tela-viva .destaque, .tela-viva h2 { color: var(--texto); }
+.tela-viva .titulo-secao .icone, .tela-viva .menu-icone { color: var(--destaque); }
+.tela-viva .cartao, .tela-viva .cartao-perfil { background: var(--cartao); border-color: var(--borda); color: var(--texto); }
+.tela-viva .botao-ok { background: var(--destaque); color: #111; }
+.tela-viva .botao-secundario { background: transparent; color: #fff; border-color: #5a5a5a; }
+.tela-viva .botao-perigo { background: transparent; color: #ff7b7b; border-color: #8a3030; }
+.tela-viva .menu-item { color: #fff; }
+.tela-viva .menu-item[data-perigo], .tela-viva .menu-item[data-perigo] .menu-seta { color: #ff7b7b; }
+.tela-viva .menu-item:active { background: rgba(255, 255, 255, .06); }
+.tela-viva .contador-bolinha { box-shadow: none; }
+.tela-viva .barra-baixo { background: #262626; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .6); }
+
+/* Início: botão "Vou viajar" amarelo, "Preciso de carona" em cartão escuro, busca clara */
+.tela-viva .topo-inicio { padding-bottom: 0; overflow: hidden; }
+.tela-viva .busca { margin-top: .4rem; background: #1c1c1c; color: #fff; border: 1px solid #333; box-shadow: none; }
+.tela-viva .botao-motorista { background: var(--destaque); color: #111; }
+.tela-viva .botao-motorista .botao-icone { background: #111; color: var(--destaque); }
+.tela-viva .botao-motorista small { color: #111; }
+.tela-viva .botao-passageiro { background: #1c1c1c; color: #fff; border: 1px solid #333; }
+.tela-viva .botao-passageiro small { color: #b8b8b8; }
+.tela-viva .botao-passageiro .botao-icone { background: #2c2c2c; color: var(--destaque); }
+.tela-viva #atalho-moderador { color: #fff; }
+.cena-estrada { display: block; width: calc(100% + 2.4rem); margin: .6rem -1.2rem 0; height: auto; }
+.cena-estrada .sol { fill: var(--destaque); opacity: .9; animation: sol-brilha 3s ease-in-out infinite alternate; }
+.cena-estrada .nuvem { fill: #2a2a2a; animation: nuvem-anda 14s linear infinite alternate; }
+.cena-estrada .nuvem2 { animation-duration: 20s; animation-direction: alternate-reverse; }
+@keyframes sol-brilha { to { opacity: .6; } }
+@keyframes nuvem-anda { to { transform: translateX(40px); } }
+.cena-estrada .morro { fill: #1a1a1a; }
+.cena-estrada .morro2 { fill: #222; }
+.cena-estrada .estrada { fill: none; stroke: #333; stroke-width: 12; stroke-linecap: round; }
+.cena-estrada .faixa-estrada { fill: none; stroke: var(--destaque); stroke-width: 2; stroke-dasharray: 8 10; animation: faixa-anda 1.2s linear infinite; }
+.cena-estrada .carrinho { fill: var(--destaque); offset-path: path("M16 112 C90 112 120 92 200 92 S320 70 410 66"); offset-rotate: auto; animation: carro-anda 7s ease-in-out infinite; offset-distance: 30%; }
+.cena-estrada .carrinho circle { fill: #111; stroke: var(--destaque); stroke-width: 1.5; }
+@keyframes faixa-anda { to { stroke-dashoffset: -18; } }
+@keyframes carro-anda { 0% { offset-distance: 0%; } 100% { offset-distance: 100%; } }
+
+/* Perfil: foto com anel amarelo */
+.tela-viva .perfil-foto { box-shadow: 0 0 0 4px #0f0f0f, 0 0 0 7px var(--destaque); }
+.tela-viva .perfil-inicial { background: #1c1c1c; }
+.tela-viva .perfil-numeros strong { color: var(--destaque); }
+
+/* Minhas viagens: faixa amarela na lateral dos cartões */
+.tela-viva .lista-cartoes > li.cartao { border-left: 4px solid var(--destaque); }
+
+/* ---- Movimentos ---- */
+/* 1. Cartões e botões surgem de baixo, um depois do outro */
+@keyframes surgir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tela-viva .inicio > *, .tela-viva .lista-cartoes > li, .tela-viva .titulo-secao,
+.tela-viva .perfil-cabeca, .tela-viva .menu-grupo, .tela-viva .menu-lista {
+  animation: surgir .45s cubic-bezier(.2, .7, .3, 1) both;
+}
+.tela-viva .inicio > :nth-child(2), .tela-viva .lista-cartoes > li:nth-child(2), .tela-viva .menu-lista:nth-of-type(1) { animation-delay: .07s; }
+.tela-viva .inicio > :nth-child(3), .tela-viva .lista-cartoes > li:nth-child(3), .tela-viva .menu-lista:nth-of-type(2) { animation-delay: .14s; }
+.tela-viva .inicio > :nth-child(4), .tela-viva .menu-lista:nth-of-type(3) { animation-delay: .21s; }
+.tela-viva .inicio > :nth-child(5), .tela-viva .menu-lista:nth-of-type(4) { animation-delay: .28s; }
+/* 2. Botão afunda ao tocar */
+.tela-viva .botao-grande, .tela-viva .botao-ok, .tela-viva .botao-secundario, .tela-viva .botao-perigo,
+.tela-viva .menu-item, .tela-viva .busca { transition: transform .12s ease, background-color .2s; }
+.tela-viva .botao-grande:active, .tela-viva .botao-ok:active, .tela-viva .botao-secundario:active,
+.tela-viva .botao-perigo:active, .tela-viva .busca:active { transform: scale(.96); }
+/* 3. Ícone da barra pula quando a tela abre */
+@keyframes pulo { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px) scale(1.12); } 70% { transform: translateY(1px); } }
+.tela-viva .barra-item.ativa .barra-icone { animation: pulo .6s .15s ease both; }
+/* 4. Troca de tela deslizando (Chrome no Android) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: .25s ease both sair-esquerda; }
+::view-transition-new(root) { animation: .25s ease both entrar-direita; }
+@keyframes sair-esquerda { to { opacity: 0; transform: translateX(-30px); } }
+@keyframes entrar-direita { from { opacity: 0; transform: translateX(30px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tela-viva *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; }
+}
