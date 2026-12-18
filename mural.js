@@ -16,11 +16,11 @@ let niveis = {};
   if (TIPO === 'viagens') {
     $('titulo').textContent = 'Preciso de carona';
     $('subtitulo').textContent = 'Viagens oferecidas pelos motoristas';
-    document.title = 'Viagens · Caronas Itamaraty';
+    document.title = 'Viagens · Lite Caronas';
   } else {
     $('titulo').textContent = 'Quem precisa de carona';
     $('subtitulo').textContent = 'Pedidos dos passageiros';
-    document.title = 'Pedidos · Caronas Itamaraty';
+    document.title = 'Pedidos · Lite Caronas';
   }
   try {
     eu = await exigirCadastro();
