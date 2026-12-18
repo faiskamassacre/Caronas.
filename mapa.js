@@ -38,4 +38,30 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
   pino(-14.0188, -39.4370, 'Itamaraty');
   pino(-14.1590, -39.3739, 'Ibirapitanga');
   caixa.classList.add('com-mapa-vivo');
+  mostrarOndeEstou(mapa);
 })();
+
+// Ponto azul com a posição da pessoa. Fica só no aparelho: nada é enviado nem guardado.
+// O navegador pergunta uma vez; se a pessoa não deixar, o mapa fica na região, sem insistir.
+async function mostrarOndeEstou(mapa) {
+  if (!navigator.geolocation) return;
+  try {
+    if (navigator.permissions) {
+      const p = await navigator.permissions.query({ name: 'geolocation' });
+      if (p.state === 'denied') return;
+      // Já perguntamos antes e a pessoa fechou sem responder: não pergunta de novo
+      if (p.state === 'prompt' && localStorage.getItem('caronas-mapa-perguntou')) return;
+    }
+  } catch (e) { /* navegador sem permissions: segue */ }
+  try { localStorage.setItem('caronas-mapa-perguntou', '1'); } catch (e) { /* sem espaço: tudo bem */ }
+
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    const aqui = [pos.coords.latitude, pos.coords.longitude];
+    L.circle(aqui, { radius: Math.min(pos.coords.accuracy, 500), color: '#4da3ff', weight: 1, fillColor: '#4da3ff', fillOpacity: .15, interactive: false }).addTo(mapa);
+    L.circleMarker(aqui, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(mapa);
+    // Longe da região (ex.: outra cidade): libera o mapa para mostrar onde a pessoa está
+    if (!mapa.options.maxBounds || !L.latLngBounds(mapa.options.maxBounds).contains(aqui)) mapa.setMaxBounds(null);
+    mapa.flyTo(aqui, 14, { duration: 1.2 });
+  }, function () { /* sem permissão ou sem sinal: fica a região */ },
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
