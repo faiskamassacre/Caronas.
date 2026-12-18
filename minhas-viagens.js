@@ -250,16 +250,7 @@ function cartaoReserva(r, souMotorista, grupo) {
 }
 
 // ---------- Segurança e confiança ----------
-// Tudo sem custo: o código sai da própria reserva (só os dois enxergam a reserva),
-// o WhatsApp abre com o texto pronto e a emergência usa a ligação do celular.
-
-// Código de embarque de 4 números, sempre o mesmo para a mesma reserva
-function codigoDeEmbarque(r) {
-  const base = String(r.id) + '|' + String(r.criada_em || '') + '|' + String(r.passageiro || '');
-  let h = 2166136261;
-  for (let i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return String((h >>> 0) % 10000).padStart(4, '0');
-}
+// Tudo sem custo: o WhatsApp abre com o texto pronto e a emergência usa a ligação do celular.
 
 function textoParaFamilia(r, souMotorista, outra) {
   const v = r.viagem;
@@ -296,22 +287,6 @@ function caixaDeSeguranca(r, souMotorista, outra) {
   titulo.className = 'seguranca-titulo';
   comIcone(titulo, 'shield-check', 'Segurança');
   caixa.appendChild(titulo);
-
-  // Código de embarque
-  const codigo = codigoDeEmbarque(r);
-  const bloco = document.createElement('div');
-  bloco.className = 'codigo-embarque';
-  const numero = document.createElement('strong');
-  numero.textContent = codigo.split('').join(' ');
-  numero.setAttribute('aria-label', 'Código ' + codigo.split('').join(' '));
-  const explica = document.createElement('small');
-  explica.textContent = souMotorista
-    ? 'Código de ' + primeiroNome(outra) + '. Quando entrar no carro, peça para falar o código e confira se é este.'
-    : 'Seu código de embarque. Fale para o motorista quando entrar no carro.';
-  bloco.appendChild(document.createTextNode(souMotorista ? 'Código do passageiro' : 'Código de embarque'));
-  bloco.appendChild(numero);
-  bloco.appendChild(explica);
-  caixa.appendChild(bloco);
 
   const botoes = document.createElement('div');
   botoes.className = 'lista-botoes';
