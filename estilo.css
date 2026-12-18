@@ -938,7 +938,7 @@ body.tela-viva {
   font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000;
 }
 .mapa-regiao .pino i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--destaque); border: 3px solid #0f0f0f; box-shadow: 0 0 0 2px var(--destaque); }
-.mapa-creditos { position: absolute !important; right: .8rem; bottom: .4rem; font-size: .7rem; color: #9a9a9a; text-decoration: none; }
+.mapa-creditos { position: absolute !important; right: .6rem; bottom: .3rem; font-size: .6rem; color: #fff; opacity: .35; text-decoration: none; }
 
 /* Saindo hoje */
 .saindo-hoje { padding: 0 1.2rem 1rem; max-width: 40rem; margin: 0 auto; width: 100%; }
@@ -990,7 +990,6 @@ body.tela-viva {
   background: url("imagens/estrada-por-do-sol.jpg") center / cover no-repeat;
 }
 .foto-topo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f0f0f00 55%, var(--fundo)); }
-.foto-credito { position: absolute; z-index: 1; right: .6rem; top: .5rem; font-size: .7rem; color: #e6e6e6; text-shadow: 0 1px 2px #000; text-decoration: none; }
 .chamada { max-width: 30rem; margin: 0 auto; padding: .6rem 1.6rem 1.4rem; text-align: center; }
 .chamada h2 { margin: 0; font-size: 1.65rem; font-weight: 800; line-height: 1.15; color: var(--texto); }
 .chamada p { margin: .6rem 0 1.1rem; color: var(--texto-suave); }
