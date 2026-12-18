@@ -1134,3 +1134,9 @@ body.tela-viva {
 .digitar-lugar-lista .digitar-lugar-outro { font-weight: 700; border-top: 1px solid var(--borda-campo); border-radius: 0 0 .6rem .6rem; }
 .tela-viva .digitar-lugar-lista { background: #1c1c1c; color: #fff; border-color: #3a3a3a; }
 .tela-viva .digitar-lugar-lista li.marcada, .tela-viva .digitar-lugar-lista li:hover { background: rgba(255, 210, 63, .14); }
+
+/* Janela de aviso nas telas escuras: caixa escura com letra clara (antes ficava letra branca em caixa branca) */
+.tela-viva .aviso { background: rgba(0, 0, 0, .7); }
+.tela-viva .aviso-caixa { background: #1c1c1c; color: #fff; border: 1px solid #333; }
+.tela-viva .aviso-caixa h2 { color: #fff; }
+.tela-viva .aviso-caixa p { color: #e6e6e6; }
