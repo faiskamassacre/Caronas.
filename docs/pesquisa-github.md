@@ -51,6 +51,8 @@ Mostruário visual com emojis, ícones, fontes e cores desta pesquisa, já no fu
 | icare | [GitHub](https://github.com/diowa/icare) | BSD-2-Clause | Plataforma de carona antiga (Rails). Pouco a aproveitar além da organização das telas. |
 | covoiturage.beta.gouv (França) | [GitHub](https://github.com/covoiturage-gouv-fr/mono) | Apache-2.0 | Registro oficial que **comprova que a carona aconteceu** para a prefeitura dar incentivo. Ideia para o futuro: parceria com a prefeitura. |
 | Rota da Democracia | [GitHub](https://github.com/breakzplatform/rota-da-democracia) | GPL-3.0 | Carona solidária no dia da eleição. Ideia de **campanhas em datas especiais** (eleição, festa da cidade, Enem). |
+| Boleia (Angola) | [web](https://github.com/wiopriph/boleia) · [banco](https://github.com/wiopriph/boleia-db) | sem licença | Carona entre cidades em país de língua portuguesa, com **Supabase** (RLS, cron, Edge Functions e testes do banco). A arquitetura mais parecida com a nossa; bom para ver como organizam regras no banco. |
+| Base nacional de pontos de carona (França) | [GitHub](https://github.com/etalab/transport-base-nationale-covoiturage) | sem licença | Lista oficial de **pontos de encontro** (praça, posto, rodoviária). Ideia: cada cidade/povoado ter 2 ou 3 pontos fixos conhecidos de todos. |
 | MOTIS Ridesharing | [GitHub](https://github.com/motis-project/ridesharing-flutter) | MIT | App de carona ligado a horários de transporte público. |
 | BlaBlaCar UI library | [GitHub](https://github.com/blablacar/ui-library) | MIT | Componentes do BlaBlaCar (em React). Dá para olhar como eles desenham cartão de viagem, linha do trajeto e estrelas. |
 | Poparide / Karos | [Poparide](https://apps.apple.com/us/app/poparide/id1045332129) · [Karos](https://apps.apple.com/app/id953041045) | fechados | Poparide mostra **amigos em comum**; Karos tem **convite de vizinho** direto do app. Ideia local: "Indicado por fulano" no perfil. |
@@ -202,7 +204,8 @@ Em ordem de quanto ajudam pelo esforço. Nenhuma tem custo.
 17. **Receber do WhatsApp** (Web Share Target).
 18. **Povoados** via IBGE BNGB.
 19. **Comparar com o ônibus**, quando houver horários cadastrados (Ride and Rail).
-20. **Campanhas**: festa da cidade, eleição, Enem (Rota da Democracia); parceria com comércio local (Bibi Mob).
+20. **Pontos de encontro fixos** por cidade e povoado (posto, praça, igreja), escolhidos num toque (base francesa de pontos de carona).
+21. **Campanhas**: festa da cidade, eleição, Enem (Rota da Democracia); parceria com comércio local (Bibi Mob).
 
 ---
 
