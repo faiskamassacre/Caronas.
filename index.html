@@ -11,10 +11,20 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
+<body class="tela-viva">
   <header class="topo topo-inicio">
     <p class="subtitulo" id="saudacao">Viaje junto e divida o custo.</p>
     <h1>Para onde você vai?</h1>
+    <svg class="cena-estrada" viewBox="0 0 400 120" aria-hidden="true" focusable="false">
+      <circle class="sol" cx="330" cy="38" r="22"/>
+      <g class="nuvem"><ellipse cx="70" cy="34" rx="20" ry="7"/><ellipse cx="82" cy="28" rx="12" ry="8"/></g>
+      <g class="nuvem nuvem2"><ellipse cx="220" cy="22" rx="16" ry="5"/><ellipse cx="229" cy="17" rx="9" ry="6"/></g>
+      <path class="morro" d="M0 95 Q60 55 120 85 T250 75 T400 80 V120 H0Z"/>
+      <path class="morro2" d="M0 105 Q90 80 180 100 T400 95 V120 H0Z"/>
+      <path id="caminho-estrada" class="estrada" d="M16 112 C90 112 120 92 200 92 S320 70 410 66"/>
+      <path class="faixa-estrada" d="M16 112 C90 112 120 92 200 92 S320 70 410 66"/>
+      <g class="carrinho"><rect x="-14" y="-9" width="28" height="11" rx="4"/><rect x="-8" y="-15" width="15" height="8" rx="3"/><circle cx="-8" cy="3" r="3.4"/><circle cx="8" cy="3" r="3.4"/></g>
+    </svg>
   </header>
   <main class="inicio">
     <!-- Busca: abre o mural de viagens -->
