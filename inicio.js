@@ -10,6 +10,8 @@
     document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
     // Avisos que chegarem com o app aberto (as bolinhas ficam no ícone do Perfil)
     ouvirAvisos(usuario);
+    // Viagens que saem hoje
+    mostrarSaindoHoje(usuario);
     // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
     prepararConviteDoPush();
     conferirAvisosNoCelular();
@@ -64,3 +66,42 @@ document.querySelectorAll('[data-destino]').forEach(function (botao) {
 document.querySelectorAll('[data-pagina]').forEach(function (botao) {
   botao.addEventListener('click', function () { location.href = botao.dataset.pagina; });
 });
+
+// "Saindo hoje": as próximas viagens de hoje com vaga (até 3)
+async function mostrarSaindoHoje(usuario) {
+  try {
+    const agora = new Date();
+    const fim = new Date(agora); fim.setHours(23, 59, 59, 999);
+    const [r, lugares] = await Promise.all([
+      banco.from('viagem')
+        .select('id, motorista, origem, destino, data_hora, vagas_livres, preco_vaga, perfil(nome)')
+        .is('cancelada_em', null).gt('vagas_livres', 0)
+        .gte('data_hora', agora.toISOString()).lt('data_hora', fim.toISOString())
+        .order('data_hora').limit(3),
+      carregarLugares()
+    ]);
+    if (r.error) throw r.error;
+    const nome = function (id) { return nomeComCidade(lugares.find(function (l) { return l.id === id; }), lugares); };
+    const lista = document.getElementById('lista-hoje');
+    lista.innerHTML = '';
+    (r.data || []).forEach(function (v) {
+      const a = document.createElement('a');
+      a.className = 'menu-item';
+      a.href = 'viagem.html?id=' + v.id;
+      const hora = new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const quem = v.motorista === usuario.id ? 'Você' : (v.perfil ? v.perfil.nome.split(' ')[0] : '');
+      const vagas = v.vagas_livres + (v.vagas_livres === 1 ? ' vaga' : ' vagas');
+      a.innerHTML = '<span class="menu-icone">' + icone('car') + '</span>' +
+        '<span class="menu-texto"><span class="menu-titulo"></span><small></small></span>' +
+        '<span class="hoje-preco"></span>';
+      a.querySelector('.menu-titulo').textContent = nome(v.origem) + ' → ' + nome(v.destino);
+      a.querySelector('small').textContent = [hora, quem, vagas].filter(Boolean).join(' · ');
+      a.querySelector('.hoje-preco').textContent = dinheiro(v.preco_vaga);
+      lista.appendChild(a);
+    });
+    if (!lista.children.length) {
+      lista.innerHTML = '<p class="hoje-vazio">Nenhuma viagem saindo hoje ainda. <a href="mural.html?tipo=viagens">Ver o mural</a></p>';
+    }
+    document.getElementById('saindo-hoje').hidden = false;
+  } catch (erro) { console.log(erro); }
+}
