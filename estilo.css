@@ -983,3 +983,18 @@ body.tela-viva {
 @media (prefers-reduced-motion: reduce) {
   .tela-viva *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; }
 }
+
+/* Minhas viagens: foto no topo, chamada e botão em pílula */
+.foto-topo {
+  position: relative; height: 11.5rem;
+  background: url("imagens/estrada-por-do-sol.jpg") center / cover no-repeat;
+}
+.foto-topo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0f0f0f00 55%, var(--fundo)); }
+.foto-credito { position: absolute; z-index: 1; right: .6rem; top: .5rem; font-size: .7rem; color: #e6e6e6; text-shadow: 0 1px 2px #000; text-decoration: none; }
+.chamada { max-width: 30rem; margin: 0 auto; padding: .6rem 1.6rem 1.4rem; text-align: center; }
+.chamada h2 { margin: 0; font-size: 1.65rem; font-weight: 800; line-height: 1.15; color: var(--texto); }
+.chamada p { margin: .6rem 0 1.1rem; color: var(--texto-suave); }
+.chamada .botao-ok { margin-top: 0; border-radius: 999px; }
+.chamada-link { display: inline-block; margin-top: .9rem; color: var(--destaque); font-weight: 700; text-decoration: none; padding: .3rem .6rem; }
+.divisa { height: .5rem; background: #1a1a1a; }
+.tela-viva .chamada, .tela-viva .foto-topo { animation: surgir .45s cubic-bezier(.2, .7, .3, 1) both; }
