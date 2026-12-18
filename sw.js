@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v42';
+const VERSAO = 'caronas-v41';
 
 const ARQUIVOS = [
   './',
@@ -46,15 +46,7 @@ const ARQUIVOS = [
   './icons/sem-foto.svg',
   './icons/icones.svg',
   './imagens/mapa-regiao.jpg',
-  './imagens/ilustra-preciso-de-carona.jpg',
-  './imagens/ilustra-minhas-viagens.jpg',
-  './imagens/ilustra-conversas-vazio.jpg',
-  './imagens/ilustra-entrar.jpg',
-  './imagens/ilustra-viagem-publicada.jpg',
-  './imagens/ilustra-pedido-publicado.jpg',
-  './imagens/ilustra-mural-vazio.jpg',
-  './imagens/ilustra-avisos-vazio.jpg',
-  './imagens/ilustra-como-foi-a-viagem.jpg',
+  './imagens/estrada-por-do-sol.jpg',
   './fontes/figtree-latin-400-normal.woff2',
   './fontes/figtree-latin-700-normal.woff2',
   './fontes/figtree-latin-800-normal.woff2',
