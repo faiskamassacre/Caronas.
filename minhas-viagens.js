@@ -211,16 +211,8 @@ function cartaoReserva(r, souMotorista, grupo) {
     const embarque = r.pedido && r.pedido.origem ? r.pedido.origem : v.origem;
     const gps = botaoDoGps(embarque, lugares, v.ponto_encontro, 'botao-secundario botao-gps');
     if (gps) caixa.appendChild(gps);
-    if (!souMotorista) {
-      caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
-        compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
-          nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
-          'Motorista: ' + (outra ? outra.nome : '') + '\n' +
-          (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
-          'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
-      }));
-    }
     caixa.appendChild(botao('Cancelar reserva', 'botao-perigo', function () { cancelarReserva(r, true); }));
+    li.appendChild(caixaDeSeguranca(r, souMotorista, outra));
   }
 
   if (grupo === 'esperando') {
@@ -239,6 +231,12 @@ function cartaoReserva(r, souMotorista, grupo) {
     li.appendChild(ver);
   }
 
+  // Durante a viagem (até 24 horas depois da saída) a segurança continua à mão
+  if (grupo === 'passadas' && r.situacao === 'aceita' && !v.cancelada_em &&
+      new Date() <= new Date(new Date(v.data_hora).getTime() + 24 * 3600000)) {
+    li.appendChild(caixaDeSeguranca(r, souMotorista, outra));
+  }
+
   if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
     const saida = new Date(v.data_hora);
     const limite = new Date(saida.getTime() + 24 * 3600000);
@@ -249,6 +247,59 @@ function cartaoReserva(r, souMotorista, grupo) {
     }
   }
   return li;
+}
+
+// ---------- Segurança e confiança ----------
+// Tudo sem custo: o WhatsApp abre com o texto pronto e a emergência usa a ligação do celular.
+
+function textoParaFamilia(r, souMotorista, outra) {
+  const v = r.viagem;
+  const trecho = r.pedido && r.pedido.origem ? r.pedido : v;
+  if (souMotorista) {
+    return 'Vou dar carona pelo Lite Caronas:\n' +
+      nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
+      'Passageiro: ' + (outra ? outra.nome : '') + '\n' +
+      (v.veiculo ? 'Meu veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
+      'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar');
+  }
+  return 'Vou viajar de carona pelo Lite Caronas:\n' +
+    nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
+    'Motorista: ' + (outra ? outra.nome : '') + '\n' +
+    (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
+    'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '\n' +
+    'Quando eu chegar, te aviso.';
+}
+
+async function emergencia() {
+  const escolha = await mostrarAviso('Emergência',
+    'A ligação é de graça, mesmo sem crédito.\nEscolha para quem ligar:',
+    [{ texto: 'Ligar 190 (Polícia)', valor: '190', principal: true },
+     { texto: 'Ligar 192 (SAMU)', valor: '192', principal: true },
+     { texto: 'Voltar', valor: false }]);
+  if (escolha) location.href = 'tel:' + escolha;
+}
+
+function caixaDeSeguranca(r, souMotorista, outra) {
+  const v = r.viagem;
+  const caixa = document.createElement('div');
+  caixa.className = 'seguranca';
+  const titulo = document.createElement('p');
+  titulo.className = 'seguranca-titulo';
+  comIcone(titulo, 'shield-check', 'Segurança');
+  caixa.appendChild(titulo);
+
+  const botoes = document.createElement('div');
+  botoes.className = 'lista-botoes';
+  botoes.appendChild(botao(['users', 'Enviar para minha família'], 'botao-secundario', function () {
+    compartilharNoWhatsApp(textoParaFamilia(r, souMotorista, outra));
+  }));
+  botoes.appendChild(botao(['circle-check', 'Cheguei bem'], 'botao-secundario', function () {
+    const trecho = !souMotorista && r.pedido && r.pedido.destino ? r.pedido.destino : v.destino;
+    compartilharNoWhatsApp('Cheguei bem em ' + nomeDoLugar(trecho) + '! ✅\n(Viagem pelo Lite Caronas)');
+  }));
+  botoes.appendChild(botao(['siren', 'Emergência: 190 ou 192'], 'botao-perigo botao-emergencia', emergencia));
+  caixa.appendChild(botoes);
+  return caixa;
 }
 
 function situacaoPassada(r) {

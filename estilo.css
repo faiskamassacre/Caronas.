@@ -1145,3 +1145,11 @@ body.tela-viva {
 /* Botão "Abrir no GPS" (é um link, fica com cara de botão) */
 .botao-gps { text-decoration: none; box-sizing: border-box; margin: 1rem 0; }
 .lista-botoes .botao-gps { margin: 0; }
+
+/* ---------- Segurança na reserva confirmada (família, cheguei bem, emergência) ---------- */
+.seguranca { margin-top: 1rem; padding: .9rem; border-radius: var(--canto); border: 1px solid rgba(255, 210, 63, .35); background: rgba(255, 210, 63, .06); }
+.seguranca-titulo { display: flex; align-items: center; gap: .4rem; margin: 0 0 .6rem; font-weight: 700; }
+.seguranca-titulo .icone { color: #FFD23F; }
+.seguranca .lista-botoes { margin: 0; }
+.botao-emergencia { font-weight: 700; }
+.tela-viva .botao-emergencia { color: #ff9592; border-color: #ff9592; }
