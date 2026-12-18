@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-  <header class="topo topo-com-voltar topo-aba">
+  <header class="topo topo-com-voltar">
+    <a class="voltar" href="perfil.html" aria-label="Voltar para o perfil"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Avisos</h1>
     <p class="subtitulo">Reservas e viagens na sua rota</p>
   </header>
@@ -31,7 +32,7 @@
   </main>
 
   <!-- Barra de baixo -->
-  <nav id="barra-baixo" data-ativa="avisos"></nav>
+  <nav id="barra-baixo" data-ativa="perfil"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

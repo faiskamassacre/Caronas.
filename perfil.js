@@ -42,6 +42,7 @@ const $ = function (id) { return document.getElementById(id); };
     if (ehMeu) {
       $('link-moderador').hidden = !eu.perfil.eh_moderador;
       mostrarSituacaoDoPush();
+      mostrarQuantasViagens();
       await mostrarBloqueados();
     } else {
       await prepararBotoesDeOutraPessoa(perfil);
@@ -54,8 +55,14 @@ const $ = function (id) { return document.getElementById(id); };
 })();
 
 function mostrarCartao(perfil, veiculo, telefone) {
-  $('ver-foto').src = enderecoDaFoto(perfil.foto);
-  $('ver-foto').alt = 'Foto de ' + perfil.nome;
+  // Sem foto: círculo com a primeira letra do nome
+  $('ver-foto').hidden = !perfil.foto;
+  $('ver-inicial').hidden = !!perfil.foto;
+  $('ver-inicial').textContent = (perfil.nome || '?').trim().charAt(0).toUpperCase();
+  if (perfil.foto) {
+    $('ver-foto').src = enderecoDaFoto(perfil.foto);
+    $('ver-foto').alt = 'Foto de ' + perfil.nome;
+  }
   $('ver-nome').textContent = perfil.nome;
 
   if (veiculo) {
@@ -69,11 +76,32 @@ function mostrarCartao(perfil, veiculo, telefone) {
   // O próprio telefone só aparece no meu perfil
   if (telefone !== null) {
     $('ver-telefone').textContent = telefone
-      ? 'WhatsApp: ' + telefoneBonito(telefone) + ' (só você vê)'
-      : 'Falta cadastrar seu WhatsApp. Toque em "Editar meu perfil".';
+      ? 'WhatsApp ' + telefoneBonito(telefone) + ' (só você vê)'
+      : 'Falta cadastrar seu WhatsApp';
     $('ver-telefone').hidden = false;
   }
   $('cartao').hidden = false;
+}
+
+// Viagens feitas: as que dirigi (já passaram, não canceladas)
+// mais as que fui de passageiro (vaga aceita, viagem já passou)
+async function mostrarQuantasViagens() {
+  try {
+    const agora = new Date().toISOString();
+    const [dirigi, fui] = await Promise.all([
+      banco.from('viagem').select('id', { count: 'exact', head: true })
+        .eq('motorista', eu.usuario.id).is('cancelada_em', null).lt('data_hora', agora),
+      banco.from('reserva').select('viagem(data_hora, cancelada_em)')
+        .eq('passageiro', eu.usuario.id).eq('situacao', 'aceita')
+    ]);
+    if (dirigi.error) throw dirigi.error;
+    if (fui.error) throw fui.error;
+    const comoPassageiro = (fui.data || []).filter(function (r) {
+      return r.viagem && !r.viagem.cancelada_em && r.viagem.data_hora < agora;
+    }).length;
+    $('ver-viagens').textContent = (dirigi.count || 0) + comoPassageiro;
+    $('ver-numeros').hidden = false;
+  } catch (erro) { console.log(erro); }
 }
 
 // ---------- Editar ----------
@@ -174,15 +202,14 @@ $('botao-sair').addEventListener('click', sair);
 async function mostrarSituacaoDoPush() {
   const situacao = await situacaoDosAvisosNoCelular();
   const textos = {
-    'ligado': 'Avisos no celular: ligados. Você recebe os avisos mesmo com o app fechado.',
-    'desligado': 'Avisos no celular: desligados. Ligue para saber na hora quando alguém pedir vaga ou responder.',
-    'bloqueado': 'Avisos no celular: bloqueados pelo navegador. Toque no botão para ver como liberar.',
-    'nao-funciona': 'Este navegador não mostra avisos com o app fechado. No Android, use o Google Chrome.'
+    'ligado': 'Ligados. Toque para desligar.',
+    'desligado': 'Desligados. Toque para ligar.',
+    'bloqueado': 'Bloqueados pelo navegador. Toque para ver como liberar.',
+    'nao-funciona': 'Este navegador não mostra. No Android, use o Chrome.'
   };
   $('push-situacao').textContent = textos[situacao];
   const botao = $('botao-push');
-  botao.hidden = situacao === 'nao-funciona';
-  if (situacao === 'ligado') comIcone(botao, 'bell-off', 'Desligar avisos no celular'); else comIcone(botao, 'bell', 'Ligar avisos no celular');
+  botao.disabled = situacao === 'nao-funciona';
   botao.dataset.situacao = situacao;
 }
 $('botao-push').addEventListener('click', async function () {

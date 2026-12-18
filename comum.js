@@ -129,17 +129,15 @@ function comIcone(elemento, nome, texto) {
   elemento.appendChild(s);
 }
 
-// ---------- Barra de baixo (Início, Viagens, Conversas, Avisos, Perfil) ----------
+// ---------- Barra de baixo (Início, Viagens, Perfil) ----------
 // A tela só precisa ter <nav id="barra-baixo" data-ativa="inicio"></nav>.
 (function montarBarraDeBaixo() {
   const lugar = document.getElementById('barra-baixo');
   if (!lugar) return;
   const itens = [
-    ['inicio', './', 'house', 'Início', ''],
+    ['inicio', './', 'car', 'Início', ''],
     ['viagens', 'minhas-viagens.html', 'calendar', 'Viagens', 'contador-reservas'],
-    ['conversas', 'conversas.html', 'message-circle', 'Conversas', 'contador-conversas'],
-    ['avisos', 'avisos.html', 'bell', 'Avisos', 'contador-avisos'],
-    ['perfil', 'perfil.html', 'user', 'Perfil', '']
+    ['perfil', 'perfil.html', 'user', 'Perfil', 'contador-perfil']
   ];
   lugar.className = 'barra-baixo';
   lugar.setAttribute('aria-label', 'Menu principal');
@@ -150,7 +148,34 @@ function comIcone(elemento, nome, texto) {
       (i[4] ? '<span id="' + i[4] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
   }).join('');
   document.body.classList.add('com-barra');
+  atualizarBolinhas();
 })();
+
+// Bolinhas com número: no ícone do Perfil (avisos não lidos) e,
+// dentro do Perfil, nos botões Conversas e Avisos.
+async function atualizarBolinhas() {
+  try {
+    const usuario = await usuarioLogado();
+    if (!usuario) return;
+    const avisos = await avisosNaoLidos();
+    const r = await banco.from('aviso').select('id', { count: 'exact', head: true })
+      .eq('tipo', 'mensagem').eq('lido', false);
+    const conversas = r.error ? 0 : (r.count || 0);
+    const reservas = await reservasEsperandoMinhaResposta(usuario);
+    preencherBolinha('contador-reservas', reservas, ' esperando por você');
+    preencherBolinha('contador-perfil', avisos, avisos === 1 ? ' aviso novo' : ' avisos novos');
+    preencherBolinha('contador-avisos', avisos, avisos === 1 ? ' aviso novo' : ' avisos novos');
+    preencherBolinha('contador-conversas', conversas, conversas === 1 ? ' conversa com mensagem nova' : ' conversas com mensagem nova');
+  } catch (erro) { console.log(erro); }
+}
+
+function preencherBolinha(id, n, texto) {
+  const bolinha = document.getElementById(id);
+  if (!bolinha) return;
+  bolinha.textContent = n;
+  bolinha.setAttribute('aria-label', n + texto);
+  bolinha.hidden = !n;
+}
 
 // ---------- Faixa "Sem internet" ----------
 function prepararFaixaSemInternet() {
@@ -712,6 +737,7 @@ function ouvirAvisos(usuario, aoChegar) {
         function (mudanca) {
           const aviso = mudanca.new || {};
           mostrarFaixaDeAviso(aviso);
+          atualizarBolinhas();
           if (aoChegar) aoChegar(aviso);
         })
       .subscribe();
