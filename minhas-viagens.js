@@ -207,6 +207,10 @@ function cartaoReserva(r, souMotorista, grupo) {
     const caixa = caixaDeBotoes(li);
     caixa.appendChild(botao(['message-circle', 'Conversar no app'], 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
     caixa.appendChild(botao(['phone', 'Conversar no WhatsApp'], 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
+    // Onde o passageiro embarca (o trecho dele, se veio de um pedido do mural)
+    const embarque = r.pedido && r.pedido.origem ? r.pedido.origem : v.origem;
+    const gps = botaoDoGps(embarque, lugares, v.ponto_encontro, 'botao-secundario botao-gps');
+    if (gps) caixa.appendChild(gps);
     if (!souMotorista) {
       caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
         compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
