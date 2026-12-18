@@ -1134,3 +1134,15 @@ body.tela-viva {
 .digitar-lugar-lista .digitar-lugar-outro { font-weight: 700; border-top: 1px solid var(--borda-campo); border-radius: 0 0 .6rem .6rem; }
 .tela-viva .digitar-lugar-lista { background: #1c1c1c; color: #fff; border-color: #3a3a3a; }
 .tela-viva .digitar-lugar-lista li.marcada, .tela-viva .digitar-lugar-lista li:hover { background: rgba(255, 210, 63, .14); }
+
+/* Ilustrações das telas (desenhos do X, feitos no Gemini) */
+.ilustra { display: block; width: 100%; max-width: 30rem; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+  margin: 0 auto 1.1rem; border-radius: 18px; background: #eee; }
+.ilustra-topo { padding: .4rem 1rem 0; }
+.ilustra-topo .ilustra { margin-bottom: .4rem; }
+.vazio-ilustrado:not([hidden])::before { content: ""; display: block; width: 100%; max-width: 30rem; aspect-ratio: 3 / 2;
+  margin: 0 auto 1rem; border-radius: 18px; background: #eee center / cover no-repeat; }
+.ilustra-conversas::before { background-image: url("imagens/ilustra-conversas-vazio.jpg") !important; }
+.ilustra-mural::before { background-image: url("imagens/ilustra-mural-vazio.jpg") !important; }
+.ilustra-avisos::before { background-image: url("imagens/ilustra-avisos-vazio.jpg") !important; }
+.tela-viva .ilustra-topo { animation: surgir .45s cubic-bezier(.2, .7, .3, 1) both; }
