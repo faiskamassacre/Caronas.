@@ -997,3 +997,15 @@ body.tela-viva {
 .chamada-link { display: inline-block; margin-top: .9rem; color: var(--destaque); font-weight: 700; text-decoration: none; padding: .3rem .6rem; }
 .divisa { height: .5rem; background: #1a1a1a; }
 .tela-viva .chamada, .tela-viva .foto-topo { animation: surgir .45s cubic-bezier(.2, .7, .3, 1) both; }
+
+/* Mapa que mexe (Leaflet) no topo do Início */
+.mapa-vivo { position: absolute; inset: 0; z-index: 0; background: #0f0f0f; }
+.mapa-regiao.com-mapa-vivo .mapa-quadro { display: none; }
+.mapa-regiao { z-index: 0; }
+.mapa-regiao::after { pointer-events: none; z-index: 1; }
+.tela-viva .topo-inicio > .subtitulo, .tela-viva .topo-inicio > h1 { pointer-events: none; }
+.mapa-escuro { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.35); }
+.pino-mapa { display: flex; align-items: center; gap: .4rem; white-space: nowrap; transform: translate(-.6rem, -50%);
+  font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+.pino-mapa i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--destaque); border: 3px solid #0f0f0f; box-shadow: 0 0 0 2px var(--destaque); }
+.leaflet-container { font-family: var(--fonte); }
