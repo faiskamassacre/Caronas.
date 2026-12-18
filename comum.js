@@ -543,6 +543,9 @@ function distanciaKm(lat1, lon1, lat2, lon2) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
+// Povoado só é escolhido pela localização se a pessoa estiver bem perto dele
+const RAIO_DO_POVOADO_KM = 2.5;
+
 function lugarMaisPerto(lugares, lat, lon) {
   let melhor = null;
   lugares.forEach(function (l) {
@@ -569,7 +572,31 @@ function nomeSimples(texto) {
 
 // Pergunta ao OpenStreetMap (Nominatim, grátis) o endereço daquele ponto.
 // Uma pergunta por toque no botão. Se falhar (sem internet, demora), devolve null.
+// A resposta fica guardada no aparelho (30 dias) para o mesmo ponto (uns 100 m),
+// assim o app não pergunta de novo ao OpenStreetMap (regra de uso do Nominatim).
+const ENDERECOS_GUARDADOS = 'caronas-enderecos';
+function enderecoGuardado(chave) {
+  try {
+    const tudo = JSON.parse(localStorage.getItem(ENDERECOS_GUARDADOS) || '{}');
+    const item = tudo[chave];
+    return item && Date.now() - item.em < 30 * 24 * 3600 * 1000 ? item.endereco : null;
+  } catch (erro) { return null; }
+}
+function guardarEndereco(chave, endereco) {
+  try {
+    const tudo = JSON.parse(localStorage.getItem(ENDERECOS_GUARDADOS) || '{}');
+    tudo[chave] = { em: Date.now(), endereco: endereco };
+    // Guarda só os 20 mais novos
+    const chaves = Object.keys(tudo).sort(function (a, b) { return tudo[b].em - tudo[a].em; });
+    chaves.slice(20).forEach(function (k) { delete tudo[k]; });
+    localStorage.setItem(ENDERECOS_GUARDADOS, JSON.stringify(tudo));
+  } catch (erro) { console.log(erro); }
+}
+
 async function enderecoDoPonto(lat, lon) {
+  const chave = lat.toFixed(3) + ',' + lon.toFixed(3);
+  const guardado = enderecoGuardado(chave);
+  if (guardado) return guardado;
   const controle = new AbortController();
   const tempo = setTimeout(function () { controle.abort(); }, 8000);
   try {
@@ -578,7 +605,9 @@ async function enderecoDoPonto(lat, lon) {
     const resposta = await fetch(url, { signal: controle.signal });
     if (!resposta.ok) return null;
     const dados = await resposta.json();
-    return dados && dados.address ? dados.address : null;
+    if (!dados || !dados.address) return null;
+    guardarEndereco(chave, dados.address);
+    return dados.address;
   } catch (erro) {
     console.log(erro);
     return null;
@@ -636,7 +665,10 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
       const pos = await pegarPosicao();
       const lat = pos.coords.latitude, lon = pos.coords.longitude;
       const lugares = pegarLugares();
-      const perto = lugarMaisPerto(lugares, lat, lon);
+      const perto = lugarMaisPerto(lugares.filter(function (l) { return l.tipo === 'cidade'; }), lat, lon);
+      // Está num povoado da lista (bem perto dele e mais perto que da cidade)?
+      const povoado = soCidade ? null : lugarMaisPerto(lugares.filter(function (l) { return l.tipo === 'povoado'; }), lat, lon);
+      const noPovoado = povoado && perto && povoado.km <= RAIO_DO_POVOADO_KM && povoado.km < perto.km;
       if (!perto) {
         await mostrarAviso('Não deu', 'As cidades ainda não têm posição cadastrada. Escolha na lista.');
       } else if (perto.km > DISTANCIA_MAXIMA_KM) {
@@ -645,9 +677,9 @@ function ligarMinhaLocalizacao(select, pegarLugares, soCidade) {
           'Escolha na lista ou use "Outro lugar".');
       } else {
         // Primeiro a cidade; depois tenta achar o bairro pelo endereço
-        let escolhido = perto.lugar;
-        if (!soCidade) comIcone(botao, 'map-pin', 'Procurando o bairro...');
-        const endereco = soCidade ? null : await enderecoDoPonto(lat, lon);
+        let escolhido = noPovoado ? povoado.lugar : perto.lugar;
+        if (!soCidade && !noPovoado) comIcone(botao, 'map-pin', 'Procurando o bairro...');
+        const endereco = soCidade || noPovoado ? null : await enderecoDoPonto(lat, lon);
         if (endereco) {
           const achado = lugarDoEndereco(lugares, perto.lugar, endereco);
           if (achado.lugar) escolhido = achado.lugar;
@@ -734,6 +766,90 @@ function preencherResumo(lista, linhas) {
     const dd = document.createElement('dd'); dd.textContent = l[1];
     lista.appendChild(dt); lista.appendChild(dd);
   });
+}
+
+// ---------- Abrir no GPS ----------
+// Abre o aplicativo de mapa/GPS que a pessoa já tem (OsmAnd, MapFactor, Google Maps, Waze...)
+// no lugar indicado. No Android o próprio celular pergunta qual aplicativo usar.
+// O ponto é o centro da cidade ou do povoado (o ponto de encontro vai escrito no nome).
+function posicaoDoLugar(lugar, lugares) {
+  if (!lugar) return null;
+  if (lugar.latitude != null && lugar.longitude != null) {
+    return { lat: Number(lugar.latitude), lon: Number(lugar.longitude) };
+  }
+  const cidade = lugares.find(function (l) { return l.id === lugar.cidade_de_referencia; });
+  return cidade && cidade.latitude != null ? { lat: Number(cidade.latitude), lon: Number(cidade.longitude) } : null;
+}
+
+function enderecoDoGps(lat, lon, nome) {
+  const ponto = lat.toFixed(5) + ',' + lon.toFixed(5);
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) {
+    return 'geo:' + ponto + '?q=' + ponto + '(' + encodeURIComponent(String(nome || '').replace(/[()]/g, '')) + ')';
+  }
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return 'https://maps.apple.com/?ll=' + ponto + '&q=' + encodeURIComponent(nome || '');
+  }
+  return 'https://www.openstreetmap.org/?mlat=' + lat.toFixed(5) + '&mlon=' + lon.toFixed(5) + '#map=15/' + lat.toFixed(5) + '/' + lon.toFixed(5);
+}
+
+// Cria o botão "Abrir no GPS" (ou null, se o lugar não tem posição)
+function botaoDoGps(lugarId, lugares, pontoDeEncontro, classe) {
+  const lugar = lugares.find(function (l) { return l.id === lugarId; });
+  const pos = posicaoDoLugar(lugar, lugares);
+  if (!pos) return null;
+  const nome = pontoDeEncontro ? pontoDeEncontro + ' - ' + lugar.nome : lugar.nome;
+  const b = document.createElement('a');
+  b.className = classe || 'botao-secundario';
+  b.href = enderecoDoGps(pos.lat, pos.lon, nome);
+  b.target = '_blank';
+  b.rel = 'noopener';
+  comIcone(b, 'navigation', 'Abrir no GPS');
+  b.setAttribute('aria-label', 'Abrir ' + lugar.nome + ' no aplicativo de GPS');
+  return b;
+}
+
+// ---------- Previsão do tempo (Open-Meteo, grátis) ----------
+// Só para viagens dos próximos 15 dias. Fica guardada por 3 horas.
+// Devolve um texto curto ("Chuva forte prevista: 25 mm, 80% de chance") ou null.
+async function previsaoDoDia(lat, lon, quando) {
+  const dia = new Date(quando);
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const dias = Math.floor((dia - hoje) / 86400000);
+  if (dias < 0 || dias > 15) return null;
+  const data = dia.getFullYear() + '-' + String(dia.getMonth() + 1).padStart(2, '0') + '-' + String(dia.getDate()).padStart(2, '0');
+  const chave = 'caronas-tempo:' + lat.toFixed(2) + ',' + lon.toFixed(2) + ':' + data;
+  try {
+    const guardado = JSON.parse(sessionStorage.getItem(chave) || 'null');
+    if (guardado && Date.now() - guardado.em < 3 * 3600 * 1000) return guardado.texto;
+  } catch (erro) { /* segue */ }
+  const controle = new AbortController();
+  const tempo = setTimeout(function () { controle.abort(); }, 8000);
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) +
+      '&daily=precipitation_sum,precipitation_probability_max&timezone=America%2FBahia' +
+      '&start_date=' + data + '&end_date=' + data;
+    const resposta = await fetch(url, { signal: controle.signal });
+    if (!resposta.ok) return null;
+    const d = (await resposta.json()).daily;
+    if (!d || !d.precipitation_sum) return null;
+    const mm = d.precipitation_sum[0], chance = d.precipitation_probability_max ? d.precipitation_probability_max[0] : null;
+    if (mm == null) return null;
+    let texto;
+    if (mm >= 20) texto = 'Chuva forte prevista';
+    else if (mm >= 5) texto = 'Chuva prevista';
+    else if (mm >= 1) texto = 'Pode chover um pouco';
+    else texto = 'Sem chuva prevista';
+    if (mm >= 1) texto += ' (' + Math.round(mm) + ' mm' + (chance != null ? ', ' + chance + '% de chance' : '') + ')';
+    if (mm >= 20) texto += '. Cuidado com estrada de terra.';
+    try { sessionStorage.setItem(chave, JSON.stringify({ em: Date.now(), texto: texto })); } catch (erro) { /* segue */ }
+    return texto;
+  } catch (erro) {
+    console.log(erro);
+    return null;
+  } finally {
+    clearTimeout(tempo);
+  }
 }
 
 // Abre o WhatsApp da pessoa com uma mensagem pronta

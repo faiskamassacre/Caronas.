@@ -52,6 +52,21 @@ let vagas = 1;
       ['Observações', v.observacoes || 'Nenhuma']
     ]);
 
+    // Abrir o ponto de saída no aplicativo de GPS da pessoa
+    const gps = botaoDoGps(v.origem, lugares, v.ponto_encontro, 'botao-secundario botao-gps');
+    if (gps) $('detalhes').insertAdjacentElement('afterend', gps);
+
+    // Previsão de chuva no dia, na cidade de saída (não trava a tela)
+    const posSaida = posicaoDoLugar(lugares.find(function (x) { return x.id === v.origem; }), lugares);
+    if (posSaida && !v.cancelada_em) {
+      previsaoDoDia(posSaida.lat, posSaida.lon, v.data_hora).then(function (texto) {
+        if (!texto) return;
+        const dt = document.createElement('dt'); dt.textContent = 'Tempo no dia';
+        const dd = document.createElement('dd'); dd.textContent = texto;
+        $('detalhes').appendChild(dt); $('detalhes').appendChild(dd);
+      });
+    }
+
     const minha = v.motorista === eu.usuario.id;
     const acabou = v.cancelada_em || v.vagas_livres < 1 || quando < new Date();
     if (!minha) {
