@@ -4,7 +4,7 @@
 const $ = function (id) { return document.getElementById(id); };
 const ICONE_AVISO = {
   reserva_pedida: 'users', reserva_oferecida: 'car', reserva_aceita: 'circle-check', reserva_recusada: 'circle-x',
-  reserva_contraproposta: 'coins', reserva_cancelada: 'triangle-alert', nao_apareceu: 'triangle-alert', destino_comum: 'map-pin', alerta_viagem: 'bell-ring', mensagem: 'message-circle', moderacao: 'shield'
+  reserva_contraproposta: 'coins', reserva_cancelada: 'triangle-alert', nao_apareceu: 'triangle-alert', destino_comum: 'map-pin', alerta_viagem: 'bell-ring', mensagem: 'message-circle', moderacao: 'shield', lembrete: 'alarm-clock'
 };
 
 let eu = null;

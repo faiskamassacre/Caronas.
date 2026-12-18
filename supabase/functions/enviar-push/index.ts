@@ -1,5 +1,5 @@
 // =====================================================================
-// Caronas Itamaraty: função "enviar-push" (Edge Function do Supabase)
+// Lite Caronas: função "enviar-push" (Edge Function do Supabase)
 // Manda a notificação para o celular quando o banco cria um aviso.
 //
 // Copie TODO este arquivo para o editor de Edge Functions do Supabase,
@@ -19,7 +19,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Endereço do app (aparece para o serviço de notificação do Google como contato)
 const ENDERECO_DO_APP = 'https://faiskamassacre.github.io/Caronas./';
-const TITULO = 'Caronas Itamaraty';
+const TITULO = 'Lite Caronas';
 
 function chaveSecreta(): string {
   try {

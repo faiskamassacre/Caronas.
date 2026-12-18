@@ -888,6 +888,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
 body.tela-viva {
   --fundo: #0f0f0f; --cartao: #1c1c1c; --texto: #ffffff; --texto-suave: #b8b8b8;
   --borda: #2e2e2e; --destaque-suave: #2a2614;
+  /* Cores de aviso fortes para fundo escuro (Radix Colors, escala escura, MIT) */
+  --sucesso: #71d083; --sucesso-fundo: #132d21;
+  --erro: #ff9592; --erro-fundo: #3b1219;
+  --alerta: #ffc53d; --alerta-fundo: #302008;
   background: var(--fundo); color: var(--texto);
 }
 .tela-viva .topo { background: #0f0f0f; }
@@ -896,9 +900,11 @@ body.tela-viva {
 .tela-viva .cartao, .tela-viva .cartao-perfil { background: var(--cartao); border-color: var(--borda); color: var(--texto); }
 .tela-viva .botao-ok { background: var(--destaque); color: #111; }
 .tela-viva .botao-secundario { background: transparent; color: #fff; border-color: #5a5a5a; }
-.tela-viva .botao-perigo { background: transparent; color: #ff7b7b; border-color: #8a3030; }
+.tela-viva .botao-perigo { background: transparent; color: var(--erro); border-color: var(--erro); }
 .tela-viva .menu-item { color: #fff; }
-.tela-viva .menu-item[data-perigo], .tela-viva .menu-item[data-perigo] .menu-seta { color: #ff7b7b; }
+.tela-viva .menu-item[data-perigo], .tela-viva .menu-item[data-perigo] .menu-seta { color: var(--erro); }
+/* Bolinhas de número: vermelho cheio com número branco */
+.tela-viva .contador-bolinha { background: #e5484d; color: #fff; }
 .tela-viva .menu-item:active { background: rgba(255, 255, 255, .06); }
 .tela-viva .contador-bolinha { box-shadow: none; }
 .tela-viva .barra-baixo { background: #262626; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .6); }
@@ -1152,4 +1158,3 @@ body.tela-viva {
 .seguranca-titulo .icone { color: #FFD23F; }
 .seguranca .lista-botoes { margin: 0; }
 .botao-emergencia { font-weight: 700; }
-.tela-viva .botao-emergencia { color: #ff9592; border-color: #ff9592; }
