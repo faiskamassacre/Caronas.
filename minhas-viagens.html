@@ -12,8 +12,19 @@
 <body class="tela-viva">
   <header class="topo topo-com-voltar topo-aba">
     <h1>Minhas viagens</h1>
-    <p class="subtitulo">Viagens, reservas e pedidos</p>
   </header>
+
+  <!-- Foto do topo: Navi no Unsplash (licença Unsplash, uso grátis) -->
+  <div class="foto-topo" role="img" aria-label="Estrada ao pôr do sol com um carro e motos">
+    <a class="foto-credito" href="https://unsplash.com/photos/silhouette-of-cars-on-road-during-sunset-X1T8TlJsYew">Foto: Navi / Unsplash</a>
+  </div>
+  <section class="chamada">
+    <h2>Suas viagens, tudo num lugar</h2>
+    <p>Reservas, viagens que você vai dirigir e pedidos no mural.</p>
+    <a class="botao-ok botao-link" href="viagem-nova.html">Oferecer uma carona</a>
+    <a class="chamada-link" href="mural.html?tipo=viagens">Procurar carona</a>
+  </section>
+  <div class="divisa" aria-hidden="true"></div>
 
   <main class="pagina">
     <p id="carregando" class="destaque" role="status">Carregando...</p>
@@ -55,8 +66,6 @@
 
     <section id="vazio" class="cartao-perfil" hidden>
       <p class="destaque">Você ainda não tem viagens nem reservas.</p>
-      <a class="botao-ok botao-link" href="mural.html?tipo=viagens">Procurar carona</a>
-      <a class="botao-secundario botao-link" href="viagem-nova.html">Oferecer carona</a>
     </section>
   </main>
 
