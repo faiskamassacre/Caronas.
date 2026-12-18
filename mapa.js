@@ -16,12 +16,12 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
   const mapa = L.map(div, {
     attributionControl: false,   // o crédito fica no canto, discreto (.mapa-creditos)
     zoomControl: false,
-    minZoom: 9, maxZoom: 17,
-    maxBounds: [[-15.2, -40.4], [-13.2, -38.6]], maxBoundsViscosity: 0.8,
+    minZoom: 2, maxZoom: 18,   // o mapa abre o mundo todo; começa na região
+    worldCopyJump: true,
     scrollWheelZoom: false
   });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, className: 'mapa-escuro'
+    maxZoom: 18, className: 'mapa-escuro'
   }).addTo(mapa);
 
   const trecho = L.polyline(TRECHO_ITAMARATY_IBIRAPITANGA, { color: '#ffd23f', weight: 5, opacity: .95 }).addTo(mapa);
@@ -38,4 +38,28 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
   pino(-14.0188, -39.4370, 'Itamaraty');
   pino(-14.1590, -39.3739, 'Ibirapitanga');
   caixa.classList.add('com-mapa-vivo');
+  mostrarOndeEstou(mapa);
 })();
+
+// Ponto azul com a posição da pessoa. Fica só no aparelho: nada é enviado nem guardado.
+// O navegador pergunta uma vez; se a pessoa não deixar, o mapa fica na região, sem insistir.
+async function mostrarOndeEstou(mapa) {
+  if (!navigator.geolocation) return;
+  try {
+    if (navigator.permissions) {
+      const p = await navigator.permissions.query({ name: 'geolocation' });
+      if (p.state === 'denied') return;
+      // Já perguntamos antes e a pessoa fechou sem responder: não pergunta de novo
+      if (p.state === 'prompt' && localStorage.getItem('caronas-mapa-perguntou')) return;
+    }
+  } catch (e) { /* navegador sem permissions: segue */ }
+  try { localStorage.setItem('caronas-mapa-perguntou', '1'); } catch (e) { /* sem espaço: tudo bem */ }
+
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    const aqui = [pos.coords.latitude, pos.coords.longitude];
+    L.circle(aqui, { radius: Math.min(pos.coords.accuracy, 500), color: '#4da3ff', weight: 1, fillColor: '#4da3ff', fillOpacity: .15, interactive: false }).addTo(mapa);
+    L.circleMarker(aqui, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f8cff', fillOpacity: 1, interactive: false }).addTo(mapa);
+    mapa.flyTo(aqui, 14, { duration: 1.2 });
+  }, function () { /* sem permissão ou sem sinal: fica a região */ },
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
