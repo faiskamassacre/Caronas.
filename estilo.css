@@ -1009,3 +1009,31 @@ body.tela-viva {
   font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
 .pino-mapa i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--destaque); border: 3px solid #0f0f0f; box-shadow: 0 0 0 2px var(--destaque); }
 .leaflet-container { font-family: var(--fonte); }
+
+/* ===== Abertura (logo Lite Caronas) ===== */
+.abertura {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #0f0f0f;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .4s ease;
+}
+.abertura-logo { width: min(62vw, 16rem); height: auto; }
+.abertura .ab-varre {
+  transform-box: fill-box; transform-origin: left; transform: scaleX(0);
+  animation: ab-varre .9s cubic-bezier(.5,0,.2,1) .15s forwards;
+}
+.abertura .ab-1, .abertura .ab-2, .abertura .ab-3, .abertura .ab-4, .abertura .ab-5 {
+  opacity: 0; animation: ab-sobe .45s ease-out forwards;
+}
+.abertura .ab-1 { animation-delay: .9s; }
+.abertura .ab-2 { animation-delay: 1s; }
+.abertura .ab-3 { animation-delay: 1.1s; }
+.abertura .ab-4 { animation-delay: 1.2s; animation-name: ab-entra; }
+.abertura .ab-5 { animation-delay: 1.5s; animation-name: ab-aparece; }
+.abertura-saindo { opacity: 0; pointer-events: none; }
+.abertura-saindo .abertura-logo { transform: scale(1.06); transition: transform .4s ease; }
+@keyframes ab-varre { to { transform: scaleX(1); } }
+@keyframes ab-sobe { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ab-entra { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+@keyframes ab-aparece { from { opacity: 0; } to { opacity: 1; } }
+.abertura-calma .ab-varre, .abertura-calma [class^="ab-"] { animation: none !important; opacity: 1 !important; transform: none !important; }

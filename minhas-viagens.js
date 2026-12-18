@@ -209,7 +209,7 @@ function cartaoReserva(r, souMotorista, grupo) {
     caixa.appendChild(botao(['phone', 'Conversar no WhatsApp'], 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
     if (!souMotorista) {
       caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
-        compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
+        compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
           nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
           'Motorista: ' + (outra ? outra.nome : '') + '\n' +
           (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
@@ -356,7 +356,7 @@ function cartaoMinhaViagem(v, passageiros) {
   comIcone(ver, 'eye', 'Ver quem precisa de carona');
   caixa.appendChild(ver);
   caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
-    compartilharNoWhatsApp('Vou viajar pelo Caronas Itamaraty:\n' +
+    compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
       nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
       'Motorista: ' + eu.perfil.nome + '\n' +
       (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
@@ -514,7 +514,7 @@ async function conversar(r, outra, souMotorista) {
     const v = r.viagem;
     const meuNome = eu.perfil.nome.split(' ')[0];
     const rota = nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino);
-    const mensagem = 'Oi, ' + primeiroNome(outra) + '! Aqui é ' + meuNome + ', do Caronas Itamaraty. ' +
+    const mensagem = 'Oi, ' + primeiroNome(outra) + '! Aqui é ' + meuNome + ', do Lite Caronas. ' +
       (souMotorista ? 'Aceitei sua reserva: ' : 'Minha reserva está confirmada: ') + rota + ', ' + quandoPorExtenso(v.data_hora) +
       '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.';
     abrirWhatsApp(data, mensagem);
