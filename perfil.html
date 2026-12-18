@@ -18,13 +18,16 @@
   <main class="pagina">
     <p id="carregando" class="destaque">Carregando...</p>
 
-    <!-- Cartão do perfil (meu ou de outra pessoa) -->
-    <section id="cartao" class="cartao-perfil" hidden>
-      <img id="ver-foto" class="foto-grande" src="icons/sem-foto.svg" alt="" width="120" height="120">
+    <!-- Cabeçalho do perfil (meu ou de outra pessoa) -->
+    <section id="cartao" class="perfil-cabeca" hidden>
+      <img id="ver-foto" class="perfil-foto" src="icons/sem-foto.svg" alt="" width="120" height="120">
+      <span id="ver-inicial" class="perfil-foto perfil-inicial" aria-hidden="true" hidden></span>
       <h2 id="ver-nome"></h2>
       <p id="ver-nota" class="nota">Novo no app</p>
       <p id="ver-veiculo" class="veiculo-texto" hidden></p>
-      <p id="ver-telefone" class="miudo" hidden></p>
+      <div id="ver-numeros" class="perfil-numeros" hidden>
+        <p><strong id="ver-viagens">0</strong> <span>Viagens</span></p>
+      </div>
     </section>
 
     <!-- Só no perfil de outra pessoa -->
@@ -35,18 +38,30 @@
     </section>
 
     <!-- Só no meu perfil -->
-    <section id="meus-botoes" class="lista-botoes" hidden>
-      <a id="link-moderador" class="botao-ok botao-link" href="moderador.html" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg> Painel do moderador</a>
-      <button id="botao-editar" class="botao-ok">Editar meu perfil</button>
-      <div class="caixa-push">
-        <p id="push-situacao" class="miudo">Avisos no celular: conferindo...</p>
-        <button id="botao-push" class="botao-secundario" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Ligar avisos no celular</button>
+    <section id="meus-botoes" class="menu-perfil" hidden>
+      <h2 class="menu-grupo">Sua atividade</h2>
+      <div class="menu-lista">
+        <a class="menu-item" href="conversas.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#message-circle"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Conversas</span></span><span id="contador-conversas" class="contador-bolinha" hidden></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
+        <a class="menu-item" href="avisos.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Avisos</span></span><span id="contador-avisos" class="contador-bolinha" hidden></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
       </div>
-      <button id="botao-sair" class="botao-secundario">Sair</button>
-      <p class="links-rodape">
-        <a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Privacidade</a>
-      </p>
-      <button id="botao-excluir" class="botao-perigo">Excluir minha conta</button>
+
+      <h2 class="menu-grupo">Perfil e conta</h2>
+      <div class="menu-lista">
+        <button class="menu-item" id="botao-editar" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#pencil"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Editar meu perfil</span><small id="ver-telefone" hidden></small></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
+        <button class="menu-item" id="botao-push" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Avisos no celular</span><small id="push-situacao">Conferindo...</small></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
+        <a class="menu-item" id="link-moderador" href="moderador.html" hidden><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Painel do moderador</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
+      </div>
+
+      <h2 class="menu-grupo">Regras</h2>
+      <div class="menu-lista">
+        <a class="menu-item" href="termos.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#clipboard-list"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Termos de uso</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
+        <a class="menu-item" href="privacidade.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#lock"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Privacidade</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
+      </div>
+
+      <div class="menu-lista">
+        <button class="menu-item" id="botao-sair" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#log-out"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Sair</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
+        <button class="menu-item" id="botao-excluir" type="button" data-perigo><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user-x"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Excluir minha conta</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
+      </div>
     </section>
 
     <section id="secao-bloqueados" hidden>
