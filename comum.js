@@ -866,3 +866,143 @@ async function conferirAvisosNoCelular() {
   if (Date.now() - ultima < 24 * 60 * 60 * 1000) return;
   await ligarAvisosNoCelular(true);
 }
+
+// ---------- Recortar a foto do perfil ----------
+// Abre uma tela para a pessoa arrastar e dar zoom (com dois dedos ou na barrinha)
+// e escolher a parte da foto que fica no círculo. Devolve a foto recortada (quadrada) ou null.
+function recortarFoto(arquivo) {
+  return new Promise(function (resolver) {
+    const endereco = URL.createObjectURL(arquivo);
+    const imagem = new Image();
+    imagem.onerror = function () {
+      URL.revokeObjectURL(endereco);
+      mostrarAviso('Não deu', 'Não consegui abrir essa foto. Tente outra.');
+      resolver(null);
+    };
+    imagem.onload = function () { abrir(); };
+    imagem.src = endereco;
+
+    function abrir() {
+      const fundo = document.createElement('div');
+      fundo.className = 'recorte-fundo';
+      fundo.setAttribute('role', 'dialog');
+      fundo.setAttribute('aria-modal', 'true');
+      fundo.setAttribute('aria-label', 'Ajustar a foto');
+      fundo.innerHTML =
+        '<p class="recorte-titulo">Ajuste sua foto</p>' +
+        '<p class="recorte-dica">Arraste para mover. Use dois dedos ou a barrinha para aproximar.</p>' +
+        '<div class="recorte-palco"><div class="recorte-circulo" aria-hidden="true"></div></div>' +
+        '<label class="recorte-zoom"><span aria-hidden="true">−</span>' +
+        '<input type="range" min="1" max="4" step="0.01" value="1" aria-label="Aproximar a foto">' +
+        '<span aria-hidden="true">+</span></label>' +
+        '<div class="recorte-botoes"><button type="button" class="botao-secundario recorte-cancelar">Cancelar</button>' +
+        '<button type="button" class="botao-ok recorte-usar">Usar foto</button></div>';
+      document.body.appendChild(fundo);
+
+      const palco = fundo.querySelector('.recorte-palco');
+      const barra = fundo.querySelector('input[type=range]');
+      palco.insertBefore(imagem, palco.firstChild);
+      imagem.className = 'recorte-imagem';
+      imagem.alt = '';
+      imagem.draggable = false;
+
+      const ladoPalco = palco.clientWidth;                     // lado do quadrado
+      const base = Math.max(ladoPalco / imagem.naturalWidth, ladoPalco / imagem.naturalHeight);
+      let zoom = 1;
+      let x = (ladoPalco - imagem.naturalWidth * base) / 2;
+      let y = (ladoPalco - imagem.naturalHeight * base) / 2;
+
+      function escala() { return base * zoom; }
+      function prender() {
+        const w = imagem.naturalWidth * escala(), h = imagem.naturalHeight * escala();
+        x = Math.min(0, Math.max(ladoPalco - w, x));
+        y = Math.min(0, Math.max(ladoPalco - h, y));
+      }
+      function desenhar() {
+        prender();
+        imagem.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + escala() + ')';
+      }
+      // Muda o zoom mantendo parado o ponto (px, py) do quadrado
+      function mudarZoom(novo, px, py) {
+        novo = Math.min(4, Math.max(1, novo));
+        const antes = escala();
+        zoom = novo;
+        const depois = escala();
+        x = px - (px - x) * depois / antes;
+        y = py - (py - y) * depois / antes;
+        barra.value = zoom;
+        desenhar();
+      }
+      desenhar();
+
+      // Arrastar e pinçar
+      const dedos = new Map();
+      let distanciaAntes = 0;
+      palco.addEventListener('pointerdown', function (e) {
+        palco.setPointerCapture(e.pointerId);
+        dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (dedos.size === 2) {
+          const [a, b] = Array.from(dedos.values());
+          distanciaAntes = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+      });
+      palco.addEventListener('pointermove', function (e) {
+        if (!dedos.has(e.pointerId)) return;
+        const antes = dedos.get(e.pointerId);
+        dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (dedos.size === 1) {
+          x += e.clientX - antes.x;
+          y += e.clientY - antes.y;
+          desenhar();
+        } else if (dedos.size === 2) {
+          const [a, b] = Array.from(dedos.values());
+          const distancia = Math.hypot(a.x - b.x, a.y - b.y);
+          const caixa = palco.getBoundingClientRect();
+          if (distanciaAntes) {
+            mudarZoom(zoom * distancia / distanciaAntes, (a.x + b.x) / 2 - caixa.left, (a.y + b.y) / 2 - caixa.top);
+          }
+          distanciaAntes = distancia;
+        }
+      });
+      function soltar(e) { dedos.delete(e.pointerId); distanciaAntes = 0; }
+      palco.addEventListener('pointerup', soltar);
+      palco.addEventListener('pointercancel', soltar);
+      palco.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        const caixa = palco.getBoundingClientRect();
+        mudarZoom(zoom * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX - caixa.left, e.clientY - caixa.top);
+      }, { passive: false });
+      barra.addEventListener('input', function () { mudarZoom(Number(barra.value), ladoPalco / 2, ladoPalco / 2); });
+
+      function fechar(resultado) {
+        fundo.remove();
+        URL.revokeObjectURL(endereco);
+        resolver(resultado);
+      }
+      fundo.querySelector('.recorte-cancelar').addEventListener('click', function () { fechar(null); });
+      fundo.querySelector('.recorte-usar').addEventListener('click', function () {
+        const lado = 600;
+        const tela = document.createElement('canvas');
+        tela.width = lado;
+        tela.height = lado;
+        const s = escala();
+        tela.getContext('2d').drawImage(imagem, -x / s, -y / s, ladoPalco / s, ladoPalco / s, 0, 0, lado, lado);
+        tela.toBlob(function (blob) { fechar(blob); }, 'image/jpeg', 0.9);
+      });
+      fundo.querySelector('.recorte-usar').focus();
+    }
+  });
+}
+
+// A viagem serve para quem vai de "origem" para "destino"?
+// Vale a saída, os lugares no caminho (paradas) e o destino, nessa ordem:
+// numa viagem A -> C que passa por B, quem vai de B para C (ou de A para B) também acha.
+function viagemServe(v, origem, destino) {
+  const caminho = [v.origem].concat(v.paradas || [], [v.destino]).map(Number);
+  const pega = origem ? caminho.indexOf(Number(origem)) : 0;
+  const deixa = destino ? caminho.lastIndexOf(Number(destino)) : caminho.length - 1;
+  if (pega < 0 || deixa < 0) return false;
+  if (origem && destino) return pega < deixa;
+  if (origem) return pega < caminho.length - 1;   // não serve pegar no destino final
+  return deixa > 0;                              // não serve deixar na saída
+}

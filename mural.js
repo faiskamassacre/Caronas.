@@ -188,12 +188,8 @@ async function buscarViagens(filtro) {
   // (sem internet, a lista guardada pode ter viagens que já saíram)
   return data.filter(function (v) {
     if (new Date(v.data_hora) < agora) return false;
-    const ondePega = [v.origem].concat(v.paradas || []);
-    const ondeDeixa = (v.paradas || []).concat([v.destino]);
-    if (filtro.origem && !ondePega.includes(filtro.origem)) return false;
-    if (filtro.destino && !ondeDeixa.includes(filtro.destino)) return false;
     if (filtro.origem && filtro.destino && filtro.origem === filtro.destino) return false;
-    return true;
+    return viagemServe(v, filtro.origem, filtro.destino);
   });
 }
 
@@ -215,6 +211,13 @@ function cartaoViagem(v, filtro) {
     v.vagas_livres + (v.vagas_livres === 1 ? ' vaga livre' : ' vagas livres') +
     (v.leva_carga ? ' · leva carga' : ''));
   linha(corpo, 'cartao-preco', v.preco_vaga != null ? dinheiro(v.preco_vaga) + ' por vaga' : 'Preço a combinar');
+  if (usaParada) {
+    const trecho = [];
+    if (filtro.origem && filtro.origem !== v.origem) trecho.push('pega você em ' + nomeDoLugar(filtro.origem));
+    if (filtro.destino && filtro.destino !== v.destino) trecho.push('deixa você em ' + nomeDoLugar(filtro.destino));
+    linha(corpo, 'cartao-parada destaque-parada', 'No caminho: ' + trecho.join(' e ') +
+      (v.preco_vaga != null ? '. O preço é da viagem inteira: combine o valor do seu trecho.' : '.'));
+  }
 
   const botao = document.createElement('a');
   botao.className = 'botao-ok botao-link botao-cartao';

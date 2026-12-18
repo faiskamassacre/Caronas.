@@ -33,8 +33,14 @@ const textoErro = document.getElementById('erro');
 
 // Foto escolhida no aparelho
 document.getElementById('arquivo-foto').addEventListener('change', function (e) {
-  arquivoDaFoto = e.target.files[0] || null;
-  if (arquivoDaFoto) imagemFoto.src = URL.createObjectURL(arquivoDaFoto);
+  const escolhida = e.target.files[0];
+  e.target.value = ''; // deixa escolher a mesma foto de novo
+  if (!escolhida) return;
+  recortarFoto(escolhida).then(function (recortada) {
+    if (!recortada) return;
+    arquivoDaFoto = recortada;
+    imagemFoto.src = URL.createObjectURL(recortada);
+  });
 });
 
 // Telefone vai ficando formatado enquanto digita

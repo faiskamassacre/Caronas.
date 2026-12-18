@@ -39,9 +39,7 @@ function nomeDoLugar(id) {
       .order('data_hora');
     if (rv.error) throw rv.error;
     const servem = rv.data.filter(function (v) {
-      const pega = [v.origem].concat(v.paradas || []);
-      const deixa = (v.paradas || []).concat([v.destino]);
-      return pega.includes(pedido.origem) && deixa.includes(pedido.destino) && v.vagas_livres >= pedido.vagas;
+      return viagemServe(v, pedido.origem, pedido.destino) && v.vagas_livres >= pedido.vagas;
     });
 
     $('carregando').hidden = true;
