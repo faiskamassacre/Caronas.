@@ -1277,26 +1277,29 @@ body.inicio-novo .busca > span:first-of-type { flex: 1; font-size: 1.02rem; }
 body.inicio-novo .busca-seta { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: #FFD329; display: grid; place-items: center; flex: none; }
 body.inicio-novo .busca-seta .icone { color: #101010; width: 1.4rem; height: 1.4rem; stroke-width: 2.6; }
 body.inicio-novo .cartoes-servico { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-/* Modelo "C. Destaque moderno": faixa amarela inclinada na lateral esquerda que some para a direita */
+/* Modelo "C. Destaque moderno": lateral esquerda inclinada (canto de cima puxado para a direita),
+   degradê amarelo forte nessa lateral que some para a direita. Desenhado em duas camadas:
+   ::before = parte esquerda inclinada (com o degradê), ::after = parte direita reta. */
 body.inicio-novo .cartoes-servico .botao-grande {
-  position: relative; overflow: hidden; isolation: isolate;
-  min-height: 5.4rem; height: auto; margin: 0; padding: .7rem .55rem .7rem .75rem; border-radius: 1rem;
+  position: relative; isolation: isolate;
+  min-height: 5.4rem; height: auto; margin: 0; padding: .7rem .5rem .7rem 1.05rem; border-radius: 1rem;
   display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: .45rem; text-align: left;
-  background: rgba(14,14,14,.9); border: 1px solid rgba(255,255,255,.16); color: #fff;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  background: none; border: 0; box-shadow: none; color: #fff;
 }
-/* Degradê amarelo inclinado (forte na borda esquerda, some para a direita) + fio claro na borda, como no modelo */
 body.inicio-novo .cartoes-servico .botao-grande::before,
-body.inicio-novo .cartoes-servico .botao-grande::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-body.inicio-novo .cartoes-servico .botao-grande::before {
-  background:
-    linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.25) 100%),
-    linear-gradient(103deg, #FFD329 0%, #F7C520 5%, rgba(230,172,6,.9) 9%, rgba(205,150,0,.62) 15%, rgba(170,122,0,.34) 23%, rgba(140,100,0,.14) 33%, rgba(120,90,0,0) 46%);
+body.inicio-novo .cartoes-servico .botao-grande::after {
+  content: ""; position: absolute; top: 0; bottom: 0; pointer-events: none; border: 1px solid rgba(255,255,255,.16); background-color: #0f0f0f;
 }
 body.inicio-novo .cartoes-servico .botao-grande::after {
-  background: linear-gradient(180deg, #FFE27A 0%, #FFD329 50%, #D9A50A 100%);
-  clip-path: polygon(0 0, 5.5% 0, 4% 15%, 2.4% 55%, 1.2% 100%, 0 100%);
+  z-index: -2; left: 34%; right: 0; border-left: 0; border-radius: 0 1rem 1rem 0; box-shadow: 0 10px 26px rgba(0,0,0,.45);
+}
+body.inicio-novo .cartoes-servico .botao-grande::before {
+  z-index: -1; left: 0; width: 62%; border-right: 0; border-left: 2px solid #FFD84A; border-radius: 1rem 0 0 1rem;
+  transform: skewX(-6deg); transform-origin: 0 100%;
+  background-image:
+    linear-gradient(90deg, #FFD329 0%, #F2BE18 4%, rgba(226,168,6,.8) 8%, rgba(200,146,0,.45) 15%, rgba(170,122,0,.2) 25%, rgba(140,100,0,.06) 37%, rgba(120,90,0,0) 50%),
+    linear-gradient(90deg, #0f0f0f 0 62%, rgba(15,15,15,0) 100%);
+  background-color: transparent; background-repeat: no-repeat;
 }
 body.inicio-novo .cartoes-servico .botao-icone { width: auto; height: auto; background: none; border: 0; box-shadow: none; flex: none; }
 body.inicio-novo .cartoes-servico .botao-icone .icone { width: 2rem; height: 2rem; color: #FFD329; }
@@ -1307,7 +1310,7 @@ body.inicio-novo .cartoes-servico small { font-size: .7rem; line-height: 1.2; co
 body.inicio-novo .busca { border-color: rgba(255,255,255,.22); background: rgba(16,16,16,.84); }
 body.inicio-novo .busca > .icone { width: 1.5rem; height: 1.5rem; stroke-width: 2.6; }
 @media (max-width: 380px) {
-  body.inicio-novo .cartoes-servico .botao-grande { padding: .6rem .4rem .6rem .6rem; gap: .35rem; }
+  body.inicio-novo .cartoes-servico .botao-grande { padding: .6rem .4rem .6rem .95rem; gap: .35rem; }
   body.inicio-novo .cartoes-servico .botao-icone .icone { width: 1.65rem; height: 1.65rem; }
   body.inicio-novo .cartoes-servico strong { font-size: .8rem; }
   body.inicio-novo .cartoes-servico small { font-size: .66rem; }
