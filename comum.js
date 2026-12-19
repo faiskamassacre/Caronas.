@@ -482,6 +482,8 @@ function escreverLugarNovo(lugares) {
       '<label class="campo"><span>Nome do lugar</span>' +
       '<input id="lugar-novo-nome" type="text" maxlength="50" autocomplete="off" placeholder="Ex.: Fazenda Boa Vista"></label>' +
       '<label class="campo"><span>Fica perto de qual cidade?</span><select id="lugar-novo-cidade"></select></label>' +
+      '<button type="button" class="link-botao" id="lugar-novo-aqui"></button>' +
+      '<p class="nota" id="lugar-novo-posicao" aria-live="polite">Se você está nesse lugar agora, toque acima: o app calcula a distância pela estrada até as cidades (guarda só a posição aproximada do lugar, uns 1 km).</p>' +
       '<p class="erro-texto" role="alert"></p>' +
       '<button type="submit" class="botao-ok">Usar esse lugar</button>' +
       '<button type="button" class="botao-secundario" data-sair>Voltar</button>' +
@@ -490,6 +492,33 @@ function escreverLugarNovo(lugares) {
     preencherLugares(fundo.querySelector('#lugar-novo-cidade'), cidades);
     const form = fundo.querySelector('form');
     const erro = fundo.querySelector('.erro-texto');
+    // "Estou nesse lugar agora": pega a posição e já escolhe a cidade mais perto
+    let posicao = null;
+    const botaoAqui = fundo.querySelector('#lugar-novo-aqui');
+    const textoPosicao = fundo.querySelector('#lugar-novo-posicao');
+    comIcone(botaoAqui, 'map-pin', 'Estou nesse lugar agora');
+    botaoAqui.addEventListener('click', async function () {
+      botaoAqui.disabled = true;
+      comIcone(botaoAqui, 'map-pin', 'Procurando...');
+      try {
+        const pos = await pegarPosicao();
+        posicao = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        const perto = lugarMaisPerto(cidades, posicao.lat, posicao.lon);
+        if (perto && perto.km <= 60) {
+          const caixa = fundo.querySelector('#lugar-novo-cidade');
+          caixa.value = String(perto.lugar.id);
+          caixa.dispatchEvent(new Event('change'));
+        }
+        comIcone(botaoAqui, 'circle-check', 'Posição marcada');
+        textoPosicao.textContent = 'Pronto. Ao salvar, o app calcula a distância pela estrada até as cidades.';
+      } catch (falha) {
+        console.log(falha);
+        posicao = null;
+        comIcone(botaoAqui, 'map-pin', 'Estou nesse lugar agora');
+        textoPosicao.textContent = 'Não consegui pegar sua localização. Pode salvar assim mesmo: o preço usa a distância da cidade de perto.';
+      }
+      botaoAqui.disabled = false;
+    });
     function fechar(valor) {
       fundo.remove();
       if (anterior && anterior.focus) anterior.focus();
@@ -512,10 +541,50 @@ function escreverLugarNovo(lugares) {
         else erro.textContent = navigator.onLine ? 'Não deu certo. Tente de novo.' : 'Precisa de internet para criar um lugar.';
         return;
       }
+      if (posicao && data) {
+        botao.disabled = true;
+        botao.textContent = 'Calculando a distância...';
+        await guardarDistanciasDoLugar(data, posicao, cidades);
+      }
       fechar(data);
     });
     fundo.querySelector('#lugar-novo-nome').focus();
   });
+}
+
+// Distância pela estrada do lugar novo até as cidades (OSRM, servidor da FOSSGIS, um pedido só).
+// Sem resposta do OSRM, usa a linha reta × 1,3. O banco confere os números antes de guardar.
+async function guardarDistanciasDoLugar(lugarId, posicao, cidades) {
+  const lat = Math.round(posicao.lat * 100) / 100, lon = Math.round(posicao.lon * 100) / 100;
+  const comPosicao = cidades.filter(function (c) { return c.latitude != null && c.longitude != null; });
+  if (!comPosicao.length) return;
+  let kms = null;
+  const controle = new AbortController();
+  const tempo = setTimeout(function () { controle.abort(); }, 8000);
+  try {
+    const pontos = [[lon, lat]].concat(comPosicao.map(function (c) { return [Number(c.longitude), Number(c.latitude)]; }))
+      .map(function (p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }).join(';');
+    const resposta = await fetch('https://routing.openstreetmap.de/routed-car/table/v1/driving/' + pontos +
+      '?sources=0&annotations=distance', { signal: controle.signal });
+    const dados = resposta.ok ? await resposta.json() : null;
+    if (dados && dados.code === 'Ok') {
+      kms = comPosicao.map(function (c, i) {
+        const metros = dados.distances[0][i + 1];
+        return metros == null ? null : { cidade: c.id, km: Math.max(1, Math.round(metros / 1000)) };
+      }).filter(Boolean);
+    }
+  } catch (erro) {
+    console.log(erro);
+  } finally {
+    clearTimeout(tempo);
+  }
+  if (!kms) {
+    kms = comPosicao.map(function (c) {
+      return { cidade: c.id, km: Math.max(1, Math.round(distanciaKm(lat, lon, Number(c.latitude), Number(c.longitude)) * 1.3)) };
+    });
+  }
+  const { error } = await banco.rpc('guardar_distancias_do_lugar', { p_lugar: lugarId, p_lat: lat, p_lon: lon, p_kms: kms });
+  if (error) console.log(error);
 }
 
 // Caixinha logo embaixo do campo, onde ficam "Usar minha localização" e "Outro lugar"
