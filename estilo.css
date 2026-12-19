@@ -1277,14 +1277,24 @@ body.inicio-novo .busca > span:first-of-type { flex: 1; font-size: 1.02rem; }
 body.inicio-novo .busca-seta { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: #FFD329; display: grid; place-items: center; flex: none; }
 body.inicio-novo .busca-seta .icone { color: #101010; width: 1.4rem; height: 1.4rem; stroke-width: 2.6; }
 body.inicio-novo .cartoes-servico { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-/* Modelo "C. Destaque moderno": traço amarelo na lateral esquerda, ícone grande à esquerda e pequeno em cima do título */
+/* Modelo "C. Destaque moderno": faixa amarela inclinada na lateral esquerda que some para a direita */
 body.inicio-novo .cartoes-servico .botao-grande {
-  min-height: 5.4rem; height: auto; margin: 0; padding: .7rem .55rem .7rem .6rem; border-radius: 1rem;
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 5.4rem; height: auto; margin: 0; padding: .7rem .55rem .7rem .75rem; border-radius: 1rem;
   display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: .45rem; text-align: left;
-  background: radial-gradient(55% 130% at 0% 50%, rgba(255,211,41,.16), rgba(255,211,41,0) 70%), rgba(16,16,16,.88);
-  border: 1px solid rgba(255,255,255,.16); border-left: 3px solid #FFD329; color: #fff;
+  background: rgba(14,14,14,.9); border: 1px solid rgba(255,255,255,.16); color: #fff;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: 0 10px 26px rgba(0,0,0,.45), -2px 0 12px -2px rgba(255,211,41,.55), inset 6px 0 10px -6px rgba(255,211,41,.7), inset 0 1px 0 rgba(255,255,255,.06);
+  box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+}
+/* Faixa amarela fina e inclinada (mais larga em cima) + brilho suave que some para a direita */
+body.inicio-novo .cartoes-servico .botao-grande::before,
+body.inicio-novo .cartoes-servico .botao-grande::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+body.inicio-novo .cartoes-servico .botao-grande::before {
+  background: linear-gradient(180deg, #FFD84A 0%, #F5C21A 45%, #C99A06 100%);
+  clip-path: polygon(0 0, 9% 0, 6.5% 20%, 3% 70%, 1.6% 100%, 0 100%);
+}
+body.inicio-novo .cartoes-servico .botao-grande::after {
+  background: linear-gradient(100deg, rgba(255,211,41,0) 0 5%, rgba(255,211,41,.24) 6%, rgba(255,211,41,.07) 22%, rgba(255,211,41,0) 40%);
 }
 body.inicio-novo .cartoes-servico .botao-icone { width: auto; height: auto; background: none; border: 0; box-shadow: none; flex: none; }
 body.inicio-novo .cartoes-servico .botao-icone .icone { width: 2rem; height: 2rem; color: #FFD329; }
@@ -1295,7 +1305,7 @@ body.inicio-novo .cartoes-servico small { font-size: .7rem; line-height: 1.2; co
 body.inicio-novo .busca { border-color: rgba(255,255,255,.22); background: rgba(16,16,16,.84); }
 body.inicio-novo .busca > .icone { width: 1.5rem; height: 1.5rem; stroke-width: 2.6; }
 @media (max-width: 380px) {
-  body.inicio-novo .cartoes-servico .botao-grande { padding: .6rem .4rem .6rem .45rem; gap: .35rem; }
+  body.inicio-novo .cartoes-servico .botao-grande { padding: .6rem .4rem .6rem .6rem; gap: .35rem; }
   body.inicio-novo .cartoes-servico .botao-icone .icone { width: 1.65rem; height: 1.65rem; }
   body.inicio-novo .cartoes-servico strong { font-size: .8rem; }
   body.inicio-novo .cartoes-servico small { font-size: .66rem; }
