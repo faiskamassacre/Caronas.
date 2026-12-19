@@ -1466,3 +1466,47 @@ body.tela-viva:has(.mapa-fundo) {
 .tela-viva .mapa-creditos {
   bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 12.3rem);
 }
+/* ===== Barra de baixo estilo Waymo (4 botões com ícone + texto) ===== */
+.tela-viva .barra-baixo,
+.barra-baixo {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: none;
+  width: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  padding: .4rem .25rem calc(.45rem + env(safe-area-inset-bottom));
+  background: rgba(16, 16, 16, .92);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(12px);
+}
+
+.barra-item {
+  min-height: 3.2rem;
+  min-width: 0;
+  gap: .22rem;
+  font-size: .72rem;
+  font-weight: 600;
+  color: #9a9a9a;
+}
+
+.barra-item.ativa {
+  color: #FFD23F;
+  font-weight: 700;
+}
+
+.barra-icone {
+  font-size: 1.35rem;
+  padding: .15rem 0;
+}
+
+.barra-item .contador-bolinha {
+  top: .05rem;
+  right: calc(50% - 1.35rem);
+  box-shadow: 0 0 0 2px #101010;
+}
