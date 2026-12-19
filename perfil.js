@@ -225,6 +225,13 @@ $('botao-excluir').addEventListener('click', async function () {
   try {
     // Apaga a foto (se não existir, tudo bem)
     await banco.storage.from('fotos').remove([eu.usuario.id + '.jpg']);
+    // Fotos das coisas que a pessoa mandou ("Leva pra mim?")
+    try {
+      const { data: fotosDasCoisas } = await banco.storage.from('coisas').list(eu.usuario.id);
+      if (fotosDasCoisas && fotosDasCoisas.length) {
+        await banco.storage.from('coisas').remove(fotosDasCoisas.map(function (f) { return eu.usuario.id + '/' + f.name; }));
+      }
+    } catch (erroDasFotos) { console.log(erroDasFotos); }
     await desligarAvisosNoCelular();
     const { error } = await banco.rpc('excluir_minha_conta');
     if (error) throw error;

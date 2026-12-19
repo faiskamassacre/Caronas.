@@ -9,7 +9,7 @@
 
 const $ = function (id) { return document.getElementById(id); };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
-const GRUPOS = ['responder', 'avaliar', 'dirigir', 'aceitas', 'esperando', 'pedidos', 'passadas'];
+const GRUPOS = ['responder', 'avaliar', 'dirigir', 'levar', 'aceitas', 'esperando', 'pedidos', 'mandei', 'passadas'];
 
 let eu = null;
 let lugares = [];
@@ -100,6 +100,13 @@ async function carregar() {
 
   // Meus pedidos abertos
   rp.data.forEach(function (p) { $('lista-pedidos').appendChild(cartaoPedido(p)); });
+
+  // Coisas que vou levar e que mandei (minhas-coisas.js). Se falhar, o resto continua.
+  try {
+    await carregarCoisas(agora);
+  } catch (erro) {
+    console.log('coisas:', erro);
+  }
 
   let total = 0;
   GRUPOS.forEach(function (k) {
@@ -321,7 +328,8 @@ function situacaoPassada(r) {
 
 const SIGNIFICADO_ESTRELAS = ['', 'Muito ruim', 'Ruim', 'Normal', 'Boa', 'Ótima'];
 
-function formularioDeEstrelas(r, outra, souMotorista) {
+// enviarNota (opcional): função que grava a nota; sem ela, grava a nota da reserva r
+function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
   const form = document.createElement('form');
   form.className = 'avaliar';
   const pergunta = document.createElement('p');
@@ -371,6 +379,12 @@ function formularioDeEstrelas(r, outra, souMotorista) {
     if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
     enviar.disabled = true;
     try {
+      if (enviarNota) {
+        await enviarNota(escolha);
+        await mostrarAviso('Obrigado!', 'Sua avaliação ajuda a comunidade a confiar mais.');
+        carregar();
+        return;
+      }
       const { error } = await banco.from('avaliacao').insert({
         reserva: r.id,
         quem_avaliou: eu.usuario.id,
@@ -410,6 +424,11 @@ function cartaoMinhaViagem(v, passageiros) {
   ver.href = 'mural.html?tipo=pedidos&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
   comIcone(ver, 'eye', 'Ver quem precisa de carona');
   caixa.appendChild(ver);
+  const coisas = document.createElement('a');
+  coisas.className = 'botao-secundario botao-link';
+  coisas.href = 'mural.html?tipo=coisas&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
+  comIcone(coisas, 'package', 'Ver coisas para levar');
+  caixa.appendChild(coisas);
   caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
     compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
       nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +

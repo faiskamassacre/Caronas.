@@ -1,11 +1,13 @@
 // Murais.
 //   mural.html?tipo=viagens  -> para quem precisa de carona: viagens dos motoristas
 //   mural.html?tipo=pedidos  -> para quem vai viajar: pedidos dos passageiros
+//   mural.html?tipo=coisas   -> para quem vai viajar: coisas para levar ("Leva pra mim?")
 // Filtros opcionais na URL: &origem=5&destino=4&data=2026-12-20
 
 const $ = function (id) { return document.getElementById(id); };
 const parametros = new URLSearchParams(location.search);
-const TIPO = parametros.get('tipo') === 'pedidos' ? 'pedidos' : 'viagens';
+const TIPO = ['pedidos', 'coisas'].includes(parametros.get('tipo')) ? parametros.get('tipo') : 'viagens';
+const NOMES_TAMANHO = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
@@ -17,11 +19,18 @@ let niveis = {};
     $('titulo').textContent = 'Preciso de carona';
     $('subtitulo').textContent = 'Viagens oferecidas pelos motoristas';
     document.title = 'Viagens · Lite Caronas';
-  } else {
+  } else if (TIPO === 'pedidos') {
     $('titulo').textContent = 'Quem precisa de carona';
     $('subtitulo').textContent = 'Pedidos dos passageiros';
     document.title = 'Pedidos · Lite Caronas';
+  } else {
+    $('titulo').textContent = 'Coisas para levar';
+    $('subtitulo').textContent = 'Quem quer mandar uma coisa';
+    document.title = 'Coisas · Lite Caronas';
   }
+  document.querySelectorAll('#abas a').forEach(function (a) {
+    if (a.dataset.tipo === TIPO) a.setAttribute('aria-current', 'page');
+  });
   try {
     eu = await exigirCadastro();
     if (!eu) return;
@@ -72,6 +81,11 @@ async function carregar() {
   ['origem', 'destino'].forEach(function (k) { filtro[k] ? url.searchParams.set(k, filtro[k]) : url.searchParams.delete(k); });
   url.searchParams.set('data', filtro.dia);
   history.replaceState(null, '', url);
+  document.querySelectorAll('#abas a').forEach(function (a) {
+    const destino = new URL(url);
+    destino.searchParams.set('tipo', a.dataset.tipo);
+    a.href = destino.pathname.split('/').pop() + destino.search;
+  });
 
   $('todos-os-dias').hidden = !!filtro.dia;
   $('qualquer-dia').hidden = !filtro.dia;
@@ -79,18 +93,20 @@ async function carregar() {
   $('vazio').hidden = true;
   $('lista').innerHTML = '';
   try {
-    const itens = TIPO === 'viagens' ? await buscarViagens(filtro) : await buscarPedidos(filtro);
+    const itens = TIPO === 'viagens' ? await buscarViagens(filtro)
+      : TIPO === 'pedidos' ? await buscarPedidos(filtro) : await buscarCoisas(filtro);
     if (minha !== carregamento) return;
     niveis = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
     if (minha !== carregamento) return;
     $('carregando').hidden = true;
     itens.forEach(function (item) {
-      $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, filtro) : cartaoPedido(item));
+      $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, filtro)
+        : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
     });
     if (!itens.length) {
-      $('vazio').textContent = TIPO === 'viagens'
-        ? 'Nenhuma viagem encontrada para essa busca.'
-        : 'Nenhum pedido encontrado para essa busca.';
+      $('vazio').textContent = TIPO === 'viagens' ? 'Nenhuma viagem encontrada para essa busca.'
+        : TIPO === 'pedidos' ? 'Nenhum pedido encontrado para essa busca.'
+        : 'Nenhuma coisa para levar nessa busca.';
       $('vazio').hidden = false;
     }
     mostrarBotaoDoFim(filtro);
@@ -110,6 +126,9 @@ function mostrarBotaoDoFim(filtro) {
   if (TIPO === 'viagens') {
     $('publicar-pedido').href = 'pedido-novo.html?' + consulta;
     $('publicar-pedido').hidden = false;
+  } else if (TIPO === 'coisas') {
+    $('publicar-coisa').href = 'coisa-nova.html?' + consulta;
+    $('publicar-coisa').hidden = false;
   } else {
     $('publicar-viagem').href = 'viagem-nova.html?' + consulta;
     $('publicar-viagem').hidden = false;
@@ -262,6 +281,73 @@ function cartaoPedido(p) {
   botao.textContent = 'Oferecer vaga';
   li.appendChild(botao);
   return li;
+}
+
+// ---------- Coisas para levar ("Leva pra mim?") ----------
+
+async function buscarCoisas(filtro) {
+  let consulta = banco.from('encomenda')
+    .select('id, remetente, origem, destino, data, descricao, tamanho, foto, quem_recebe, onde_entregar, valor, perfil:perfil!encomenda_remetente_fkey(id, nome, foto)')
+    .eq('situacao', 'aberta')
+    .gte('data', dataLocal(new Date()))
+    .neq('remetente', eu.usuario.id)
+    .order('data')
+    .order('criada_em')
+    .limit(200);
+  if (filtro.dia) consulta = consulta.gte('data', filtro.dia);
+  if (filtro.origem) consulta = consulta.eq('origem', filtro.origem);
+  if (filtro.destino) consulta = consulta.eq('destino', filtro.destino);
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
+}
+
+function cartaoCoisa(c) {
+  const li = criarCartao(c.perfil);
+  const corpo = li.querySelector('.cartao-corpo');
+  const linhaCoisa = document.createElement('div');
+  linhaCoisa.className = 'coisa-linha';
+  linhaCoisa.appendChild(miniaturaDaCoisa(c));
+  const textos = document.createElement('div');
+  linha(textos, 'cartao-rota', c.descricao);
+  linha(textos, 'cartao-info', nomeDoLugar(c.origem) + ' → ' + nomeDoLugar(c.destino));
+  linha(textos, 'cartao-info', NOMES_TAMANHO[c.tamanho] + ' · até ' +
+    new Date(c.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }));
+  linhaCoisa.appendChild(textos);
+  corpo.appendChild(linhaCoisa);
+  linha(corpo, 'cartao-info', 'Entregar para ' + c.quem_recebe + (c.onde_entregar ? ' · ' + c.onde_entregar : ''));
+  linha(corpo, 'cartao-preco', c.valor != null ? 'Paga ' + dinheiro(c.valor) : 'Valor a combinar');
+
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'botao-ok botao-cartao';
+  botao.textContent = 'Eu levo';
+  botao.addEventListener('click', function () { euLevo(c, botao); });
+  li.appendChild(botao);
+  return li;
+}
+
+
+async function euLevo(c, botao) {
+  const certeza = await mostrarAviso('Você vai levar?',
+    c.descricao + '\n' + nomeDoLugar(c.origem) + ' → ' + nomeDoLugar(c.destino) + '\n' +
+    'Entregar para ' + c.quem_recebe + (c.onde_entregar ? ', ' + c.onde_entregar : '') + '\n' +
+    (c.valor != null ? 'Você recebe ' + dinheiro(c.valor) + ', em mãos ou Pix.' : 'Valor a combinar.') + '\n\n' +
+    'Depois combine com ' + (c.perfil ? c.perfil.nome.split(' ')[0] : 'a pessoa') + ' onde pegar.',
+    [{ texto: 'Sim, eu levo', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+  if (!certeza) return;
+  if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
+  botao.disabled = true;
+  try {
+    const { error } = await banco.rpc('levar_coisa', { p_encomenda: c.id });
+    if (error) throw error;
+    const ir = await mostrarAviso('Combinado!', 'O app avisou quem mandou. Em Minhas viagens você acha os telefones e o botão "Entreguei".',
+      [{ texto: 'Ver em Minhas viagens', valor: true, principal: true }, { texto: 'Ficar aqui', valor: false }]);
+    if (ir) { location.href = 'minhas-viagens.html'; return; }
+  } catch (erro) {
+    await mostrarErro(erro);
+  }
+  carregar();
 }
 
 // ---------- Partes do cartão ----------
