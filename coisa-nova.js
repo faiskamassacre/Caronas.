@@ -44,15 +44,19 @@ ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares)
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
 
 // ---------- Foto (opcional) ----------
-$('arquivo-foto').addEventListener('change', function (e) {
+function aoEscolherFoto(e) {
   const arquivo = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!arquivo) return;
   fotoEscolhida = arquivo;
   $('previa-foto').src = URL.createObjectURL(arquivo);
   $('previa-foto').hidden = false;
-  $('texto-foto').textContent = 'Trocar a foto';
-});
+  $('texto-camera').textContent = 'Tirar outra';
+  $('texto-galeria').textContent = 'Trocar da galeria';
+}
+// "Tirar foto" abre a câmera direto; "Escolher da galeria" abre as fotos guardadas
+$('foto-camera').addEventListener('change', aoEscolherFoto);
+$('foto-galeria').addEventListener('change', aoEscolherFoto);
 
 // ---------- Valor sugerido pelo tamanho ----------
 function tamanhoEscolhido() {
