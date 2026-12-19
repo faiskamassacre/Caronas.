@@ -945,7 +945,7 @@ body.tela-viva {
 }
 .mapa-regiao .pino i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--destaque); border: 3px solid #0f0f0f; box-shadow: 0 0 0 2px var(--destaque); }
 /* Crédito do mapa: pequeno e discreto, mas legível (as regras do OpenStreetMap pedem que dê pra ler) */
-.mapa-creditos { position: absolute !important; right: .6rem; bottom: .3rem; font-size: .68rem; color: #b5b5b5; text-decoration: none; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.mapa-creditos { position: absolute !important; right: .6rem; bottom: .25rem; font-size: .56rem; color: #b5b5b5; text-decoration: none; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
 
 /* Saindo hoje */
 .saindo-hoje { padding: 0 1.2rem 1rem; max-width: 40rem; margin: 0 auto; width: 100%; }
