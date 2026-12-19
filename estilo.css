@@ -1395,3 +1395,21 @@ body.tela-viva:has(.mapa-fundo) {
   font-weight: 400;
   line-height: 1.25;
 }
+/* ===== Posicionamento da Home: mapa livre no meio, busca e cards embaixo ===== */
+.tela-viva .inicio {
+  min-height: calc(100svh - 13.5rem - var(--altura-barra, 5rem) - env(safe-area-inset-bottom));
+  justify-content: flex-end;
+  padding-top: 10rem;
+  padding-bottom: 1.2rem;
+  gap: .85rem;
+}
+
+/* Botão "onde estou" e crédito do mapa flutuando logo acima da barra de busca */
+.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
+  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 16.5rem);
+  right: 1.1rem;
+}
+.tela-viva .mapa-creditos {
+  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 14.8rem);
+  right: 1.1rem;
+}
