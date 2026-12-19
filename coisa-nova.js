@@ -51,10 +51,17 @@ function aoEscolherFoto(e) {
   fotoEscolhida = arquivo;
   $('previa-foto').src = URL.createObjectURL(arquivo);
   $('previa-foto').hidden = false;
-  $('texto-camera').textContent = 'Tirar outra';
-  $('texto-galeria').textContent = 'Trocar da galeria';
+  $('texto-foto').textContent = 'Trocar a foto';
 }
-// "Tirar foto" abre a câmera direto; "Escolher da galeria" abre as fotos guardadas
+// Toca no espaço da foto: escolhe entre a câmera e a galeria
+$('caixa-foto').addEventListener('click', async function () {
+  const onde = await mostrarAviso('Foto da coisa', 'De onde vem a foto?', [
+    { texto: 'Tirar foto agora', valor: 'camera', principal: true },
+    { texto: 'Escolher da galeria', valor: 'galeria', principal: true },
+    { texto: 'Voltar', valor: false }
+  ]);
+  if (onde) $('foto-' + onde).click();
+});
 $('foto-camera').addEventListener('change', aoEscolherFoto);
 $('foto-galeria').addEventListener('change', aoEscolherFoto);
 
