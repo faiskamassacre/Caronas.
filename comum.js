@@ -944,11 +944,11 @@ function compartilharNoWhatsApp(texto) {
 function enderecoDaFoto(foto) { return foto || 'icons/sem-foto.svg'; }
 
 // Reduz a foto no próprio aparelho (máx. 400 px, cerca de 100 KB) antes de enviar
-function reduzirFoto(arquivo) {
+function reduzirFoto(arquivo, ladoMaximo) {
   return new Promise(function (resolver, rejeitar) {
     const imagem = new Image();
     imagem.onload = function () {
-      const lado = 400;
+      const lado = ladoMaximo || 400;
       const escala = Math.min(1, lado / Math.max(imagem.width, imagem.height));
       const tela = document.createElement('canvas');
       tela.width = Math.round(imagem.width * escala);
@@ -966,6 +966,28 @@ function reduzirFoto(arquivo) {
     imagem.onerror = function () { rejeitar(new Error('Não consegui abrir essa foto.')); };
     imagem.src = URL.createObjectURL(arquivo);
   });
+}
+
+// Foto pequena da coisa (toque para ver grande) ou o desenho de uma caixa
+function miniaturaDaCoisa(c) {
+  if (!c.foto) {
+    const caixa = document.createElement('span');
+    caixa.className = 'coisa-miniatura';
+    caixa.innerHTML = icone('package');
+    return caixa;
+  }
+  const a = document.createElement('a');
+  a.className = 'coisa-miniatura';
+  a.href = c.foto;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.setAttribute('aria-label', 'Ver a foto de ' + c.descricao);
+  const img = document.createElement('img');
+  img.src = c.foto;
+  img.alt = '';
+  img.loading = 'lazy';
+  a.appendChild(img);
+  return a;
 }
 
 // Envia a foto e devolve o endereço público dela

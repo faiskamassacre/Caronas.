@@ -1158,3 +1158,51 @@ body.tela-viva {
 .seguranca-titulo .icone { color: #FFD23F; }
 .seguranca .lista-botoes { margin: 0; }
 .botao-emergencia { font-weight: 700; }
+
+/* ---------- "Leva pra mim?": mandar uma coisa com quem já vai ---------- */
+.etiqueta-novo {
+  display: inline-block; margin-left: .4rem; padding: .05rem .5rem; vertical-align: .15em;
+  font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: var(--destaque); color: #111; border-radius: 999px;
+}
+.tela-viva .botao-coisa { border: 2px solid var(--destaque); }
+.tela-viva .botao-coisa .botao-icone { background: var(--destaque); color: #111; }
+
+/* Abas do mural: Viagens, Pedidos, Coisas */
+.abas { display: flex; gap: .5rem; margin: 0 0 1rem; overflow-x: auto; }
+.abas a {
+  display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0;
+  min-height: 2.6rem; padding: .35rem 1rem; border-radius: 999px;
+  background: var(--cartao); color: var(--texto); font-weight: 700; text-decoration: none;
+}
+.abas a[aria-current="page"] { background: var(--principal); color: var(--destaque); }
+.abas .icone { width: 1.1em; height: 1.1em; }
+
+/* Foto da coisa no formulário */
+.coisa-foto {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 6rem; padding: .8rem; cursor: pointer; text-align: center;
+  border: 2px dashed var(--borda-campo); border-radius: var(--canto-pequeno);
+  color: var(--texto-suave); font-weight: 700;
+}
+.coisa-foto span { display: inline-flex; align-items: center; gap: .4rem; }
+.coisa-foto img { max-width: 100%; max-height: 14rem; border-radius: var(--canto-pequeno); object-fit: contain; }
+.opcoes-tamanho { grid-template-columns: repeat(3, 1fr) !important; }
+.opcoes-tamanho .opcao { flex-direction: column; justify-content: center; gap: .2rem; white-space: normal; text-align: center; padding: .6rem .3rem; }
+.opcoes-tamanho .opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.opcoes-tamanho .opcao { position: relative; }
+.opcoes-tamanho .opcao:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.opcoes-tamanho .opcao span { display: flex; flex-direction: column; }
+.opcoes-tamanho .opcao small { font-weight: 400; color: var(--texto-suave); font-size: .8rem; }
+.opcao-regras { white-space: normal; align-items: flex-start; padding: .7rem .8rem; }
+
+/* Cartão da coisa: miniatura + textos */
+.coisa-linha { display: flex; gap: .8rem; align-items: flex-start; }
+.coisa-linha > div { flex: 1; min-width: 0; }
+.coisa-miniatura {
+  flex-shrink: 0; width: 4rem; height: 4rem; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--canto-pequeno); background: var(--destaque-suave); color: var(--principal); overflow: hidden;
+}
+.coisa-miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.coisa-miniatura .icone { width: 1.8rem; height: 1.8rem; }
+.tela-viva .coisa-miniatura { background: #2a2a2a; color: var(--destaque); }

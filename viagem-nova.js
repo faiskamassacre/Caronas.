@@ -329,6 +329,8 @@ $('publicar').addEventListener('click', async function () {
     $('passo-texto').textContent = 'Pronto';
     $('ver-pedidos').href = 'mural.html?tipo=pedidos&origem=' + viagem.origem + '&destino=' + viagem.destino +
       '&data=' + dataLocal(viagem.dataHora);
+    $('ver-coisas').href = 'mural.html?tipo=coisas&origem=' + viagem.origem + '&destino=' + viagem.destino +
+      '&data=' + dataLocal(viagem.dataHora);
     // Veio de "Oferecer vaga" num pedido? Volta para terminar a oferta
     const pedidoId = new URLSearchParams(location.search).get('pedido');
     if (pedidoId) {
