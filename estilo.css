@@ -1322,3 +1322,23 @@ body.inicio-novo #convite-push, body.inicio-novo #atalho-moderador, body.inicio-
   body.inicio-novo .cartoes-servico small { display: none; }
   body.inicio-novo .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) { bottom: calc(env(safe-area-inset-bottom) + 12.6rem); }
 }
+
+/* Início novo: barra de baixo flutuante com 4 itens e nome (modelo da pessoa, nas cores do app) */
+body.inicio-novo .barra-baixo {
+  left: .75rem; right: .75rem; transform: none; bottom: calc(.6rem + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: .45rem .4rem .5rem; max-width: 40rem; margin: 0 auto;
+  background: rgba(28,28,28,.94); border: 1px solid rgba(255,255,255,.1); border-radius: 1.4rem;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 28px rgba(0,0,0,.55);
+}
+body.inicio-novo .barra-item { min-height: 3.2rem; min-width: 0; font-size: .78rem; font-weight: 600; gap: .2rem; color: #FFFFFF; }
+body.inicio-novo .barra-icone { padding: 0; font-size: 1.45rem; color: #FFFFFF; }
+body.inicio-novo .barra-item.ativa { color: #FFFFFF; font-weight: 800; }
+body.inicio-novo .barra-item.ativa .barra-icone { color: #FFD329; animation: none; }
+body.inicio-novo .barra-item.ativa::after { content: ""; position: absolute; bottom: -.15rem; left: 22%; right: 22%; height: 3px; border-radius: 3px; background: #FFD329; }
+body.inicio-novo .barra-item .contador-bolinha { top: 0; right: calc(50% - 1.3rem); box-shadow: 0 0 0 2px #1c1c1c; }
+body.inicio-novo main.inicio { padding-bottom: calc(env(safe-area-inset-bottom) + 5.4rem); }
+body.inicio-novo .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) { bottom: calc(env(safe-area-inset-bottom) + 19.6rem); }
+body.inicio-novo .mapa-creditos { bottom: calc(env(safe-area-inset-bottom) + 4.9rem); }
+@media (max-height: 640px) {
+  body.inicio-novo .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) { bottom: calc(env(safe-area-inset-bottom) + 17rem); }
+}
