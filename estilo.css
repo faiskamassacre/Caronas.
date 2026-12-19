@@ -1228,3 +1228,7 @@ body.tela-viva {
 @media (orientation: landscape) {
   .tela-viva .topo-inicio { min-height: clamp(12rem, calc(100dvh - 31rem), 24rem); }
 }
+
+/* Tempo no Início: some devagar depois de uns 15 segundos */
+.topo-inicio .pilula-tempo { transition: opacity .8s ease; }
+.topo-inicio .pilula-tempo.sumindo { opacity: 0; }
