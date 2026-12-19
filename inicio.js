@@ -8,6 +8,14 @@
     const perfil = await meuPerfil(usuario);
     if (!perfil) return;
     document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+    // Foto (ou inicial) no avatar do alto; a bolinha de avisos fica nele
+    if (perfil.foto) {
+      const foto = document.getElementById('avatar-foto');
+      foto.src = perfil.foto;
+      foto.hidden = false;
+      document.getElementById('avatar-inicial').hidden = true;
+    }
+    if (typeof atualizarBolinhas === 'function') atualizarBolinhas();
     // Avisos que chegarem com o app aberto (as bolinhas ficam no ícone do Perfil)
     ouvirAvisos(usuario);
     // Viagens que saem hoje

@@ -12,11 +12,19 @@
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="estilo.css">
 </head>
-<body class="tela-viva">
+<body class="tela-viva inicio-novo">
   <script src="abertura.js"></script>
   <header class="topo topo-inicio">
+    <div class="cabeca-inicio">
+      <img class="logo-linha" src="imagens/logo-lite-linha.svg" alt="Lite" width="138" height="26">
+      <a class="avatar-inicio" href="perfil.html" aria-label="Perfil">
+        <span id="avatar-inicial" class="avatar-inicial"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user"></use></svg></span>
+        <img id="avatar-foto" alt="" hidden>
+        <span id="contador-perfil" class="contador-bolinha" hidden></span>
+      </a>
+    </div>
     <p class="subtitulo" id="saudacao">Viaje junto e divida o custo.</p>
-    <h1>Para onde você vai?</h1>
+    <h1>Para onde<br><span class="destaque-amarelo">você vai?</span></h1>
     <!-- Mapa de verdade da região (OpenStreetMap), com o trecho Itamaraty - Ibirapitanga -->
     <div class="mapa-regiao" aria-hidden="true">
       <div class="mapa-quadro">
@@ -28,14 +36,16 @@
   </header>
   <main class="inicio">
     <!-- Busca: abre o mural de viagens -->
-    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar carona</span></a>
+    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar destino...</span><span class="busca-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-right"></use></svg></span></a>
+
+    <div class="cartoes-servico">
 
     <!-- Os dois botões principais -->
     <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
       <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg></span>
       <span class="botao-texto">
         <strong>Vou viajar</strong>
-        <small>Tenho vagas no carro ou na moto</small>
+        <small>Tenho vagas no carro</small>
       </span>
     </button>
     <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
@@ -48,10 +58,12 @@
     <button class="botao-grande botao-passageiro botao-coisa" data-pagina="coisa-nova.html">
       <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg></span>
       <span class="botao-texto">
-        <strong>Leva pra mim? <span class="etiqueta-novo">Novo</span></strong>
-        <small>Mandar uma coisa com quem já vai</small>
+        <strong>Leva pra mim?</strong>
+        <small>Mandar uma coisa</small>
       </span>
     </button>
+
+    </div>
 
     <!-- Convite para ligar os avisos com o app fechado -->
     <section id="convite-push" class="convite-push" hidden aria-labelledby="convite-push-titulo">
@@ -74,8 +86,6 @@
     <div id="lista-hoje" class="menu-lista"></div>
   </section>
 
-  <!-- Barra de baixo: Início, Viagens, Perfil -->
-  <nav id="barra-baixo" data-ativa="inicio"></nav>
 
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>

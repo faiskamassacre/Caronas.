@@ -1232,3 +1232,66 @@ body.tela-viva {
 /* Tempo no Início: some devagar depois de uns 15 segundos */
 .topo-inicio .pilula-tempo { transition: opacity .8s ease; }
 .topo-inicio .pilula-tempo.sumindo { opacity: 0; }
+
+/* ===== Início novo (2026-12-19): mapa no fundo da tela toda, logo e avatar no alto,
+   busca e três cartões lado a lado embaixo ===== */
+body.inicio-novo { min-height: 100dvh; overflow: hidden; background: #101010; }
+body.inicio-novo .topo-inicio {
+  position: fixed; inset: 0; min-height: 0; padding: calc(env(safe-area-inset-top) + 1.1rem) 1.25rem 0;
+  background: #101010; overflow: hidden;
+}
+body.inicio-novo .mapa-regiao::after { background: linear-gradient(#101010e6, #10101000 34%, #10101000 52%, #101010f2 88%); }
+body.inicio-novo .cabeca-inicio { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.6rem; pointer-events: none; }
+body.inicio-novo .logo-linha { height: 1.65rem; width: auto; display: block; }
+body.inicio-novo .avatar-inicio {
+  position: relative; pointer-events: auto; width: 2.9rem; height: 2.9rem; border-radius: 50%;
+  border: 2px solid #FFD329; background: #292929; display: grid; place-items: center; overflow: visible;
+}
+body.inicio-novo .avatar-inicio img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+body.inicio-novo .avatar-inicial .icone { width: 1.5rem; height: 1.5rem; color: #AEB0B4; }
+body.inicio-novo .avatar-inicio .contador-bolinha { position: absolute; top: -.25rem; right: -.25rem; }
+body.inicio-novo .topo-inicio > .subtitulo { color: #d6d6d6; font-size: 1rem; margin: 0 0 .35rem; }
+body.inicio-novo .topo-inicio > h1 { font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.05; letter-spacing: -.02em; margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+body.inicio-novo .destaque-amarelo { color: #FFD329; }
+/* Tempo: na linha do "Olá", à direita */
+body.inicio-novo .topo-inicio > .pilula-tempo:not(.mapa-regiao):not(.mapa-creditos) {
+  top: calc(env(safe-area-inset-top) + 5.05rem); right: 1.25rem;
+}
+/* Botão de mira: logo acima da busca, à direita */
+body.inicio-novo .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
+  top: auto; bottom: calc(env(safe-area-inset-bottom) + 15.2rem); right: 1.1rem;
+}
+body.inicio-novo .mapa-creditos { bottom: calc(env(safe-area-inset-bottom) + .2rem); }
+/* Parte de baixo: por cima do mapa, sem tapar o meio */
+body.inicio-novo main.inicio {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0 auto; max-width: 40rem;
+  padding: 0 1rem calc(env(safe-area-inset-bottom) + 1.1rem); gap: .9rem; display: flex; flex-direction: column;
+}
+body.inicio-novo .busca {
+  display: flex; align-items: center; gap: .8rem; min-height: 3.6rem; padding: .35rem .4rem .35rem 1.15rem;
+  background: rgba(30,30,30,.82); border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #AEB0B4; font-weight: 400; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+body.inicio-novo .busca > .icone { color: #fff; width: 1.35rem; height: 1.35rem; }
+body.inicio-novo .busca > span:first-of-type { flex: 1; font-size: 1.02rem; }
+body.inicio-novo .busca-seta { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: #FFD329; display: grid; place-items: center; flex: none; }
+body.inicio-novo .busca-seta .icone { color: #101010; width: 1.4rem; height: 1.4rem; stroke-width: 2.6; }
+body.inicio-novo .cartoes-servico { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+body.inicio-novo .cartoes-servico .botao-grande {
+  min-height: 0; height: auto; margin: 0; padding: 1rem .45rem .95rem; border-radius: 1.1rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .55rem; text-align: center;
+  background: rgba(36,36,36,.78); border: 1.5px solid rgba(255,211,41,.55); color: #fff;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.inicio-novo .cartoes-servico .botao-icone { width: auto; height: auto; background: none; border: 0; box-shadow: none; }
+body.inicio-novo .cartoes-servico .botao-icone .icone { width: 2.1rem; height: 2.1rem; color: #FFD329; }
+body.inicio-novo .cartoes-servico .botao-texto { display: flex; flex-direction: column; gap: .3rem; align-items: center; }
+body.inicio-novo .cartoes-servico strong { font-size: .95rem; font-weight: 800; line-height: 1.15; color: #fff; }
+body.inicio-novo .cartoes-servico small { font-size: .78rem; line-height: 1.25; color: #AEB0B4; }
+/* Fora do Início por enquanto (a pessoa vai escolher outro lugar) */
+body.inicio-novo #convite-push, body.inicio-novo #atalho-moderador, body.inicio-novo #saindo-hoje { display: none !important; }
+/* Tela deitada / muito baixa: cartões menores */
+@media (max-height: 640px) {
+  body.inicio-novo .cartoes-servico small { display: none; }
+  body.inicio-novo .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) { bottom: calc(env(safe-area-inset-bottom) + 12.6rem); }
+}
