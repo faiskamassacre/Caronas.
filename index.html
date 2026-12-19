@@ -12,39 +12,44 @@
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="estilo.css">
 </head>
-<body class="tela-viva">
+<body class="tela-viva inicio-modelo">
   <script src="abertura.js"></script>
-  <!-- Mapa interativo em camada de fundo da Home -->
-  <div class="mapa-regiao mapa-fundo" aria-label="Mapa interativo da região de Itamaraty e Ibirapitanga">
-    <div class="mapa-quadro">
-      <span class="pino" style="left:44%;top:31.5%"><i></i>Itamaraty</span>
-      <span class="pino" style="left:73%;top:72.5%"><i></i>Ibirapitanga</span>
-    </div>
-  </div>
-  <a class="mapa-creditos" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
-
   <header class="topo topo-inicio">
-    <div class="home-topbar">
-      <a class="home-logo" href="./" aria-label="LITE - Início"><img src="imagens/logo-lite-linha.svg" alt="LITE"></a>
-      <a class="home-perfil" href="perfil.html" aria-label="Meu perfil"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#user"></use></svg></a>
+    <div class="im-topo">
+      <a class="im-logo" href="./" aria-label="LITE - Início"><img src="imagens/logo-lite-linha.svg" alt="LITE"></a>
+      <div class="im-acoes">
+        <a class="im-sino" href="avisos.html" aria-label="Avisos"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg><span id="ponto-avisos" class="im-ponto" hidden></span></a>
+        <a class="im-avatar" href="perfil.html" aria-label="Meu perfil"><svg id="avatar-icone" class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user"></use></svg><img id="avatar-foto" alt="" hidden></a>
+      </div>
     </div>
     <p class="subtitulo" id="saudacao">Olá!</p>
-    <h1><span>Para onde</span><span>você vai?</span></h1>
+    <h1>Para onde<br>você <span class="im-amarelo">vai?</span></h1>
+    <svg class="im-risco" viewBox="0 0 200 18" aria-hidden="true" focusable="false"><path d="M4 14C55 5 125 2 196 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+    <!-- Mapa ao vivo da região, com o trecho Itamaraty - Ibirapitanga em amarelo -->
+    <div class="im-mapa">
+      <div class="mapa-regiao" aria-label="Mapa da região de Itamaraty e Ibirapitanga">
+        <div class="mapa-quadro">
+          <span class="pino" style="left:44%;top:31.5%"><i></i>Itamaraty</span>
+          <span class="pino" style="left:73%;top:72.5%"><i></i>Ibirapitanga</span>
+        </div>
+      </div>
+      <a class="mapa-creditos" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+    </div>
   </header>
   <main class="inicio">
-    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar destino...</span><span class="busca-seta" aria-hidden="true">→</span></a>
+    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar destino...</span><span class="im-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-right"></use></svg></span></a>
 
-    <div class="atalhos-inicio">
-      <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#car"></use></svg></span>
+    <div class="im-cartoes">
+      <button class="botao-grande" data-pagina="viagem-nova.html">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false" viewBox="0 0 34 24"><use href="icons/icones.svg#car-rapido"></use></svg></span>
         <span class="botao-texto"><strong>Vou viajar</strong><small>Tenho vagas no carro</small></span>
       </button>
-      <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#users"></use></svg></span>
+      <button class="botao-grande" data-pagina="mural.html?tipo=viagens">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false" viewBox="0 0 34 24"><use href="icons/icones.svg#dupla"></use></svg></span>
         <span class="botao-texto"><strong>Preciso de carona</strong><small>Quero ir para algum lugar</small></span>
       </button>
-      <button class="botao-grande botao-passageiro botao-coisa" data-pagina="coisa-nova.html">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#package"></use></svg></span>
+      <button class="botao-grande" data-pagina="coisa-nova.html">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false" viewBox="0 0 34 24"><use href="icons/icones.svg#pacote-rapido"></use></svg></span>
         <span class="botao-texto"><strong>Leva pra mim?</strong><small>Mandar uma coisa com quem já vai</small></span>
       </button>
     </div>
@@ -67,7 +72,7 @@
     <div id="lista-hoje" class="menu-lista"></div>
   </section>
 
-  <!-- Barra de baixo: Início, Viagens, Perfil -->
+  <!-- Barra de baixo: Início, Viagens, Perfil, Mais -->
   <nav id="barra-baixo" data-ativa="inicio"></nav>
 
   <script src="config.js"></script>

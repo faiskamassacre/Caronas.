@@ -8,6 +8,16 @@
     const perfil = await meuPerfil(usuario);
     if (!perfil) return;
     document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+    // Foto no botão do perfil e ponto amarelo no sino quando há aviso novo
+    if (perfil.foto && document.getElementById('avatar-foto')) {
+      const img = document.getElementById('avatar-foto');
+      img.src = enderecoDaFoto(perfil.foto); img.hidden = false;
+      document.getElementById('avatar-icone').style.display = 'none';
+    }
+    avisosNaoLidos().then(function (n) {
+      const ponto = document.getElementById('ponto-avisos');
+      if (ponto) ponto.hidden = !(n > 0);
+    }).catch(function () {});
     // Avisos que chegarem com o app aberto (as bolinhas ficam no ícone do Perfil)
     ouvirAvisos(usuario);
     // Viagens que saem hoje

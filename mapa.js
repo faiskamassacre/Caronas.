@@ -24,10 +24,15 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
     maxZoom: 18, className: 'mapa-escuro'
   }).addTo(mapa);
 
-  // A linha amarela do trecho foi tirada; os pontos só servem para enquadrar o mapa
   const trecho = L.latLngBounds(TRECHO_ITAMARATY_IBIRAPITANGA);
-  // Mostra o trecho com folga em cima (o título fica por cima do mapa)
-  mapa.fitBounds(trecho, { paddingTopLeft: [30, 90], paddingBottomRight: [30, 100] });
+  if (document.body.classList.contains('inicio-modelo')) {
+    // Modelo novo: o trecho aparece em amarelo, como no desenho da pessoa
+    L.polyline(TRECHO_ITAMARATY_IBIRAPITANGA, { color: '#FFD329', weight: 4, opacity: .95, interactive: false }).addTo(mapa);
+    mapa.fitBounds(trecho, { paddingTopLeft: [40, 45], paddingBottomRight: [110, 55] });
+  } else {
+    // Mostra o trecho com folga em cima (o título fica por cima do mapa)
+    mapa.fitBounds(trecho, { paddingTopLeft: [30, 90], paddingBottomRight: [30, 100] });
+  }
 
   // Pinos das duas cidades (nomes fixos, escritos aqui mesmo)
   function pino(lat, lon, nome) {

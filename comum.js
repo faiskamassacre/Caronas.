@@ -134,7 +134,14 @@ function comIcone(elemento, nome, texto) {
 (function montarBarraDeBaixo() {
   const lugar = document.getElementById('barra-baixo');
   if (!lugar) return;
-  const itens = [
+  // Início no modelo novo (prévia): 4 itens com nome
+  const modelo = document.body.classList.contains('inicio-modelo');
+  const itens = modelo ? [
+    ['inicio', './', 'house', 'Início', ''],
+    ['viagens', 'minhas-viagens.html', 'car', 'Viagens', 'contador-reservas'],
+    ['perfil', 'perfil.html', 'user', 'Perfil', 'contador-perfil'],
+    ['mais', '#mais', 'ellipsis', 'Mais', '']
+  ] : [
     ['inicio', './', 'car', 'Início', ''],
     ['viagens', 'minhas-viagens.html', 'calendar', 'Viagens', 'contador-reservas'],
     ['perfil', 'perfil.html', 'user', 'Perfil', 'contador-perfil']
