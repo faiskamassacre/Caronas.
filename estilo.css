@@ -1209,3 +1209,9 @@ body.tela-viva {
 .coisa-miniatura img { width: 100%; height: 100%; object-fit: cover; }
 .coisa-miniatura .icone { width: 1.8rem; height: 1.8rem; }
 .tela-viva .coisa-miniatura { background: #2a2a2a; color: var(--destaque); }
+
+/* Início: tela deitada (tablet) o mapa encolhe
+   para os três botões caberem acima da barra de baixo */
+@media (orientation: landscape) {
+  .tela-viva .topo-inicio { min-height: clamp(12rem, calc(100dvh - 31rem), 24rem); }
+}
