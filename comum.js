@@ -137,6 +137,7 @@ function comIcone(elemento, nome, texto) {
   const itens = [
     ['inicio', './', 'car', 'Início', ''],
     ['viagens', 'minhas-viagens.html', 'calendar', 'Viagens', 'contador-reservas'],
+    ['ajuda', '#ajuda', 'message-circle', 'Ajuda', ''],
     ['perfil', 'perfil.html', 'user', 'Perfil', 'contador-perfil']
   ];
   lugar.className = 'barra-baixo';
@@ -147,6 +148,15 @@ function comIcone(elemento, nome, texto) {
       '<span class="barra-icone">' + icone(i[2]) + '</span>' + i[3] +
       (i[4] ? '<span id="' + i[4] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
   }).join('');
+  const botaoAjuda = lugar.querySelector('a[href="#ajuda"]');
+  if (botaoAjuda) {
+    botaoAjuda.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (typeof mostrarAviso === 'function') {
+        mostrarAviso('Ajuda', 'A tela de Ajuda está sendo preparada e chega em breve!');
+      }
+    });
+  }
   document.body.classList.add('com-barra');
   atualizarBolinhas();
 })();
