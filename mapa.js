@@ -63,7 +63,8 @@ function pedirOndeEstou(mapa, botao) {
   navigator.geolocation.getCurrentPosition(function (pos) {
     if (botao) botao.classList.remove('procurando');
     desenharOndeEstou(mapa, pos, true);
-    mostrarTempoAqui(pos.coords.latitude, pos.coords.longitude);
+    // Temperatura tirada do Início (pedido da pessoa, 19/12). Para voltar, descomente:
+    // mostrarTempoAqui(pos.coords.latitude, pos.coords.longitude);
   }, function (erro) {
     if (botao) botao.classList.remove('procurando');
     if (!botao) return; // ao abrir, sem permissão: fica a região, sem incomodar

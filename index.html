@@ -14,54 +14,47 @@
 </head>
 <body class="tela-viva">
   <script src="abertura.js"></script>
-  <header class="topo topo-inicio">
-    <p class="subtitulo" id="saudacao">Viaje junto e divida o custo.</p>
-    <h1>Para onde você vai?</h1>
-    <!-- Mapa de verdade da região (OpenStreetMap), com o trecho Itamaraty - Ibirapitanga -->
-    <div class="mapa-regiao" aria-hidden="true">
-      <div class="mapa-quadro">
-        <span class="pino" style="left:44%;top:31.5%"><i></i>Itamaraty</span>
-        <span class="pino" style="left:73%;top:72.5%"><i></i>Ibirapitanga</span>
-      </div>
+  <!-- Mapa interativo em camada de fundo da Home -->
+  <div class="mapa-regiao mapa-fundo" aria-label="Mapa interativo da região de Itamaraty e Ibirapitanga">
+    <div class="mapa-quadro">
+      <span class="pino" style="left:44%;top:31.5%"><i></i>Itamaraty</span>
+      <span class="pino" style="left:73%;top:72.5%"><i></i>Ibirapitanga</span>
     </div>
-    <a class="mapa-creditos" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+  </div>
+  <a class="mapa-creditos" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+
+  <header class="topo topo-inicio">
+    <div class="home-topbar">
+      <a class="home-logo" href="./" aria-label="LITE - Início"><img src="imagens/logo-lite-linha.svg" alt="LITE"></a>
+      <a class="home-perfil" href="perfil.html" aria-label="Meu perfil"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#user"></use></svg></a>
+    </div>
+    <p class="subtitulo" id="saudacao">Olá!</p>
+    <h1><span>Para onde</span><span>você vai?</span></h1>
   </header>
   <main class="inicio">
-    <!-- Busca: abre o mural de viagens -->
-    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar carona</span></a>
+    <a class="busca" href="mural.html?tipo=viagens"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar destino...</span><span class="busca-seta" aria-hidden="true">→</span></a>
 
-    <!-- Os dois botões principais -->
-    <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
-      <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg></span>
-      <span class="botao-texto">
-        <strong>Vou viajar</strong>
-        <small>Tenho vagas no carro ou na moto</small>
-      </span>
-    </button>
-    <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
-      <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#users"></use></svg></span>
-      <span class="botao-texto">
-        <strong>Preciso de carona</strong>
-        <small>Quero ir para algum lugar</small>
-      </span>
-    </button>
-    <button class="botao-grande botao-passageiro botao-coisa" data-pagina="coisa-nova.html">
-      <span class="botao-icone" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg></span>
-      <span class="botao-texto">
-        <strong>Leva pra mim? <span class="etiqueta-novo">Novo</span></strong>
-        <small>Mandar uma coisa com quem já vai</small>
-      </span>
-    </button>
+    <div class="atalhos-inicio">
+      <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#car"></use></svg></span>
+        <span class="botao-texto"><strong>Vou viajar</strong><small>Tenho vagas no carro</small></span>
+      </button>
+      <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#users"></use></svg></span>
+        <span class="botao-texto"><strong>Preciso de carona</strong><small>Quero ir para algum lugar</small></span>
+      </button>
+      <button class="botao-grande botao-passageiro botao-coisa" data-pagina="coisa-nova.html">
+        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#package"></use></svg></span>
+        <span class="botao-texto"><strong>Leva pra mim?</strong><small>Mandar uma coisa com quem já vai</small></span>
+      </button>
+    </div>
 
-    <!-- Convite para ligar os avisos com o app fechado -->
     <section id="convite-push" class="convite-push" hidden aria-labelledby="convite-push-titulo">
       <h2 id="convite-push-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg> Saber na hora</h2>
       <p>Ligue os avisos no celular para saber quando alguém pedir vaga, responder ou cancelar, mesmo com o app fechado.</p>
       <button id="convite-push-sim" class="botao-ok">Ligar avisos no celular</button>
       <button id="convite-push-nao" class="botao-secundario">Agora não</button>
     </section>
-
-    <!-- Só o moderador vê -->
     <button id="atalho-moderador" class="botao-secundario" data-pagina="moderador.html" hidden>
       <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg> Painel do moderador
       <span id="contador-denuncias" class="contador-bolinha" hidden></span>
