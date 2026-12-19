@@ -1210,6 +1210,19 @@ body.tela-viva {
 .coisa-miniatura .icone { width: 1.8rem; height: 1.8rem; }
 .tela-viva .coisa-miniatura { background: #2a2a2a; color: var(--destaque); }
 
+/* Início: tempo agora, texto pequeno no canto de cima do mapa (sem caixa) */
+.tela-viva .topo-inicio > .pilula-tempo:not(.mapa-regiao):not(.mapa-creditos) {
+  position: absolute; top: 1.3rem; right: 1.2rem; z-index: 2; margin: 0;
+  display: flex; align-items: center; gap: .35rem;
+  padding: 0; background: none; border: 0;
+  color: #d8d8d8; font-size: .8rem; line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+  animation: surgir .45s ease both;
+}
+.topo-inicio .pilula-tempo .icone { width: 1rem; height: 1rem; color: var(--destaque); }
+.topo-inicio .pilula-tempo b { color: #fff; }
+.topo-inicio .pilula-tempo span { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Início: tela deitada (tablet) o mapa encolhe
    para os três botões caberem acima da barra de baixo */
 @media (orientation: landscape) {

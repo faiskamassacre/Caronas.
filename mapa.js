@@ -63,6 +63,7 @@ function pedirOndeEstou(mapa, botao) {
   navigator.geolocation.getCurrentPosition(function (pos) {
     if (botao) botao.classList.remove('procurando');
     desenharOndeEstou(mapa, pos, true);
+    mostrarTempoAqui(pos.coords.latitude, pos.coords.longitude);
   }, function (erro) {
     if (botao) botao.classList.remove('procurando');
     if (!botao) return; // ao abrir, sem permissão: fica a região, sem incomodar
@@ -102,4 +103,36 @@ function mostrarOndeEstou(mapa) {
   // Espera a abertura do app sumir antes de pedir a localização
   const espera = document.querySelector('.abertura') ? 3000 : 300;
   setTimeout(function () { pedirOndeEstou(mapa, null); }, espera);
+}
+
+// Pílula discreta no canto de cima do mapa: tempo agora onde a pessoa está
+async function mostrarTempoAqui(lat, lon) {
+  if (typeof tempoAgora !== 'function') return;
+  // Nome do lugar onde a pessoa está (OpenStreetMap, guardado no aparelho)
+  const [tempo, endereco] = await Promise.all([
+    tempoAgora(lat, lon),
+    typeof enderecoDoPonto === 'function' ? enderecoDoPonto(lat, lon) : null
+  ]);
+  if (!tempo) return;
+  const cidade = endereco ? (endereco.city || endereco.town || endereco.village || endereco.municipality || '') : '';
+  let pilula = document.getElementById('pilula-tempo');
+  if (!pilula) {
+    pilula = document.createElement('p');
+    pilula.id = 'pilula-tempo';
+    pilula.className = 'pilula-tempo';
+    document.querySelector('.topo-inicio').appendChild(pilula);
+  }
+  pilula.innerHTML = '';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icone');
+  svg.setAttribute('aria-hidden', 'true');
+  const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  uso.setAttribute('href', 'icons/icones.svg#' + tempo.icone);
+  svg.appendChild(uso);
+  const graus = document.createElement('b');
+  graus.textContent = tempo.graus + '°';
+  const texto = document.createElement('span');
+  texto.textContent = (cidade ? cidade + ' · ' : '') + tempo.texto;
+  pilula.append(svg, graus, texto);
+  pilula.setAttribute('aria-label', 'Tempo agora' + (cidade ? ' em ' + cidade : '') + ': ' + tempo.graus + ' graus, ' + tempo.texto.toLowerCase());
 }

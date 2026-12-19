@@ -921,6 +921,46 @@ async function previsaoDoDia(lat, lon, quando) {
   }
 }
 
+// Tempo agora no lugar onde a pessoa está (Open-Meteo). Fica guardado por 30 minutos.
+// Devolve { graus, icone, texto } ou null.
+async function tempoAgora(lat, lon) {
+  const chave = 'caronas-tempo-agora:' + lat.toFixed(2) + ',' + lon.toFixed(2);
+  try {
+    const guardado = JSON.parse(sessionStorage.getItem(chave) || 'null');
+    if (guardado && Date.now() - guardado.em < 30 * 60 * 1000) return guardado.tempo;
+  } catch (erro) { /* segue */ }
+  const controle = new AbortController();
+  const espera = setTimeout(function () { controle.abort(); }, 8000);
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2) +
+      '&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability&forecast_hours=6&timezone=America%2FBahia';
+    const resposta = await fetch(url, { signal: controle.signal });
+    if (!resposta.ok) return null;
+    const d = await resposta.json();
+    if (!d.current || d.current.temperature_2m == null) return null;
+    const codigo = d.current.weather_code, dia = d.current.is_day !== 0;
+    const chances = (d.hourly && d.hourly.precipitation_probability) || [];
+    const maior = chances.reduce(function (a, b) { return Math.max(a, b || 0); }, 0);
+    let icone = dia ? 'sun' : 'moon';
+    if (codigo === 2) icone = dia ? 'cloud-sun' : 'cloud';
+    else if (codigo === 3 || codigo === 45 || codigo === 48) icone = 'cloud';
+    else if (codigo >= 51 && codigo <= 82) icone = 'cloud-rain';
+    else if (codigo >= 95) icone = 'cloud-lightning';
+    let texto;
+    if (codigo >= 51) texto = 'Chovendo';
+    else if (maior >= 50) texto = 'Chuva mais tarde';
+    else texto = 'Sem chuva';
+    const tempo = { graus: Math.round(d.current.temperature_2m), icone: icone, texto: texto };
+    try { sessionStorage.setItem(chave, JSON.stringify({ em: Date.now(), tempo: tempo })); } catch (erro) { /* segue */ }
+    return tempo;
+  } catch (erro) {
+    console.log(erro);
+    return null;
+  } finally {
+    clearTimeout(espera);
+  }
+}
+
 // Abre o WhatsApp da pessoa com uma mensagem pronta
 function abrirWhatsApp(telefone, texto) {
   const numero = soNumeros(telefone);
