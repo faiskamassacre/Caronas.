@@ -132,7 +132,17 @@ async function mostrarTempoAqui(lat, lon) {
   const graus = document.createElement('b');
   graus.textContent = tempo.graus + '°';
   const texto = document.createElement('span');
-  texto.textContent = (cidade ? cidade + ' · ' : '') + tempo.texto;
-  pilula.append(svg, graus, texto);
+  // Só a temperatura e a cidade (pedido da pessoa: sem "Sem chuva")
+  texto.textContent = cidade;
+  pilula.append(svg, graus);
+  if (cidade) pilula.append(texto);
+  // Aparece por uns 15 segundos e some devagar (pedido da pessoa)
+  pilula.classList.remove('sumindo');
+  pilula.hidden = false;
+  clearTimeout(pilula._sumir);
+  pilula._sumir = setTimeout(function () {
+    pilula.classList.add('sumindo');
+    setTimeout(function () { if (pilula.classList.contains('sumindo')) pilula.hidden = true; }, 800);
+  }, 15000);
   pilula.setAttribute('aria-label', 'Tempo agora' + (cidade ? ' em ' + cidade : '') + ': ' + tempo.graus + ' graus, ' + tempo.texto.toLowerCase());
 }
