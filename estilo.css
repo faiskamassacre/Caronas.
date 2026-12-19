@@ -1209,3 +1209,16 @@ body.tela-viva {
 .coisa-miniatura img { width: 100%; height: 100%; object-fit: cover; }
 .coisa-miniatura .icone { width: 1.8rem; height: 1.8rem; }
 .tela-viva .coisa-miniatura { background: #2a2a2a; color: var(--destaque); }
+
+/* Início: tempo agora, numa pílula pequena no canto de cima do mapa */
+.tela-viva .topo-inicio > .pilula-tempo:not(.mapa-regiao):not(.mapa-creditos) {
+  position: absolute; top: 1rem; right: 1rem; z-index: 2; margin: 0;
+  display: flex; align-items: center; gap: .35rem;
+  padding: .3rem .7rem; border-radius: 999px;
+  background: rgba(28, 28, 28, .85); border: 1px solid #333;
+  color: #d8d8d8; font-size: .8rem; line-height: 1.2;
+  animation: surgir .45s ease both;
+}
+.topo-inicio .pilula-tempo .icone { width: 1rem; height: 1rem; color: var(--destaque); }
+.topo-inicio .pilula-tempo b { color: #fff; }
+.topo-inicio .pilula-tempo span { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
