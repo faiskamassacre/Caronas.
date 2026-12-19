@@ -23,17 +23,12 @@
       <!-- Foto: ajuda, mas não é obrigatória -->
       <div class="campo">
         <span>Foto da coisa (opcional)</span>
-        <img id="previa-foto" class="coisa-foto-previa" alt="Foto escolhida" hidden>
-        <div class="lado-a-lado coisa-foto-botoes">
-          <label class="botao-secundario botao-arquivo">
-            <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#camera"></use></svg> <span id="texto-camera">Tirar foto</span>
-            <input id="foto-camera" type="file" accept="image/*" capture="environment" hidden>
-          </label>
-          <label class="botao-secundario botao-arquivo">
-            <span id="texto-galeria">Escolher da galeria</span>
-            <input id="foto-galeria" type="file" accept="image/*" hidden>
-          </label>
-        </div>
+        <button type="button" class="coisa-foto" id="caixa-foto">
+          <img id="previa-foto" alt="Foto escolhida" hidden>
+          <span id="texto-foto"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#camera"></use></svg> Tirar ou escolher foto</span>
+        </button>
+        <input id="foto-camera" type="file" accept="image/*" capture="environment" hidden>
+        <input id="foto-galeria" type="file" accept="image/*" hidden>
       </div>
 
       <label class="campo">
