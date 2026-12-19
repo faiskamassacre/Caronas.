@@ -1413,3 +1413,56 @@ body.tela-viva:has(.mapa-fundo) {
   bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 14.8rem);
   right: 1.1rem;
 }
+/* ===== Cards: tamanho compacto (A) + estilo Destaque Moderno (C) ===== */
+.tela-viva .atalhos-inicio {
+  gap: .55rem;
+}
+
+.tela-viva .atalhos-inicio .botao-grande,
+.tela-viva .atalhos-inicio .botao-motorista,
+.tela-viva .atalhos-inicio .botao-passageiro,
+.tela-viva .atalhos-inicio .botao-coisa {
+  min-height: 6.8rem;
+  padding: .75rem .45rem .7rem .6rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: .4rem;
+  border-radius: 1.05rem;
+  background: radial-gradient(
+    circle at 0% 0%,
+    rgba(255, 210, 63, .38) 0%,
+    rgba(255, 210, 63, .12) 38%,
+    rgba(18, 18, 18, .95) 75%
+  );
+}
+
+.tela-viva .atalhos-inicio .botao-icone .icone {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+.tela-viva .atalhos-inicio .botao-texto {
+  align-items: center;
+  gap: .18rem;
+}
+
+.tela-viva .atalhos-inicio .botao-texto strong {
+  font-size: clamp(.8rem, 3vw, .92rem);
+  line-height: 1.12;
+}
+
+.tela-viva .atalhos-inicio .botao-motorista small,
+.tela-viva .atalhos-inicio .botao-passageiro small,
+.tela-viva .atalhos-inicio .botao-coisa small {
+  font-size: clamp(.65rem, 2.3vw, .72rem);
+  line-height: 1.18;
+}
+
+/* Reajusta o botão de localização e o crédito do mapa para a nova altura dos cards */
+.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
+  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 14rem);
+}
+.tela-viva .mapa-creditos {
+  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 12.3rem);
+}
