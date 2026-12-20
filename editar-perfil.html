@@ -67,15 +67,58 @@ flex-direction: column;
 align-items: center;
 }
 
-/* Avatar com anel amarelo (#FFD23F) e bolinha de cÃĸmera */
+/* Avatar inteiro clicável com reação ao toque e pulso dourado */
 .avatar-area {
 position: relative;
 width: 112px;
 height: 112px;
 margin-bottom: 14px;
+padding: 0;
+border: none;
+background: transparent;
+cursor: pointer;
+border-radius: 50%;
+transition: transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.avatar-area:active {
+transform: scale(0.95);
+}
+
+.avatar-pulso {
+position: absolute;
+inset: -4px;
+border-radius: 50%;
+border: 2px solid #FFD23F;
+box-shadow: 0 0 18px rgba(255, 210, 63, 0.5);
+opacity: 0;
+transform: scale(0.95);
+pointer-events: none;
+}
+
+.avatar-area.pulsando .avatar-pulso {
+animation: pulsoAvatar 280ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.avatar-area.pulsando .avatar-pulso.p2 {
+animation-delay: 55ms;
+border-color: rgba(255, 210, 63, 0.45);
+}
+
+@keyframes pulsoAvatar {
+0% {
+opacity: 0.85;
+transform: scale(0.95);
+}
+100% {
+opacity: 0;
+transform: scale(1.42);
+}
 }
 
 .avatar-anel {
+position: relative;
+z-index: 1;
 width: 100%;
 height: 100%;
 border-radius: 50%;
@@ -98,8 +141,9 @@ object-fit: cover;
 display: block;
 }
 
-.botao-foto {
+.icone-foto-badge {
 position: absolute;
+z-index: 2;
 right: -2px;
 bottom: 2px;
 width: 34px;
@@ -111,7 +155,7 @@ color: #111111;
 display: inline-flex;
 align-items: center;
 justify-content: center;
-cursor: pointer;
+pointer-events: none;
 }
 
 .nome-destaque {
@@ -207,6 +251,256 @@ color: #FFD23F;
 min-height: 20px;
 text-align: center;
 }
+
+/* Fundo escurecido com desfoque 3.5px (280ms abrir / 220ms fechar) */
+.modal-foto {
+position: fixed;
+inset: 0;
+z-index: 100;
+background: rgba(0, 0, 0, 0.56);
+backdrop-filter: blur(3.5px);
+-webkit-backdrop-filter: blur(3.5px);
+opacity: 0;
+visibility: hidden;
+pointer-events: none;
+transition:
+opacity 220ms cubic-bezier(0.33, 1, 0.68, 1),
+visibility 220ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.modal-foto.aberto {
+opacity: 1;
+visibility: visible;
+pointer-events: auto;
+transition:
+opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
+visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Visual 5: Menu em Card (grafite translúcido, bordas 26px, detalhe amarelo) */
+.menu-card {
+position: fixed;
+left: 50%;
+top: 76px;
+width: min(320px, calc(100vw - 32px));
+padding: 22px 16px 16px;
+border-radius: 26px;
+background: rgba(26, 26, 28, 0.90);
+backdrop-filter: blur(18px);
+-webkit-backdrop-filter: blur(18px);
+border: 1px solid rgba(255, 255, 255, 0.10);
+box-shadow:
+0 24px 56px rgba(0, 0, 0, 0.72),
+0 0 0 1px rgba(255, 210, 63, 0.08);
+overflow: hidden;
+opacity: 0;
+transform: translate(-50%, 24px) scale(0.88);
+transform-origin: 50% 78px;
+transition:
+transform 220ms cubic-bezier(0.33, 1, 0.68, 1),
+opacity 220ms cubic-bezier(0.33, 1, 0.68, 1);
+will-change: transform, opacity;
+}
+
+/* Arco amarelo no canto superior direito */
+.menu-card::before {
+content: "";
+position: absolute;
+top: -54px;
+right: -54px;
+width: 118px;
+height: 118px;
+border-radius: 50%;
+background: linear-gradient(
+225deg,
+#FFD23F 0%,
+rgba(255, 210, 63, 0.72) 48%,
+rgba(255, 210, 63, 0) 76%
+);
+pointer-events: none;
+z-index: 0;
+}
+
+.modal-foto.aberto .menu-card {
+opacity: 1;
+transform: translate(-50%, 0) scale(1);
+transition:
+transform 280ms cubic-bezier(0.33, 1, 0.68, 1),
+opacity 280ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.card-fechar {
+position: absolute;
+top: 14px;
+left: 14px;
+z-index: 2;
+width: 34px;
+height: 34px;
+border: none;
+border-radius: 50%;
+background: rgba(255, 255, 255, 0.07);
+color: #C7C7CC;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.card-fechar:active {
+background: rgba(255, 255, 255, 0.14);
+transform: scale(0.94);
+}
+
+.card-avatar-topo {
+position: relative;
+z-index: 1;
+display: flex;
+justify-content: center;
+margin-bottom: 18px;
+}
+
+.card-avatar-btn {
+position: relative;
+width: 112px;
+height: 112px;
+padding: 0;
+border: none;
+border-radius: 50%;
+background: transparent;
+cursor: pointer;
+}
+
+.card-opcoes {
+position: relative;
+z-index: 1;
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.card-opcao {
+position: relative;
+overflow: hidden;
+width: 100%;
+min-height: 58px;
+padding: 10px 14px;
+border-radius: 16px;
+border: 1px solid rgba(255, 255, 255, 0.08);
+background: rgba(255, 255, 255, 0.05);
+color: #F5F5F5;
+font-family: inherit;
+text-align: left;
+display: flex;
+align-items: center;
+gap: 12px;
+cursor: pointer;
+transition:
+border-color 180ms ease,
+background 180ms ease,
+box-shadow 180ms ease,
+transform 120ms ease;
+}
+
+.card-opcao:active {
+transform: scale(0.985);
+}
+
+.card-opcao.selecionado {
+border-color: rgba(255, 210, 63, 0.65);
+background: rgba(255, 210, 63, 0.14);
+box-shadow: 0 0 18px rgba(255, 210, 63, 0.22);
+}
+
+.card-opcao-icone {
+width: 38px;
+height: 38px;
+border-radius: 50%;
+background: rgba(255, 210, 63, 0.14);
+color: #FFD23F;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+}
+
+.card-opcao-texto {
+display: flex;
+flex-direction: column;
+gap: 1px;
+flex: 1;
+min-width: 0;
+}
+
+.card-opcao-titulo {
+font-size: 0.96rem;
+font-weight: 700;
+line-height: 1.2;
+}
+
+.card-opcao-sub {
+font-size: 0.78rem;
+color: #9A9A9E;
+line-height: 1.2;
+}
+
+.card-opcao-seta {
+color: #8E8E93;
+flex-shrink: 0;
+}
+
+.card-divisor {
+height: 1px;
+background: rgba(255, 255, 255, 0.08);
+margin: 2px 4px;
+}
+
+.card-opcao.remover {
+min-height: 52px;
+background: rgba(255, 107, 107, 0.05);
+border-color: rgba(255, 107, 107, 0.14);
+color: #FF6B6B;
+}
+
+.card-opcao.remover .card-opcao-icone {
+background: rgba(255, 107, 107, 0.14);
+color: #FF6B6B;
+}
+
+.card-opcao.remover .card-opcao-seta {
+color: rgba(255, 107, 107, 0.75);
+}
+
+.card-opcao.remover.selecionado {
+border-color: rgba(255, 107, 107, 0.65);
+background: rgba(255, 107, 107, 0.16);
+box-shadow: 0 0 18px rgba(255, 107, 107, 0.22);
+}
+
+.opcao-ripple {
+position: absolute;
+border-radius: 50%;
+background: radial-gradient(circle, rgba(255, 210, 63, 0.4) 0%, rgba(255, 210, 63, 0) 70%);
+transform: scale(0);
+opacity: 1;
+pointer-events: none;
+animation: expandirRipple 320ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.card-opcao.remover .opcao-ripple {
+background: radial-gradient(circle, rgba(255, 107, 107, 0.36) 0%, rgba(255, 107, 107, 0) 70%);
+}
+
+@keyframes expandirRipple {
+to {
+transform: scale(1);
+opacity: 0;
+}
+}
+
+.oculto {
+display: none !important;
+}
 </style>
 </head>
 <body>
@@ -220,18 +514,23 @@ text-align: center;
 </header>
 
 <main class="conteudo-editar">
-<div class="avatar-area">
-<div class="avatar-anel" id="avatar-preview">MS</div>
-<label class="botao-foto" for="input-foto" aria-label="Alterar foto de perfil">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<button type="button" class="avatar-area" id="btn-abrir-menu-foto" aria-label="Alterar foto de perfil" aria-haspopup="dialog" aria-expanded="false">
+<span class="avatar-pulso" aria-hidden="true"></span>
+<span class="avatar-pulso p2" aria-hidden="true"></span>
+<div class="avatar-anel" id="avatar-preview">LT</div>
+<span class="icone-foto-badge" aria-hidden="true">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
 <circle cx="12" cy="13" r="4"></circle>
 </svg>
-</label>
-<input type="file" id="input-foto" accept="image/*" hidden>
-</div>
+</span>
+</button>
 
-<h2 class="nome-destaque" id="nome-destaque">Mattheus Santos</h2>
+<!-- Inputs separados para câmera e galeria -->
+<input type="file" id="input-camera" accept="image/" capture="user" hidden>
+<input type="file" id="input-galeria" accept="image/" hidden>
+
+<h2 class="nome-destaque" id="nome-destaque">Seu nome</h2>
 
 <form class="form-editar" id="form-editar-perfil">
 <div class="campo-box">
@@ -256,13 +555,93 @@ text-align: center;
 
 <div class="campo-box">
 <label for="campo-bio">Bio (Opcional)</label>
-<textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre vocÃĒ nas caronas..."></textarea>
+<textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre você nas caronas..."></textarea>
 </div>
 
 <button type="submit" class="botao-salvar" id="botao-salvar">Salvar</button>
 <p class="aviso-salvo" id="aviso-salvo" aria-live="polite"></p>
 </form>
 </main>
+
+<!-- Visual 5: Menu em Card conectado ao avatar -->
+<div class="modal-foto" id="modal-foto" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Opções de foto de perfil">
+<div class="menu-card" id="menu-card">
+<button type="button" class="card-fechar" id="btn-fechar-menu" aria-label="Fechar menu de foto">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<line x1="18" y1="6" x2="6" y2="18"></line>
+<line x1="6" y1="6" x2="18" y2="18"></line>
+</svg>
+</button>
+
+<div class="card-avatar-topo">
+<button type="button" class="card-avatar-btn" id="btn-avatar-card-fechar" aria-label="Fechar menu de foto">
+<div class="avatar-anel" id="avatar-card-preview">LT</div>
+<span class="icone-foto-badge" aria-hidden="true">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+<circle cx="12" cy="13" r="4"></circle>
+</svg>
+</span>
+</button>
+</div>
+
+<div class="card-opcoes">
+<button type="button" class="card-opcao" id="opt-tirar-foto">
+<span class="card-opcao-icone" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+<circle cx="12" cy="13" r="4"></circle>
+</svg>
+</span>
+<span class="card-opcao-texto">
+<span class="card-opcao-titulo">Tirar foto</span>
+<span class="card-opcao-sub">Usar a câmera</span>
+</span>
+<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6"></polyline>
+</svg>
+</button>
+
+<button type="button" class="card-opcao" id="opt-galeria">
+<span class="card-opcao-icone" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+<circle cx="8.5" cy="8.5" r="1.5"></circle>
+<polyline points="21 15 16 10 5 21"></polyline>
+</svg>
+</span>
+<span class="card-opcao-texto">
+<span class="card-opcao-titulo">Escolher da galeria</span>
+<span class="card-opcao-sub">Selecionar imagem</span>
+</span>
+<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6"></polyline>
+</svg>
+</button>
+
+<div class="card-divisor oculto" id="divisor-remover"></div>
+
+<button type="button" class="card-opcao remover oculto" id="opt-remover-foto">
+<span class="card-opcao-icone" aria-hidden="true">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<polyline points="3 6 5 6 21 6"></polyline>
+<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+<path d="M10 11v6"></path>
+<path d="M14 11v6"></path>
+<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+</svg>
+</span>
+<span class="card-opcao-texto">
+<span class="card-opcao-titulo">Remover foto</span>
+<span class="card-opcao-sub">Voltar para as iniciais</span>
+</span>
+<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<polyline points="9 18 15 12 9 6"></polyline>
+</svg>
+</button>
+</div>
+</div>
+</div>
 
 <script>
 const CHAVE_PERFIL = "lite_perfil_usuario";
@@ -274,12 +653,24 @@ const campoNascimento = document.getElementById("campo-nascimento");
 const campoBio = document.getElementById("campo-bio");
 const nomeDestaque = document.getElementById("nome-destaque");
 const avatarPreview = document.getElementById("avatar-preview");
-const inputFoto = document.getElementById("input-foto");
+const avatarCardPreview = document.getElementById("avatar-card-preview");
+const btnAbrirMenu = document.getElementById("btn-abrir-menu-foto");
+const btnFecharMenu = document.getElementById("btn-fechar-menu");
+const btnAvatarCardFechar = document.getElementById("btn-avatar-card-fechar");
+const inputCamera = document.getElementById("input-camera");
+const inputGaleria = document.getElementById("input-galeria");
+const modalFoto = document.getElementById("modal-foto");
+const menuCard = document.getElementById("menu-card");
+const optTirarFoto = document.getElementById("opt-tirar-foto");
+const optGaleria = document.getElementById("opt-galeria");
+const divisorRemover = document.getElementById("divisor-remover");
+const optRemoverFoto = document.getElementById("opt-remover-foto");
 const form = document.getElementById("form-editar-perfil");
 const botaoSalvar = document.getElementById("botao-salvar");
 const avisoSalvo = document.getElementById("aviso-salvo");
 
 let fotoAtual = "";
+let timerPulso = null;
 
 function iniciais(nome) {
 const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
@@ -288,78 +679,85 @@ if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
 return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
 
-function atualizarAvatar(nome) {
-if (fotoAtual) {
-avatarPreview.innerHTML = <img src="${fotoAtual}" alt="Foto de perfil">;
+function renderizarAvatar(el, nome) {
+el.textContent = "";
+if (fotoAtual && fotoAtual.startsWith("data:image/")) {
+const img = document.createElement("img");
+img.src = fotoAtual;
+img.alt = "Foto de perfil";
+el.appendChild(img);
 } else {
-avatarPreview.textContent = iniciais(nome);
+el.textContent = iniciais(nome);
 }
 }
 
-// Carregar dados salvos
-try {
-const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "{}");
-if (salvo.nome) campoNome.value = salvo.nome;
-if (salvo.telefone) campoTelefone.value = salvo.telefone;
-if (salvo.email) campoEmail.value = salvo.email;
-if (salvo.nascimento) campoNascimento.value = salvo.nascimento;
-if (salvo.bio) campoBio.value = salvo.bio;
-if (salvo.foto) fotoAtual = salvo.foto;
-nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
-atualizarAvatar(campoNome.value);
-} catch (e) {
-atualizarAvatar("");
+function atualizarAvatares(nome) {
+renderizarAvatar(avatarPreview, nome);
+renderizarAvatar(avatarCardPreview, nome);
 }
 
-// Atualizar nome e iniciais em tempo real
-campoNome.addEventListener("input", () => {
-nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
-if (!fotoAtual) atualizarAvatar(campoNome.value);
-});
-
-// PrÃŠvia da foto ao tocar na bolinha amarela
-inputFoto.addEventListener("change", () => {
-const arquivo = inputFoto.files && inputFoto.files[0];
-if (!arquivo) return;
-const leitor = new FileReader();
-leitor.onload = () => {
-fotoAtual = leitor.result;
-atualizarAvatar(campoNome.value);
-};
-leitor.readAsDataURL(arquivo);
-});
-
-// Salvar
-form.addEventListener("submit", (e) => {
-e.preventDefault();
-const nome = campoNome.value.trim();
-if (!nome) {
-avisoSalvo.textContent = "Preencha seu nome completo.";
-campoNome.focus();
-return;
+function posicionarCard() {
+const rect = btnAbrirMenu.getBoundingClientRect();
+const alturaCard = menuCard.offsetHeight || 340;
+const topoDesejado = rect.top - 22;
+const topoMaximo = window.innerHeight - alturaCard - 16;
+const topoFinal = Math.max(16, Math.min(topoDesejado, topoMaximo));
+menuCard.style.top = topoFinal + "px";
+menuCard.style.transformOrigin = "50% 78px";
 }
 
-botaoSalvar.disabled = true;
-botaoSalvar.textContent = "Salvando...";
-avisoSalvo.textContent = "";
+function dispararPulsoAvatar() {
+btnAbrirMenu.classList.remove("pulsando");
+void btnAbrirMenu.offsetWidth;
+btnAbrirMenu.classList.add("pulsando");
+clearTimeout(timerPulso);
+timerPulso = setTimeout(() => {
+btnAbrirMenu.classList.remove("pulsando");
+}, 360);
+}
 
-const dados = {
-nome,
-telefone: campoTelefone.value.trim(),
-email: campoEmail.value.trim(),
-nascimento: campoNascimento.value.trim(),
-bio: campoBio.value.trim(),
-foto: fotoAtual
-};
+function abrirMenuFoto() {
+const temFoto = Boolean(fotoAtual && fotoAtual.startsWith("data:image/"));
+optRemoverFoto.classList.toggle("oculto", !temFoto);
+divisorRemover.classList.toggle("oculto", !temFoto);
 
-localStorage.setItem(CHAVE_PERFIL, JSON.stringify(dados));
+dispararPulsoAvatar();
+posicionarCard();
 
+modalFoto.classList.add("aberto");
+modalFoto.setAttribute("aria-hidden", "false");
+btnAbrirMenu.setAttribute("aria-expanded", "true");
+}
+
+function fecharMenuFoto() {
+if (!modalFoto.classList.contains("aberto")) return;
+modalFoto.classList.remove("aberto");
+modalFoto.setAttribute("aria-hidden", "true");
+btnAbrirMenu.setAttribute("aria-expanded", "false");
+}
+
+function animarSelecao(botao, evento) {
+botao.classList.remove("selecionado");
+const ripple = document.createElement("span");
+ripple.className = "opcao-ripple";
+const rect = botao.getBoundingClientRect();
+const size = Math.max(rect.width, rect.height) * 1.4;
+const x = evento && evento.clientX ? evento.clientX - rect.left : rect.width / 2;
+const y = evento && evento.clientY ? evento.clientY - rect.top : rect.height / 2;
+ripple.style.width = size + "px";
+ripple.style.height = size + "px";
+ripple.style.left = (x - size / 2) + "px";
+ripple.style.top = (y - size / 2) + "px";
+botao.appendChild(ripple);
+void botao.offsetWidth;
+botao.classList.add("selecionado");
 setTimeout(() => {
-botaoSalvar.disabled = false;
-botaoSalvar.textContent = "Salvar";
-avisoSalvo.textContent = "Perfil salvo!";
-}, 300);
-});
-</script>
-</body>
-</html>
+ripple.remove();
+botao.classList.remove("selecionado");
+}, 320);
+}
+
+function redimensionarImagem(arquivo, callback) {
+const leitor = new FileReader();
+leitor.onerror = () => {
+avisoSalvo.textContent = "Não foi possível ler
