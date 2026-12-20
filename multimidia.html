@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Multimídia - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg-app: #111111;
+      --bg-card: #171719;
+      --bg-card-hover: #1D1D21;
+      --border-card: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #F5F5F5;
+      --text-secondary: #9A9A9F;
+      --text-muted: #8E8E93;
+      --accent: #FFD23F;
+      --accent-soft: rgba(255, 210, 63, 0.13);
+      --accent-border: rgba(255, 210, 63, 0.24);
+      --btn-height: 52px;
+      --pill-height: 36px;
+      --card-pad-y: 14px;
+    }
+
+    /* Integracao automatica com preferencias salvas de Acessibilidade */
+    html {
+      font-size: 16px;
+    }
+
+    html.fonte-grande {
+      font-size: 18px;
+    }
+
+    html.fonte-extra {
+      font-size: 20px;
+    }
+
+    html.alto-contraste {
+      --bg-app: #000000;
+      --bg-card: #121215;
+      --bg-card-hover: #1B1B20;
+      --border-card: rgba(255, 255, 255, 0.36);
+      --border-strong: rgba(255, 210, 63, 0.65);
+      --text-primary: #FFFFFF;
+      --text-secondary: #E4E4E8;
+      --text-muted: #D4D4DC;
+      --accent: #FFE047;
+      --accent-soft: rgba(255, 224, 71, 0.22);
+      --accent-border: rgba(255, 224, 71, 0.60);
+    }
+
+    html.botoes-ampliados {
+      --btn-height: 58px;
+      --pill-height: 44px;
+      --card-pad-y: 17px;
+    }
+
+    html.reduzir-animacoes *,
+    html.reduzir-animacoes *::before,
+    html.reduzir-animacoes *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.sem-rolagem {
+      overflow: hidden;
+    }
+
+    /* ==========================================================
+       Topo minimalista com arco de luz dourado sutil (sem imagem)
+       ========================================================== */
+    .hero-multimidia {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-app);
+      padding-bottom: 14px;
+    }
+
+    .hero-brilho-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-brilho-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .topo-wrap {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 16px 0;
+    }
+
+    .topo-linha {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .botao-voltar {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    html.botoes-ampliados .botao-voltar {
+      width: 46px;
+      height: 46px;
+    }
+
+    .botao-voltar:active {
+      background: rgba(54, 54, 60, 0.96);
+      transform: translateY(-50%) scale(0.94);
+    }
+
+    .hero-titulo {
+      margin: 0;
+      padding: 0 48px;
+      font-size: 1.48rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .subtitulo-pagina {
+      margin: 7px auto 0;
+      max-width: 340px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ==========================================================
+       Conteudo principal e secoes
+       ========================================================== */
+    .conteudo {
+      position: relative;
+      z-index: 5;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 6px 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    .secao-titulo {
+      margin: 22px 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .secao-titulo:first-of-type {
+      margin-top: 4px;
+    }
+
+    .lista-opcoes {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Card de configuracao */
+    .card-opcao {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: var(--card-pad-y) 14px var(--card-pad-y) 17px;
+      overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card-opcao::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--accent);
+      opacity: 0;
+      transform: scaleY(0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .card-opcao.ativo::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    .card-linha {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+    }
+
+    .card-linha-estatica {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .icone-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: #232327;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #B8B8BF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    }
+
+    .icone-badge-btn {
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .icone-badge-btn:active {
+      transform: scale(0.92);
+    }
+
+    html.alto-contraste .icone-badge {
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+    }
+
+    .card-opcao.ativo .icone-badge {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .info-opcao {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .titulo-opcao {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.24;
+    }
+
+    .desc-opcao {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.32;
+    }
+
+    /* Grupo de 3 pilulas (Clima sonoro / Qualidade das fotos) */
+    .pills-grupo {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill-item {
+      min-height: var(--pill-height);
+      padding: 6px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: #1B1B1F;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+    }
+
+    .pill-item:active {
+      transform: scale(0.96);
+    }
+
+    .pill-item.ativo {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #111111;
+      font-weight: 700;
+    }
+
+    /* Switch (Toggle) */
+    .switch-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .switch-trilho {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: #333339;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: background 0.22s cubic-bezier(0.33, 1, 0.68, 1), border-color 0.22s ease;
+    }
+
+    html.alto-contraste .switch-trilho {
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .switch-bolinha {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+      transition: transform 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    .switch-wrap input:checked + .switch-trilho {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch-wrap input:checked + .switch-trilho .switch-bolinha {
+      transform: translateX(20px);
+    }
+
+    .switch-wrap input:focus-visible + .switch-trilho {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Botao contorno amarelo (Limpar cache) */
+    .chip-acao {
+      border: 1.25px solid rgba(255, 210, 63, 0.72);
+      background: rgba(255, 210, 63, 0.08);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    html.botoes-ampliados .chip-acao {
+      padding: 10px 18px;
+      font-size: 0.86rem;
+    }
+
+    .chip-acao:active {
+      background: rgba(255, 210, 63, 0.22);
+      transform: scale(0.95);
+    }
+
+    .card-cache-espaco {
+      margin-top: 14px;
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
+    .barra-inferior {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 30;
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, var(--bg-app) 100%);
+      pointer-events: none;
+    }
+
+    .barra-inferior-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-salvar {
+      width: 100%;
+      min-height: var(--btn-height);
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-salvar:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+
+    /* ==========================================================
+       Modal de Confirmacao (Limpar cache)
+       ========================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms cubic-bezier(0.33, 1, 0.68, 1), visibility 220ms ease;
+    }
+
+    .modal-overlay.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms cubic-bezier(0.33, 1, 0.68, 1), visibility 260ms ease;
+    }
+
+    .modal-card {
+      position: relative;
+      overflow: hidden;
+      width: min(380px, 100%);
+      padding: 20px 18px 18px;
+      border-radius: 24px;
+      background: rgba(24, 24, 27, 0.98);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.80);
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 220ms cubic-bezier(0.33, 1, 0.68, 1), opacity 220ms ease;
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 210, 63, 0.30) 0%, rgba(255, 210, 63, 0) 72%);
+      pointer-events: none;
+    }
+
+    .modal-overlay.aberto .modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      transition: transform 260ms cubic-bezier(0.33, 1, 0.68, 1), opacity 260ms ease;
+    }
+
+    .modal-conteudo {
+      position: relative;
+      z-index: 1;
+    }
+
+    .modal-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-titulo {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-fechar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .modal-texto {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.46;
+    }
+
+    .modal-texto strong {
+      color: var(--text-primary);
+    }
+
+    .modal-acoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-cancelar-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-confirmar-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast-aviso {
+      position: fixed;
+      left: 50%;
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
+      z-index: 250;
+      transform: translate(-50%, 14px);
+      background: #232327;
+      border: 1px solid var(--accent-border);
+      color: #F5F5F5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast-aviso.visivel {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-multimidia">
+    <!-- Brilho dourado curvo e discreto no topo (sem imagem externa) -->
+    <div class="hero-brilho-bg" aria-hidden="true">
+      <svg viewBox="0 0 420 132" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin slice">
+        <defs>
+          <radialGradient id="haloTopo" cx="56%" cy="22%" r="58%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.20"/>
+            <stop offset="52%" stop-color="#D99B1E" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="arcoSuave" x1="80" y1="0" x2="420" y2="88" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0"/>
+            <stop offset="48%" stop-color="#FFD23F" stop-opacity="0.28"/>
+            <stop offset="82%" stop-color="#FFD23F" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#FFD23F" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="420" height="132" fill="url(#haloTopo)"/>
+        <path d="M40 8 Q230 -6 430 82" stroke="url(#arcoSuave)" stroke-width="1.4" fill="none"/>
+        <path d="M90 0 Q255 18 430 104" stroke="url(#arcoSuave)" stroke-width="24" stroke-opacity="0.16" fill="none"/>
+      </svg>
+    </div>
+
+    <header class="topo-wrap">
+      <div class="topo-linha">
+        <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </a>
+        <h1 class="hero-titulo">Multimídia</h1>
+      </div>
+      <p class="subtitulo-pagina">Ajuste sons, fotos e economia de dados na estrada.</p>
+    </header>
+  </section>
+
+  <main class="conteudo">
+    <h2 class="secao-titulo">Sons e viagem</h2>
+    <div class="lista-opcoes">
+      <!-- 1. Clima sonoro no carro -->
+      <div class="card-opcao ativo" id="card-climaSonoro">
+        <div class="card-linha-estatica">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 17.5V6.5l10-2v11"></path>
+              <path d="M9 10l10-2"></path>
+              <circle cx="6.8" cy="17.8" r="2.2"></circle>
+              <circle cx="16.8" cy="15.8" r="2.2"></circle>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Clima sonoro no carro</div>
+            <div class="pills-grupo" role="radiogroup" aria-label="Clima sonoro no carro">
+              <button type="button" class="pill-item ativo" data-grupo="climaSonoro" data-valor="musica" role="radio" aria-checked="true">Música</button>
+              <button type="button" class="pill-item" data-grupo="climaSonoro" data-valor="som_baixo" role="radio" aria-checked="false">Som baixo</button>
+              <button type="button" class="pill-item" data-grupo="climaSonoro" data-valor="silencio" role="radio" aria-checked="false">Silêncio</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Sons e vibracao -->
+      <div class="card-opcao ativo" data-card="sonsVibracao">
+        <div class="card-linha-estatica">
+          <button type="button" class="icone-badge icone-badge-btn" id="btn-testar-som" aria-label="Testar som e vibração" title="Toque para testar o som">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 3 9 3 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.2 8.8a4.8 4.8 0 0 1 0 6.4"></path>
+              <path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6"></path>
+            </svg>
+          </button>
+          <label class="card-linha" for="toggle-sonsVibracao" style="flex:1;min-width:0;">
+            <div class="info-opcao">
+              <div class="titulo-opcao">Sons e vibração</div>
+              <div class="desc-opcao">Alertas de chat e confirmações</div>
+            </div>
+            <span class="switch-wrap">
+              <input type="checkbox" id="toggle-sonsVibracao" role="switch" checked>
+              <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="secao-titulo">Dados na estrada</h2>
+    <div class="lista-opcoes">
+      <!-- 3. Qualidade das fotos -->
+      <div class="card-opcao ativo" id="card-qualidadeFotos">
+        <div class="card-linha-estatica">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.6-2h4.8L16 7h3a2 2 0 0 1 2 2v9z"></path>
+              <circle cx="12" cy="13.2" r="3.4"></circle>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Qualidade das fotos</div>
+            <div class="pills-grupo" role="radiogroup" aria-label="Qualidade das fotos">
+              <button type="button" class="pill-item ativo" data-grupo="qualidadeFotos" data-valor="economica" role="radio" aria-checked="true">Econômica</button>
+              <button type="button" class="pill-item" data-grupo="qualidadeFotos" data-valor="padrao" role="radio" aria-checked="false">Padrão</button>
+              <button type="button" class="pill-item" data-grupo="qualidadeFotos" data-valor="alta" role="radio" aria-checked="false">Alta</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Modo estrada -->
+      <div class="card-opcao ativo" data-card="modoEstrada">
+        <label class="card-linha" for="toggle-modoEstrada">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none"></circle>
+              <path d="M12 12.6V20"></path>
+              <path d="M8.5 7.5a5 5 0 0 0 0 7"></path>
+              <path d="M15.5 7.5a5 5 0 0 1 0 7"></path>
+              <path d="M5.6 4.8a9 9 0 0 0 0 12.4"></path>
+              <path d="M18.4 4.8a9 9 0 0 1 0 12.4"></path>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Modo estrada</div>
+            <div class="desc-opcao">Carregamento leve em áreas de sinal fraco</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-modoEstrada" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 5. Baixar midia no 4G -->
+      <div class="card-opcao" data-card="baixarMidia4G">
+        <label class="card-linha" for="toggle-baixarMidia4G">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v11"></path>
+              <polyline points="7.5 11.2 12 15.8 16.5 11.2"></polyline>
+              <path d="M4.5 16.8v2.2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2.2"></path>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Baixar mídia no 4G</div>
+            <div class="desc-opcao">Fotos e áudios automáticos fora do Wi-Fi</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-baixarMidia4G" role="switch">
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 6. Limpar cache de midia -->
+    <div class="card-opcao card-cache-espaco" id="card-cache">
+      <div class="card-linha-estatica">
+        <div class="icone-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18.5 3.5l-6.8 6.8"></path>
+            <path d="M9.6 9.8l4.6 4.6-2.4 2.4c-1.8 1.8-4.7 2.4-7.1 1.6-.6-.2-.7-.9-.3-1.3l2.2-2.2-1.8-1.8 4.8-3.3z"></path>
+            <path d="M10.4 13.8l2 2"></path>
+          </svg>
+        </div>
+        <div class="info-opcao">
+          <div class="titulo-opcao">Limpar cache de mídia</div>
+          <div class="desc-opcao" id="desc-cache">Liberar espaço sem apagar seus dados</div>
+        </div>
+        <button type="button" class="chip-acao" id="btn-abrir-limpar">Limpar</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="barra-inferior">
+    <div class="barra-inferior-inner">
+      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Limpeza de Cache -->
+  <div class="modal-overlay" id="modal-cache" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-cache-titulo">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="modal-cache-titulo">Limpar cache de mídia?</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-cache" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <p class="modal-texto" id="modal-cache-texto">
+          Isso remove apenas prévias e arquivos temporários de mídia salvos neste aparelho. Seus <strong>endereços, favoritos e preferências</strong> continuam intactos.
+        </p>
+        <div class="modal-acoes">
+          <button type="button" class="btn-cancelar-modal" id="btn-cancelar-cache">Cancelar</button>
+          <button type="button" class="btn-confirmar-modal" id="btn-confirmar-cache">Limpar agora</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var CHAVE_MULTIMIDIA = "lite_multimidia_config";
+      var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var toggleSonsVibracao = $("toggle-sonsVibracao");
+      var toggleModoEstrada = $("toggle-modoEstrada");
+      var toggleBaixarMidia4G = $("toggle-baixarMidia4G");
+      var btnTestarSom = $("btn-testar-som");
+      var descCache = $("desc-cache");
+      var btnAbrirLimpar = $("btn-abrir-limpar");
+      var btnSalvar = $("btn-salvar");
+
+      var modalCache = $("modal-cache");
+      var btnFecharCache = $("btn-fechar-cache");
+      var btnCancelarCache = $("btn-cancelar-cache");
+      var btnConfirmarCache = $("btn-confirmar-cache");
+      var toastAviso = $("toast-aviso");
+
+      var timerToast = null;
+
+      var configPadrao = {
+        climaSonoro: "musica",
+        sonsVibracao: true,
+        qualidadeFotos: "economica",
+        modoEstrada: true,
+        baixarMidia4G: false,
+        ultimoCacheLimpo: ""
+      };
+
+      var config = {
+        climaSonoro: configPadrao.climaSonoro,
+        sonsVibracao: configPadrao.sonsVibracao,
+        qualidadeFotos: configPadrao.qualidadeFotos,
+        modoEstrada: configPadrao.modoEstrada,
+        baixarMidia4G: configPadrao.baixarMidia4G,
+        ultimoCacheLimpo: ""
+      };
+
+      function aplicarAcessibilidadeSalva() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_ACESSIBILIDADE);
+          if (!bruto) return;
+          var ac = JSON.parse(bruto);
+          if (!ac || typeof ac !== "object") return;
+          var root = document.documentElement;
+          root.classList.remove("fonte-grande", "fonte-extra");
+          if (ac.tamanhoTexto === "grande") root.classList.add("fonte-grande");
+          if (ac.tamanhoTexto === "extra") root.classList.add("fonte-extra");
+          root.classList.toggle("alto-contraste", Boolean(ac.altoContraste));
+          root.classList.toggle("reduzir-animacoes", Boolean(ac.reduzirAnimacoes));
+          root.classList.toggle("botoes-ampliados", Boolean(ac.botoesAmpliados));
+        } catch (e) {}
+      }
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function tocarFeedbackAlerta() {
+        if (!config.sonsVibracao) return;
+
+        try {
+          if (navigator.vibrate) {
+            navigator.vibrate(25);
+          }
+        } catch (e) {}
+
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.17);
+          setTimeout(function () {
+            if (ctx.close) ctx.close();
+          }, 260);
+        } catch (e) {}
+      }
+
+      function atualizarUI() {
+        var pills = document.querySelectorAll(".pill-item");
+        for (var i = 0; i < pills.length; i++) {
+          var grupo = pills[i].getAttribute("data-grupo");
+          var valor = pills[i].getAttribute("data-valor");
+          var ativo = config[grupo] === valor;
+          pills[i].classList.toggle("ativo", ativo);
+          pills[i].setAttribute("aria-checked", ativo ? "true" : "false");
+        }
+
+        toggleSonsVibracao.checked = config.sonsVibracao;
+        toggleModoEstrada.checked = config.modoEstrada;
+        toggleBaixarMidia4G.checked = config.baixarMidia4G;
+
+        var mapa = {
+          sonsVibracao: config.sonsVibracao,
+          modoEstrada: config.modoEstrada,
+          baixarMidia4G: config.baixarMidia4G
+        };
+
+        var chaves = Object.keys(mapa);
+        for (var j = 0; j < chaves.length; j++) {
+          var card = document.querySelector('[data-card="' + chaves[j] + '"]');
+          if (card) {
+            card.classList.toggle("ativo", Boolean(mapa[chaves[j]]));
+          }
+        }
+
+        if (config.ultimoCacheLimpo) {
+          descCache.textContent = "Limpo em " + config.ultimoCacheLimpo + " · Dados preservados";
+        } else {
+          descCache.textContent = "Liberar espaço sem apagar seus dados";
+        }
+      }
+
+      function salvarNoStorage() {
+        try {
+          localStorage.setItem(CHAVE_MULTIMIDIA, JSON.stringify(config));
+        } catch (e) {}
+      }
+
+      function carregar() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_MULTIMIDIA);
+          if (bruto) {
+            var salvo = JSON.parse(bruto);
+            if (salvo && typeof salvo === "object") {
+              if (salvo.climaSonoro === "musica" || salvo.climaSonoro === "som_baixo" || salvo.climaSonoro === "silencio") {
+                config.climaSonoro = salvo.climaSonoro;
+              }
+              if (salvo.qualidadeFotos === "economica" || salvo.qualidadeFotos === "padrao" || salvo.qualidadeFotos === "alta") {
+                config.qualidadeFotos = salvo.qualidadeFotos;
+              }
+              if (typeof salvo.sonsVibracao === "boolean") config.sonsVibracao = salvo.sonsVibracao;
+              if (typeof salvo.modoEstrada === "boolean") config.modoEstrada = salvo.modoEstrada;
+              if (typeof salvo.baixarMidia4G === "boolean") config.baixarMidia4G = salvo.baixarMidia4G;
+              if (typeof salvo.ultimoCacheLimpo === "string") config.ultimoCacheLimpo = salvo.ultimoCacheLimpo;
+            }
+          }
+        } catch (e) {}
+        atualizarUI();
+      }
+
+      function abrirModalCache() {
+        document.body.classList.add("sem-rolagem");
+        modalCache.classList.add("aberto");
+        modalCache.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharModalCache() {
+        modalCache.classList.remove("aberto");
+        modalCache.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+      }
+
+      function formatarAgora() {
+        var d = new Date();
+        var hh = String(d.getHours()).padStart(2, "0");
+        var mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + ":" + mm;
+      }
+
+      function limparCacheMidia() {
+        // Remove apenas chaves temporarias de cache, preservando configuracoes e dados do usuario
+        try {
+          var remover = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var chave = localStorage.key(i);
+            if (chave && (chave.indexOf("lite_cache_") === 0 || chave.indexOf("lite_media_tmp_") === 0)) {
+              remover.push(chave);
+            }
+          }
+          for (var r = 0; r < remover.length; r++) {
+            localStorage.removeItem(remover[r]);
+          }
+        } catch (e) {}
+
+        try {
+          sessionStorage.clear();
+        } catch (e) {}
+
+        // Limpa caches de midia do Cache Storage do PWA, se existirem
+        var finalizar = function () {
+          config.ultimoCacheLimpo = formatarAgora();
+          salvarNoStorage();
+          atualizarUI();
+          fecharModalCache();
+          tocarFeedbackAlerta();
+          mostrarToast("Cache de mídia limpo!");
+        };
+
+        if (typeof window.caches !== "undefined" && caches.keys) {
+          caches.keys().then(function (nomes) {
+            var midias = nomes.filter(function (n) {
+              var low = n.toLowerCase();
+              return low.indexOf("media") !== -1 || low.indexOf("midia") !== -1 || low.indexOf("img") !== -1 || low.indexOf("image") !== -1;
+            });
+            return Promise.all(midias.map(function (n) { return caches.delete(n); }));
+          }).then(finalizar).catch(finalizar);
+        } else {
+          finalizar();
+        }
+      }
+
+      // Eventos das pilulas
+      var pills = document.querySelectorAll(".pill-item");
+      for (var p = 0; p < pills.length; p++) {
+        (function (pill) {
+          pill.addEventListener("click", function () {
+            var grupo = pill.getAttribute("data-grupo");
+            var valor = pill.getAttribute("data-valor");
+            config[grupo] = valor;
+            atualizarUI();
+            salvarNoStorage();
+          });
+        })(pills[p]);
+      }
+
+      // Eventos dos toggles
+      toggleSonsVibracao.addEventListener("change", function () {
+        config.sonsVibracao = toggleSonsVibracao.checked;
+        atualizarUI();
+        salvarNoStorage();
+        if (config.sonsVibracao) {
+          tocarFeedbackAlerta();
+        }
+      });
+
+      btnTestarSom.addEventListener("click", function () {
+        if (!config.sonsVibracao) {
+          mostrarToast("Ative 'Sons e vibração' para testar o alerta.");
+          return;
+        }
+        tocarFeedbackAlerta();
+        mostrarToast("Som de alerta testado!");
+      });
+
+      toggleModoEstrada.addEventListener("change", function () {
+        config.modoEstrada = toggleModoEstrada.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      toggleBaixarMidia4G.addEventListener("change", function () {
+        config.baixarMidia4G = toggleBaixarMidia4G.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      btnAbrirLimpar.addEventListener("click", abrirModalCache);
+      btnFecharCache.addEventListener("click", fecharModalCache);
+      btnCancelarCache.addEventListener("click", fecharModalCache);
+      btnConfirmarCache.addEventListener("click", limparCacheMidia);
+      modalCache.addEventListener("click", function (e) {
+        if (e.target === modalCache) fecharModalCache();
+      });
+
+      btnSalvar.addEventListener("click", function () {
+        salvarNoStorage();
+        tocarFeedbackAlerta();
+        mostrarToast("Preferências de multimídia salvas!");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && modalCache.classList.contains("aberto")) {
+          fecharModalCache();
+        }
+      });
+
+      aplicarAcessibilidadeSalva();
+      carregar();
+    })();
+  </script>
+</body>
+</html>
