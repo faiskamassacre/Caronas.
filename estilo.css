@@ -1581,3 +1581,43 @@ body.tela-viva:has(.mapa-fundo) {
   line-height: 1.05rem;
   box-shadow: 0 0 0 2px #101010;
 }
+/* ===== Mapa Satélite Realista + Rota Neon + Interativo ===== */
+.mapa-satelite {
+  filter: brightness(0.55) contrast(1.15) saturate(0.85);
+}
+
+#mapa-vivo {
+  pointer-events: auto !important;
+  touch-action: none;
+}
+
+.pino-mapa {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  height: auto !important;
+  white-space: nowrap;
+}
+
+.pino-mapa i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #FFD23F;
+  border: 2px solid #101010;
+  box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.28), 0 0 12px #FFD23F;
+  flex-shrink: 0;
+}
+
+.pino-mapa span {
+  background: rgba(16, 16, 16, 0.88);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 210, 63, 0.45);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
