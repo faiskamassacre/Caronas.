@@ -22,6 +22,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
+    body.sem-rolagem {
+      overflow: hidden;
+    }
+
     .topo-secundaria {
       position: sticky;
       top: 0;
@@ -70,6 +74,9 @@
     /* Avatar inteiro clicavel com reacao ao toque e pulso dourado */
     .avatar-area {
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 112px;
       height: 112px;
       margin-bottom: 14px;
@@ -78,6 +85,7 @@
       background: transparent;
       cursor: pointer;
       border-radius: 50%;
+      line-height: 1;
       transition: transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
     }
 
@@ -129,9 +137,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      text-align: center;
+      line-height: 1;
       font-size: 2.1rem;
       font-weight: 700;
       color: #F5F5F5;
+      user-select: none;
     }
 
     .avatar-anel img {
@@ -361,6 +372,9 @@
 
     .card-avatar-btn {
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 112px;
       height: 112px;
       padding: 0;
@@ -368,6 +382,7 @@
       border-radius: 50%;
       background: transparent;
       cursor: pointer;
+      line-height: 1;
     }
 
     .card-opcoes {
@@ -497,6 +512,271 @@
       }
     }
 
+    /* ==========================================================
+       Etapa obrigatoria de edicao basica ao escolher/tirar foto
+       ========================================================== */
+    .modal-editor {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #111111;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(24px);
+      transition:
+        opacity 220ms cubic-bezier(0.33, 1, 0.68, 1),
+        transform 220ms cubic-bezier(0.33, 1, 0.68, 1),
+        visibility 220ms cubic-bezier(0.33, 1, 0.68, 1);
+      will-change: transform, opacity;
+    }
+
+    .modal-editor.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition:
+        opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
+        transform 280ms cubic-bezier(0.33, 1, 0.68, 1),
+        visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    .editor-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .editor-btn-fechar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #1B1B1D;
+      color: #F5F5F5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .editor-btn-fechar:active {
+      background: #2A2A2D;
+      transform: scale(0.95);
+    }
+
+    .editor-titulo {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #F5F5F5;
+    }
+
+    .editor-btn-redefinir {
+      border: none;
+      background: transparent;
+      color: #9A9A9E;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 8px 4px;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .editor-btn-redefinir:active {
+      color: #FFD23F;
+    }
+
+    .editor-corpo {
+      flex: 1;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .editor-palco-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .editor-palco {
+      position: relative;
+      width: min(320px, calc(100vw - 36px), 44vh);
+      height: min(320px, calc(100vw - 36px), 44vh);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #18181A;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .editor-palco:active {
+      cursor: grabbing;
+    }
+
+    .editor-palco canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .editor-dica {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #8E8E93;
+      text-align: center;
+    }
+
+    .editor-controles {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .editor-zoom-linha {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .editor-zoom-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #9A9A9E;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .editor-zoom-btn:active {
+      color: #FFD23F;
+      background: rgba(255, 210, 63, 0.12);
+    }
+
+    .editor-zoom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #2C2C2E;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .editor-zoom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFD23F;
+      border: 2px solid #111111;
+      box-shadow: 0 2px 10px rgba(255, 210, 63, 0.45);
+      cursor: pointer;
+    }
+
+    .editor-zoom-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFD23F;
+      border: 2px solid #111111;
+      box-shadow: 0 2px 10px rgba(255, 210, 63, 0.45);
+      cursor: pointer;
+    }
+
+    .editor-zoom-valor {
+      min-width: 38px;
+      text-align: right;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #FFD23F;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .editor-ferramentas {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .editor-ferramenta-btn {
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: #1C1C1E;
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .editor-ferramenta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .editor-ferramenta-btn.ativo {
+      border-color: rgba(255, 210, 63, 0.6);
+      background: rgba(255, 210, 63, 0.12);
+      color: #FFD23F;
+    }
+
+    .editor-btn-aplicar {
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 999px;
+      background: #FFD23F;
+      color: #111111;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .editor-btn-aplicar:active {
+      transform: scale(0.99);
+    }
+
     .oculto {
       display: none !important;
     }
@@ -561,6 +841,7 @@
     </form>
   </main>
 
+  <!-- Visual 5: Menu em Card -->
   <div class="modal-foto" id="modal-foto" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Opções de foto de perfil">
     <div class="menu-card" id="menu-card">
       <button type="button" class="card-fechar" id="btn-fechar-menu" aria-label="Fechar menu de foto">
@@ -640,6 +921,87 @@
     </div>
   </div>
 
+  <!-- Etapa de edicao basica antes de aplicar a foto ao perfil -->
+  <div class="modal-editor" id="modal-editor" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Ajustar foto de perfil">
+    <div class="editor-topo">
+      <button type="button" class="editor-btn-fechar" id="editor-fechar" aria-label="Cancelar edição">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <h2 class="editor-titulo">Ajustar foto</h2>
+      <button type="button" class="editor-btn-redefinir" id="editor-redefinir">Redefinir</button>
+    </div>
+
+    <div class="editor-corpo">
+      <div class="editor-palco-wrap">
+        <div class="editor-palco" id="editor-palco">
+          <canvas id="editor-canvas"></canvas>
+        </div>
+        <p class="editor-dica">Arraste para posicionar ou use dois dedos</p>
+      </div>
+
+      <div class="editor-controles">
+        <div class="editor-zoom-linha">
+          <button type="button" class="editor-zoom-btn" id="editor-zoom-menos" aria-label="Diminuir zoom">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+
+          <input type="range" class="editor-zoom-slider" id="editor-zoom-slider" min="1" max="3" step="0.01" value="1" aria-label="Zoom da foto">
+
+          <button type="button" class="editor-zoom-btn" id="editor-zoom-mais" aria-label="Aumentar zoom">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+
+          <span class="editor-zoom-valor" id="editor-zoom-valor">1,0x</span>
+        </div>
+
+        <div class="editor-ferramentas">
+          <button type="button" class="editor-ferramenta-btn" id="editor-girar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 2v6h-6"></path>
+              <path d="M21 13a9 9 0 1 1-3-7.7L21 8"></path>
+            </svg>
+            <span>Girar</span>
+          </button>
+
+          <button type="button" class="editor-ferramenta-btn" id="editor-espelhar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+              <polyline points="8 7 3 12 8 17"></polyline>
+              <polyline points="16 7 21 12 16 17"></polyline>
+            </svg>
+            <span>Espelhar</span>
+          </button>
+
+          <button type="button" class="editor-ferramenta-btn" id="editor-centralizar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <line x1="12" y1="2" x2="12" y2="5"></line>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+              <line x1="2" y1="12" x2="5" y2="12"></line>
+              <line x1="19" y1="12" x2="22" y2="12"></line>
+            </svg>
+            <span>Centralizar</span>
+          </button>
+        </div>
+
+        <button type="button" class="editor-btn-aplicar" id="editor-aplicar">Aplicar foto</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const CHAVE_PERFIL = "lite_perfil_usuario";
     const $ = (id) => document.getElementById(id);
@@ -667,8 +1029,52 @@
     const botaoSalvar = $("botao-salvar");
     const avisoSalvo = $("aviso-salvo");
 
+    // Elementos do editor basico de foto
+    const modalEditor = $("modal-editor");
+    const editorFechar = $("editor-fechar");
+    const editorRedefinir = $("editor-redefinir");
+    const editorPalco = $("editor-palco");
+    const editorCanvas = $("editor-canvas");
+    const editorCtx = editorCanvas.getContext("2d");
+    const editorZoomMenos = $("editor-zoom-menos");
+    const editorZoomSlider = $("editor-zoom-slider");
+    const editorZoomMais = $("editor-zoom-mais");
+    const editorZoomValor = $("editor-zoom-valor");
+    const editorGirar = $("editor-girar");
+    const editorEspelhar = $("editor-espelhar");
+    const editorCentralizar = $("editor-centralizar");
+    const editorAplicar = $("editor-aplicar");
+
     let fotoAtual = "";
     let timerPulso = null;
+
+    // Estado do editor de foto
+    const ed = {
+      img: null,
+      stageSize: 300,
+      cropRatio: 0.92,
+      zoom: 1,
+      minZoom: 1,
+      maxZoom: 3,
+      offsetX: 0,
+      offsetY: 0,
+      rot: 0,
+      flipX: 1,
+      arrastando: false,
+      mouseStartX: 0,
+      mouseStartY: 0,
+      startOffX: 0,
+      startOffY: 0,
+      pinchAtivo: false,
+      pinchDistInicial: 0,
+      pinchZoomInicial: 1,
+      pinchMidX: 0,
+      pinchMidY: 0
+    };
+
+    function limitar(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
 
     function iniciais(nome) {
       const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
@@ -752,7 +1158,191 @@
       }, 320);
     }
 
-    function redimensionarImagem(arquivo, callback) {
+    // ==========================================================
+    // Funcoes do editor basico de foto (zoom, corte, girar, espelhar)
+    // ==========================================================
+    function dimensoesRotacionadas() {
+      if (!ed.img) return { w: 1, h: 1 };
+      const invertido = ed.rot % 180 !== 0;
+      return {
+        w: invertido ? ed.img.height : ed.img.width,
+        h: invertido ? ed.img.width : ed.img.height
+      };
+    }
+
+    function escalaAtual() {
+      const { w, h } = dimensoesRotacionadas();
+      const cropD = ed.stageSize * ed.cropRatio;
+      const baseScale = Math.max(cropD / w, cropD / h);
+      return baseScale * ed.zoom;
+    }
+
+    function limitarDeslocamento() {
+      if (!ed.img) return;
+      const { w, h } = dimensoesRotacionadas();
+      const cropD = ed.stageSize * ed.cropRatio;
+      const scale = escalaAtual();
+      const maxX = Math.max(0, (w * scale - cropD) / 2);
+      const maxY = Math.max(0, (h * scale - cropD) / 2);
+      ed.offsetX = limitar(ed.offsetX, -maxX, maxX);
+      ed.offsetY = limitar(ed.offsetY, -maxY, maxY);
+    }
+
+    function atualizarVisualSlider() {
+      const pct = ((ed.zoom - ed.minZoom) / (ed.maxZoom - ed.minZoom)) * 100;
+      editorZoomSlider.value = ed.zoom.toFixed(2);
+      editorZoomSlider.style.background =
+        "linear-gradient(to right, #FFD23F 0%, #FFD23F " + pct + "%, #2C2C2E " + pct + "%, #2C2C2E 100%)";
+      editorZoomValor.textContent = ed.zoom.toFixed(1).replace(".", ",") + "x";
+      editorEspelhar.classList.toggle("ativo", ed.flipX === -1);
+    }
+
+    function ajustarTamanhoCanvas() {
+      const rect = editorPalco.getBoundingClientRect();
+      const tamanho = Math.max(200, Math.round(rect.width || 300));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ed.stageSize = tamanho;
+      editorCanvas.width = Math.round(tamanho * dpr);
+      editorCanvas.height = Math.round(tamanho * dpr);
+      editorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function desenharEditor() {
+      if (!ed.img) return;
+      const s = ed.stageSize;
+      const cx = s / 2;
+      const cy = s / 2;
+      const cropD = s * ed.cropRatio;
+      const cropR = cropD / 2;
+      const scale = escalaAtual();
+
+      limitarDeslocamento();
+
+      editorCtx.clearRect(0, 0, s, s);
+      editorCtx.fillStyle = "#111111";
+      editorCtx.fillRect(0, 0, s, s);
+
+      // Imagem posicionada, ampliada, espelhada e rotacionada
+      editorCtx.save();
+      editorCtx.translate(cx + ed.offsetX, cy + ed.offsetY);
+      editorCtx.scale(ed.flipX * scale, scale);
+      editorCtx.rotate((ed.rot * Math.PI) / 180);
+      editorCtx.drawImage(ed.img, -ed.img.width / 2, -ed.img.height / 2, ed.img.width, ed.img.height);
+      editorCtx.restore();
+
+      // Mascara externa escurecida deixando o circulo em destaque
+      editorCtx.save();
+      editorCtx.beginPath();
+      editorCtx.rect(0, 0, s, s);
+      editorCtx.arc(cx, cy, cropR, 0, Math.PI * 2, true);
+      editorCtx.fillStyle = "rgba(0, 0, 0, 0.62)";
+      editorCtx.fill("evenodd");
+      editorCtx.restore();
+
+      // Grade de tercos sutil dentro do circulo
+      editorCtx.save();
+      editorCtx.beginPath();
+      editorCtx.arc(cx, cy, cropR, 0, Math.PI * 2);
+      editorCtx.clip();
+      editorCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      editorCtx.lineWidth = 1;
+      editorCtx.setLineDash([4, 4]);
+      const x0 = cx - cropR;
+      const y0 = cy - cropR;
+      for (let i = 1; i <= 2; i++) {
+        const x = x0 + (cropD * i) / 3;
+        const y = y0 + (cropD * i) / 3;
+        editorCtx.beginPath();
+        editorCtx.moveTo(x, y0);
+        editorCtx.lineTo(x, y0 + cropD);
+        editorCtx.stroke();
+
+        editorCtx.beginPath();
+        editorCtx.moveTo(x0, y);
+        editorCtx.lineTo(x0 + cropD, y);
+        editorCtx.stroke();
+      }
+      editorCtx.restore();
+
+      // Anel amarelo do recorte
+      editorCtx.save();
+      editorCtx.beginPath();
+      editorCtx.arc(cx, cy, cropR, 0, Math.PI * 2);
+      editorCtx.strokeStyle = "#FFD23F";
+      editorCtx.lineWidth = 2.5;
+      editorCtx.shadowColor = "rgba(255, 210, 63, 0.45)";
+      editorCtx.shadowBlur = 10;
+      editorCtx.stroke();
+      editorCtx.restore();
+    }
+
+    function resetarEditor() {
+      ed.zoom = 1;
+      ed.offsetX = 0;
+      ed.offsetY = 0;
+      ed.rot = 0;
+      ed.flipX = 1;
+      atualizarVisualSlider();
+      desenharEditor();
+    }
+
+    function abrirEditorComImagem(imagemBase) {
+      ed.img = imagemBase;
+      ed.zoom = 1;
+      ed.offsetX = 0;
+      ed.offsetY = 0;
+      ed.rot = 0;
+      ed.flipX = 1;
+
+      fecharMenuFoto();
+      document.body.classList.add("sem-rolagem");
+      modalEditor.classList.add("aberto");
+      modalEditor.setAttribute("aria-hidden", "false");
+
+      requestAnimationFrame(() => {
+        ajustarTamanhoCanvas();
+        atualizarVisualSlider();
+        desenharEditor();
+      });
+    }
+
+    function fecharEditor() {
+      if (!modalEditor.classList.contains("aberto")) return;
+      modalEditor.classList.remove("aberto");
+      modalEditor.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("sem-rolagem");
+      ed.arrastando = false;
+      ed.pinchAtivo = false;
+    }
+
+    function aplicarFotoEditada() {
+      if (!ed.img) return;
+      const OUT = 512;
+      const cropD = ed.stageSize * ed.cropRatio;
+      const ratio = OUT / cropD;
+      const scale = escalaAtual();
+
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = OUT;
+      outCanvas.height = OUT;
+      const outCtx = outCanvas.getContext("2d");
+
+      outCtx.fillStyle = "#111111";
+      outCtx.fillRect(0, 0, OUT, OUT);
+      outCtx.save();
+      outCtx.translate(OUT / 2 + ed.offsetX * ratio, OUT / 2 + ed.offsetY * ratio);
+      outCtx.scale(ed.flipX * scale * ratio, scale * ratio);
+      outCtx.rotate((ed.rot * Math.PI) / 180);
+      outCtx.drawImage(ed.img, -ed.img.width / 2, -ed.img.height / 2, ed.img.width, ed.img.height);
+      outCtx.restore();
+
+      fotoAtual = outCanvas.toDataURL("image/jpeg", 0.85);
+      atualizarAvatares(campoNome.value);
+      fecharEditor();
+      avisoSalvo.textContent = "Foto ajustada! Toque em Salvar para confirmar.";
+    }
+
+    function prepararImagemParaEditor(arquivo) {
       const leitor = new FileReader();
       leitor.onerror = () => {
         avisoSalvo.textContent = "Não foi possível ler essa imagem.";
@@ -763,23 +1353,26 @@
           avisoSalvo.textContent = "Formato de imagem inválido.";
         };
         img.onload = () => {
-          const MAX = 512;
-          let largura = img.width;
-          let altura = img.height;
-          if (largura > MAX || altura > MAX) {
-            if (largura >= altura) {
-              altura = Math.round((altura * MAX) / largura);
-              largura = MAX;
+          // Limita a copia de trabalho a 1600px para manter 60fps suaves no celular/tablet
+          const MAX_TRABALHO = 1600;
+          if (img.width > MAX_TRABALHO || img.height > MAX_TRABALHO) {
+            let w = img.width;
+            let h = img.height;
+            if (w >= h) {
+              h = Math.round((h * MAX_TRABALHO) / w);
+              w = MAX_TRABALHO;
             } else {
-              largura = Math.round((largura * MAX) / altura);
-              altura = MAX;
+              w = Math.round((w * MAX_TRABALHO) / h);
+              h = MAX_TRABALHO;
             }
+            const tmp = document.createElement("canvas");
+            tmp.width = w;
+            tmp.height = h;
+            tmp.getContext("2d").drawImage(img, 0, 0, w, h);
+            abrirEditorComImagem(tmp);
+          } else {
+            abrirEditorComImagem(img);
           }
-          const canvas = document.createElement("canvas");
-          canvas.width = largura;
-          canvas.height = altura;
-          canvas.getContext("2d").drawImage(img, 0, 0, largura, altura);
-          callback(canvas.toDataURL("image/jpeg", 0.82));
         };
         img.src = leitor.result;
       };
@@ -790,13 +1383,147 @@
       const arquivo = input.files && input.files[0];
       if (!arquivo) return;
       input.value = "";
-      redimensionarImagem(arquivo, (dataUrl) => {
-        fotoAtual = dataUrl;
-        atualizarAvatares(campoNome.value);
-        avisoSalvo.textContent = "Toque em Salvar para confirmar a nova foto.";
-      });
+      // Ao escolher/tirar foto, abre obrigatoriamente a etapa de edicao basica
+      prepararImagemParaEditor(arquivo);
     }
 
+    function alterarZoom(novoZoom) {
+      ed.zoom = limitar(novoZoom, ed.minZoom, ed.maxZoom);
+      atualizarVisualSlider();
+      desenharEditor();
+    }
+
+    function distanciaToques(t1, t2) {
+      const dx = t2.clientX - t1.clientX;
+      const dy = t2.clientY - t1.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    // Gestos de toque (arrastar com 1 dedo / pinça com 2 dedos)
+    editorPalco.addEventListener("touchstart", (e) => {
+      if (!ed.img) return;
+      e.preventDefault();
+      if (e.touches.length === 1) {
+        ed.pinchAtivo = false;
+        ed.arrastando = true;
+        ed.mouseStartX = e.touches[0].clientX;
+        ed.mouseStartY = e.touches[0].clientY;
+        ed.startOffX = ed.offsetX;
+        ed.startOffY = ed.offsetY;
+      } else if (e.touches.length >= 2) {
+        ed.arrastando = false;
+        ed.pinchAtivo = true;
+        ed.pinchDistInicial = distanciaToques(e.touches[0], e.touches[1]) || 1;
+        ed.pinchZoomInicial = ed.zoom;
+        ed.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        ed.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        ed.startOffX = ed.offsetX;
+        ed.startOffY = ed.offsetY;
+      }
+    }, { passive: false });
+
+    editorPalco.addEventListener("touchmove", (e) => {
+      if (!ed.img) return;
+      e.preventDefault();
+      if (ed.pinchAtivo && e.touches.length >= 2) {
+        const dist = distanciaToques(e.touches[0], e.touches[1]);
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        ed.zoom = limitar(ed.pinchZoomInicial * (dist / ed.pinchDistInicial), ed.minZoom, ed.maxZoom);
+        ed.offsetX = ed.startOffX + (midX - ed.pinchMidX);
+        ed.offsetY = ed.startOffY + (midY - ed.pinchMidY);
+        atualizarVisualSlider();
+        desenharEditor();
+      } else if (ed.arrastando && e.touches.length === 1) {
+        ed.offsetX = ed.startOffX + (e.touches[0].clientX - ed.mouseStartX);
+        ed.offsetY = ed.startOffY + (e.touches[0].clientY - ed.mouseStartY);
+        desenharEditor();
+      }
+    }, { passive: false });
+
+    editorPalco.addEventListener("touchend", (e) => {
+      if (e.touches.length === 1) {
+        ed.pinchAtivo = false;
+        ed.arrastando = true;
+        ed.mouseStartX = e.touches[0].clientX;
+        ed.mouseStartY = e.touches[0].clientY;
+        ed.startOffX = ed.offsetX;
+        ed.startOffY = ed.offsetY;
+      } else if (e.touches.length === 0) {
+        ed.arrastando = false;
+        ed.pinchAtivo = false;
+      }
+    });
+
+    editorPalco.addEventListener("touchcancel", () => {
+      ed.arrastando = false;
+      ed.pinchAtivo = false;
+    });
+
+    // Suporte a mouse (arrastar + roda do mouse para zoom)
+    editorPalco.addEventListener("mousedown", (e) => {
+      if (!ed.img) return;
+      ed.arrastando = true;
+      ed.mouseStartX = e.clientX;
+      ed.mouseStartY = e.clientY;
+      ed.startOffX = ed.offsetX;
+      ed.startOffY = ed.offsetY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!ed.arrastando || !ed.img) return;
+      ed.offsetX = ed.startOffX + (e.clientX - ed.mouseStartX);
+      ed.offsetY = ed.startOffY + (e.clientY - ed.mouseStartY);
+      desenharEditor();
+    });
+
+    window.addEventListener("mouseup", () => {
+      ed.arrastando = false;
+    });
+
+    editorPalco.addEventListener("wheel", (e) => {
+      if (!ed.img) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.12 : -0.12;
+      alterarZoom(ed.zoom + delta);
+    }, { passive: false });
+
+    // Controles do editor
+    editorZoomSlider.addEventListener("input", () => {
+      alterarZoom(parseFloat(editorZoomSlider.value));
+    });
+
+    editorZoomMenos.addEventListener("click", () => alterarZoom(ed.zoom - 0.15));
+    editorZoomMais.addEventListener("click", () => alterarZoom(ed.zoom + 0.15));
+
+    editorGirar.addEventListener("click", () => {
+      ed.rot = (ed.rot + (ed.flipX === 1 ? 90 : 270)) % 360;
+      const antigoX = ed.offsetX;
+      ed.offsetX = -ed.offsetY;
+      ed.offsetY = antigoX;
+      desenharEditor();
+    });
+
+    editorEspelhar.addEventListener("click", () => {
+      ed.flipX = -ed.flipX;
+      ed.offsetX = -ed.offsetX;
+      atualizarVisualSlider();
+      desenharEditor();
+    });
+
+    editorCentralizar.addEventListener("click", () => {
+      ed.offsetX = 0;
+      ed.offsetY = 0;
+      desenharEditor();
+    });
+
+    editorRedefinir.addEventListener("click", resetarEditor);
+    editorFechar.addEventListener("click", fecharEditor);
+    editorAplicar.addEventListener("click", aplicarFotoEditada);
+
+    // ==========================================================
+    // Carregamento e eventos da tela Editar perfil
+    // ==========================================================
     try {
       const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "{}");
       if (salvo.nome) campoNome.value = salvo.nome;
@@ -817,11 +1544,20 @@
     modalFoto.addEventListener("click", (e) => {
       if (e.target === modalFoto) fecharMenuFoto();
     });
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") fecharMenuFoto();
+      if (e.key === "Escape") {
+        if (modalEditor.classList.contains("aberto")) fecharEditor();
+        else fecharMenuFoto();
+      }
     });
+
     window.addEventListener("resize", () => {
       if (modalFoto.classList.contains("aberto")) posicionarCard();
+      if (modalEditor.classList.contains("aberto")) {
+        ajustarTamanhoCanvas();
+        desenharEditor();
+      }
     });
 
     optTirarFoto.addEventListener("click", (e) => {
