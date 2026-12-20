@@ -1657,3 +1657,8 @@ main.inicio .convite-push,
 .mapa-creditos {
   pointer-events: auto !important;
 }
+/* Deixa o mapa mais claro e bem mais fluido ao arrastar */
+.mapa-satelite {
+  filter: none !important;
+  opacity: 0.8 !important;
+}
