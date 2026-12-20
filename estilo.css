@@ -1621,3 +1621,17 @@ body.tela-viva:has(.mapa-fundo) {
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
+/* Destrava o toque e o zoom no mapa */
+.mapa-regiao,
+#mapa-vivo {
+  pointer-events: auto !important;
+  touch-action: none !important;
+  z-index: 2;
+}
+
+.mapa-regiao::before,
+.mapa-regiao::after,
+.topo-inicio::before,
+.topo-inicio::after {
+  pointer-events: none !important;
+}
