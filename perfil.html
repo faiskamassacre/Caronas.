@@ -1,107 +1,170 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Perfil · Lite Caronas</title>
-  <meta name="theme-color" content="#111111">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icone-192.png" type="image/png">
-  <link rel="stylesheet" href="estilo.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perfil - Lite Caronas</title>
+<meta name="description" content="Gerencie sua conta, preferências e segurança no Lite.">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body class="tela-viva">
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
-    <h1>Perfil</h1>
-  </header>
+<script src="abertura.js"></script>
 
-  <main class="pagina">
-    <p id="carregando" class="destaque">Carregando...</p>
 
-    <!-- Cabeçalho do perfil (meu ou de outra pessoa) -->
-    <section id="cartao" class="perfil-cabeca" hidden>
-      <img id="ver-foto" class="perfil-foto" src="icons/sem-foto.svg" alt="" width="120" height="120">
-      <span id="ver-inicial" class="perfil-foto perfil-inicial" aria-hidden="true" hidden></span>
-      <h2 id="ver-nome"></h2>
-      <p id="ver-nota" class="nota">Novo no app</p>
-      <p id="ver-veiculo" class="veiculo-texto" hidden></p>
-      <div id="ver-numeros" class="perfil-numeros" hidden>
-        <p><strong id="ver-viagens">0</strong> <span>Viagens</span></p>
-      </div>
-    </section>
+<header class="topo-secundaria">
+<a href="./" class="botao-voltar" aria-label="Voltar para o início">
+<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#arrow-left"></use></svg>
+</a>
+<h1>Perfil</h1>
+</header>
 
-    <!-- Só no perfil de outra pessoa -->
-    <section id="outros-botoes" class="lista-botoes" hidden>
-      <p id="aviso-bloqueado" class="destaque" hidden>Você bloqueou essa pessoa. Vocês não aparecem um para o outro nos murais.</p>
-      <button id="botao-bloquear" class="botao-secundario"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ban"></use></svg> Bloquear</button>
-      <button id="botao-denunciar" class="botao-perigo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg> Denunciar</button>
-    </section>
 
-    <!-- Só no meu perfil -->
-    <section id="meus-botoes" class="menu-perfil" hidden>
-      <h2 class="menu-grupo">Sua atividade</h2>
-      <div class="menu-lista">
-        <a class="menu-item" href="conversas.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#message-circle"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Conversas</span></span><span id="contador-conversas" class="contador-bolinha" hidden></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
-        <a class="menu-item" href="avisos.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Avisos</span></span><span id="contador-avisos" class="contador-bolinha" hidden></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
-      </div>
+<main class="menu-perfil">
+<!-- BLOCO 1: PERFIL E CONTA -->
+<section class="bloco-perfil" aria-labelledby="titulo-bloco1">
+<h2 id="titulo-bloco1" class="bloco-titulo">Perfil e conta</h2>
+<ul class="lista-opcoes">
+<li>
+<a class="item-menu" href="editar-perfil.html">
+<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#user-edit"></use></svg>
+<span>Editar meu perfil</span>
+<svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+</a>
+</li>
+<li>
+<a class="item-menu" href="historico.html">
+<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#history"></use></svg>
+<span>Histórico de viagens</span>
+<svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+</a>
+</li>
+<li>
+<a class="item-menu" href="enderecos.html">
+<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#map-pin"></use></svg>
+<span>Endereços salvos</span>
+<svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+</a>
+</li>
+</ul>
+</section>
 
-      <h2 class="menu-grupo">Perfil e conta</h2>
-      <div class="menu-lista">
-        <button class="menu-item" id="botao-editar" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#pencil"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Editar meu perfil</span><small id="ver-telefone" hidden></small></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
-        <button class="menu-item" id="botao-push" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Avisos no celular</span><small id="push-situacao">Conferindo...</small></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
-        <a class="menu-item" id="link-moderador" href="moderador.html" hidden><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Painel do moderador</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
-      </div>
 
-      <h2 class="menu-grupo">Regras</h2>
-      <div class="menu-lista">
-        <a class="menu-item" href="termos.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#clipboard-list"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Termos de uso</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
-        <a class="menu-item" href="privacidade.html"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#lock"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Privacidade</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></a>
-      </div>
+<!-- BLOCO 2: AVISOS E FAVORITOS -->
+<section class="bloco-perfil" aria-labelledby="titulo-bloco2">
+ <h2 id="titulo-bloco2" class="bloco-titulo">Avisos e favoritos</h2>
+ <ul class="lista-opcoes">
+   <li>
+     <a class="item-menu" href="avisos-config.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#bell-ring"></use></svg>
+       <span>Avisos no celular</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <a class="item-menu" href="favoritos.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#star"></use></svg>
+       <span>Favoritos</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+ </ul>
+</section>
 
-      <div class="menu-lista">
-        <button class="menu-item" id="botao-sair" type="button"><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#log-out"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Sair</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
-        <button class="menu-item" id="botao-excluir" type="button" data-perigo><span class="menu-icone"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user-x"></use></svg></span><span class="menu-texto"><span class="menu-titulo">Excluir minha conta</span></span><span class="menu-seta" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span></button>
-      </div>
-    </section>
+<!-- BLOCO 3: PREFERÊNCIAS -->
+<section class="bloco-perfil" aria-labelledby="titulo-bloco3">
+ <h2 id="titulo-bloco3" class="bloco-titulo">Preferências</h2>
+ <ul class="lista-opcoes">
+   <li>
+     <a class="item-menu" href="acessibilidade.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#accessibility"></use></svg>
+       <span>Acessibilidade</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <a class="item-menu" href="multimidia.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#volume"></use></svg>
+       <span>Multimídia</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <a class="item-menu" href="idioma.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#globe"></use></svg>
+       <span>Idioma</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <a class="item-menu" href="unidade.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#ruler"></use></svg>
+       <span>Unidade de distância</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <div class="item-menu-chave">
+       <div class="item-menu-texto">
+         <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#eye"></use></svg>
+         <span>Mostrar localização pro motorista</span>
+       </div>
+       <input type="checkbox" id="chave-localizacao" class="botao-chave" checked>
+     </div>
+   </li>
+ </ul>
+</section>
 
-    <section id="secao-bloqueados" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ban"></use></svg> Pessoas que você bloqueou</h2>
-      <ul id="lista-bloqueados" class="lista-cartoes"></ul>
-    </section>
+<!-- BLOCO 4: SUPORTE E SEGURANÇA -->
+<section class="bloco-perfil" aria-labelledby="titulo-bloco4">
+ <h2 id="titulo-bloco4" class="bloco-titulo">Suporte e segurança</h2>
+ <ul class="lista-opcoes">
+   <li>
+     <a class="item-menu" href="documentos.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#file-text"></use></svg>
+       <span>Documentos legais</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <a class="item-menu" href="suporte.html">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#life-buoy"></use></svg>
+       <span>Suporte direto</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
+   <li>
+     <button type="button" class="item-menu botao-sair" id="botao-sair">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#log-out"></use></svg>
+       <span>Sair da conta</span>
+     </button>
+   </li>
+   <li>
+     <button type="button" class="item-menu botao-perigo" id="botao-excluir">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#trash"></use></svg>
+       <span>Excluir conta</span>
+     </button>
+   </li>
+ </ul>
+</section>
 
-    <!-- Formulário de edição -->
-    <form id="formulario" class="formulario" hidden novalidate>
-      <div class="foto-escolha">
-        <img id="foto" class="foto-grande" src="icons/sem-foto.svg" alt="Sua foto" width="120" height="120">
-        <label class="botao-secundario botao-arquivo">
-          Trocar foto
-          <input id="arquivo-foto" type="file" accept="image/*" hidden>
-        </label>
-      </div>
+<footer class="rodape-perfil">
+ <a href="sobre.html" class="link-sobre">Sobre o Lite Caronas · v1.0</a>
+</footer>
 
-      <label class="campo">
-        <span>Seu nome</span>
-        <input id="nome" type="text" autocomplete="name" maxlength="60" required>
-      </label>
 
-      <label class="campo">
-        <span>Telefone com WhatsApp (com DDD)</span>
-        <input id="telefone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(73) 99999-0000">
-      </label>
+</main>
 
-      <p id="erro" class="erro-texto" role="alert"></p>
 
-      <button type="submit" class="botao-ok">Salvar</button>
-      <button type="button" id="cancelar-edicao" class="botao-secundario">Cancelar</button>
-    </form>
-  </main>
+<nav id="barra-baixo" data-ativa="perfil"></nav>
 
-  <!-- Barra de baixo -->
-  <nav id="barra-baixo" data-ativa="perfil"></nav>
 
-  <script src="config.js"></script>
-  <script src="lib/supabase.js"></script>
-  <script src="comum.js"></script>
-  <script src="perfil.js"></script>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="comum.js"></script>
+<script src="perfil.js"></script>
 </body>
 </html>
