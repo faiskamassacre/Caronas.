@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Avisos no celular - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #111111;
+      color: #F5F5F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================
+       Topo com grade isometrica escura + sino luminoso #FFD23F
+       Proporcao travada para celular e tablet sem distorcao
+       ========================================================== */
+    .hero-avisos {
+      position: relative;
+      overflow: hidden;
+      background: #111111;
+      padding-bottom: 14px;
+    }
+
+    .topo-secundaria {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 16px 0;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .botao-voltar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #F5F5F5;
+      text-decoration: none;
+      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .botao-voltar:active {
+      background: rgba(52, 52, 58, 0.96);
+      transform: scale(0.94);
+    }
+
+    .hero-mapa-stage {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      aspect-ratio: 400 / 172;
+      max-height: 196px;
+      margin: -30px auto -6px;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-mapa-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-cabecalho {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .hero-cabecalho h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      line-height: 1.18;
+    }
+
+    .subtitulo-pagina {
+      margin: 0 auto;
+      max-width: 340px;
+      font-size: 0.88rem;
+      color: #A9A9B0;
+      line-height: 1.42;
+    }
+
+    /* ==========================================================
+       Conteudo principal e secoes
+       ========================================================== */
+    .conteudo {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 10px 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    .secao-titulo {
+      margin: 22px 2px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8E8E93;
+    }
+
+    .secao-titulo:first-of-type {
+      margin-top: 6px;
+    }
+
+    .lista-avisos {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Card de preferencia */
+    .card-aviso {
+      position: relative;
+      background: #171719;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      padding: 14px 15px 14px 17px;
+      overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+    }
+
+    .card-aviso::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: #FFD23F;
+      opacity: 0;
+      transform: scaleY(0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .card-aviso.ativo::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    .card-linha {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+    }
+
+    .card-aviso:active {
+      background: #1C1C1F;
+    }
+
+    .icone-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: #232327;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #A5A5AC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card-aviso.ativo .icone-badge {
+      background: rgba(255, 210, 63, 0.13);
+      border-color: rgba(255, 210, 63, 0.24);
+      color: #FFD23F;
+    }
+
+    .info-aviso {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .titulo-aviso {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #F5F5F5;
+      line-height: 1.24;
+    }
+
+    .desc-aviso {
+      margin-top: 3px;
+      font-size: 0.83rem;
+      color: #9A9A9F;
+      line-height: 1.32;
+    }
+
+    /* ==========================================================
+       Switch (Toggle)
+       ========================================================== */
+    .switch-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .switch-trilho {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: #333339;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 0.22s cubic-bezier(0.33, 1, 0.68, 1), border-color 0.22s ease;
+    }
+
+    .switch-bolinha {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+      transition: transform 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    .switch-wrap input:checked + .switch-trilho {
+      background: #FFD23F;
+      border-color: #FFD23F;
+    }
+
+    .switch-wrap input:checked + .switch-trilho .switch-bolinha {
+      transform: translateX(20px);
+    }
+
+    .switch-wrap input:focus-visible + .switch-trilho {
+      outline: 2px solid #FFD23F;
+      outline-offset: 2px;
+    }
+
+    /* Horario expansivel do Modo silencioso */
+    .horario-silencioso {
+      display: none;
+      margin-top: 13px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-aviso.ativo .horario-silencioso {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .campo-hora {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .campo-hora label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #9A9A9F;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .campo-hora input[type="time"] {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #121214;
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color-scheme: dark;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .campo-hora input[type="time"]:focus {
+      border-color: #FFD23F;
+    }
+
+    /* Linha discreta de status/teste de notificacao no aparelho */
+    .rodape-teste {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #151517;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .rodape-teste-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rodape-teste-titulo {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #E5E5EA;
+    }
+
+    .rodape-teste-status {
+      margin-top: 2px;
+      font-size: 0.77rem;
+      color: #8E8E93;
+      line-height: 1.3;
+    }
+
+    .btn-testar {
+      border: 1px solid rgba(255, 210, 63, 0.55);
+      background: rgba(255, 210, 63, 0.08);
+      color: #FFD23F;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-testar:active {
+      background: rgba(255, 210, 63, 0.20);
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
+    .barra-inferior {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 30;
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, #111111 100%);
+      pointer-events: none;
+    }
+
+    .barra-inferior-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-salvar {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 999px;
+      background: #FFD23F;
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-salvar:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+
+    /* Toast */
+    .toast-aviso {
+      position: fixed;
+      left: 50%;
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
+      z-index: 250;
+      transform: translate(-50%, 14px);
+      background: #232327;
+      border: 1px solid rgba(255, 210, 63, 0.40);
+      color: #F5F5F5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast-aviso.visivel {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-avisos">
+    <header class="topo-secundaria">
+      <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </a>
+    </header>
+
+    <!-- Grade isometrica 2:1 exata + sino luminoso + aneis concentricos -->
+    <div class="hero-mapa-stage" aria-hidden="true">
+      <svg viewBox="0 0 400 172" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="glowSino" cx="50%" cy="48%" r="42%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.30"/>
+            <stop offset="48%" stop-color="#FFB82E" stop-opacity="0.10"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sinoCorpo" x1="200" y1="42" x2="200" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFF0A8"/>
+            <stop offset="42%" stop-color="#FFD23F"/>
+            <stop offset="100%" stop-color="#E5A21A"/>
+          </linearGradient>
+          <radialGradient id="vinhetaBorda" cx="50%" cy="48%" r="54%">
+            <stop offset="54%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="84%" stop-color="#111111" stop-opacity="0.76"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </radialGradient>
+          <linearGradient id="fadeBase" x1="0" y1="0" x2="0" y2="172" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#111111" stop-opacity="0.38"/>
+            <stop offset="18%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="72%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </linearGradient>
+          <filter id="bellGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="waveGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Grade isometrica 2:1 com linhas 100% paralelas -->
+        <path d="M-446.0 113.0 L234.0 -227.0 M-412.0 130.0 L268.0 -210.0 M-378.0 147.0 L302.0 -193.0 M-344.0 164.0 L336.0 -176.0 M-310.0 181.0 L370.0 -159.0 M-276.0 198.0 L404.0 -142.0 M-242.0 215.0 L438.0 -125.0 M-208.0 232.0 L472.0 -108.0 M-174.0 249.0 L506.0 -91.0 M-140.0 266.0 L540.0 -74.0 M-106.0 283.0 L574.0 -57.0 M-72.0 300.0 L608.0 -40.0 M-38.0 317.0 L642.0 -23.0 M-4.0 334.0 L676.0 -6.0 M30.0 351.0 L710.0 11.0 M64.0 368.0 L744.0 28.0 M98.0 385.0 L778.0 45.0 M132.0 402.0 L812.0 62.0 M166.0 419.0 L846.0 79.0 M-446.0 79.0 L234.0 419.0 M-412.0 62.0 L268.0 402.0 M-378.0 45.0 L302.0 385.0 M-344.0 28.0 L336.0 368.0 M-310.0 11.0 L370.0 351.0 M-276.0 -6.0 L404.0 334.0 M-242.0 -23.0 L438.0 317.0 M-208.0 -40.0 L472.0 300.0 M-174.0 -57.0 L506.0 283.0 M-140.0 -74.0 L540.0 266.0 M-106.0 -91.0 L574.0 249.0 M-72.0 -108.0 L608.0 232.0 M-38.0 -125.0 L642.0 215.0 M-4.0 -142.0 L676.0 198.0 M30.0 -159.0 L710.0 181.0 M64.0 -176.0 L744.0 164.0 M98.0 -193.0 L778.0 147.0 M132.0 -210.0 L812.0 130.0 M166.0 -227.0 L846.0 113.0" stroke="#FFFFFF" stroke-opacity="0.085" stroke-width="1"/>
+
+        <!-- Halo ambiente dourado -->
+        <rect width="400" height="172" fill="url(#glowSino)"/>
+
+        <!-- Aneis concentricos em perspectiva sob o sino -->
+        <g transform="translate(200, 108)">
+          <ellipse cx="0" cy="0" rx="38" ry="19" stroke="#FFD23F" stroke-opacity="0.72" stroke-width="1.35" filter="url(#waveGlow)"/>
+          <ellipse cx="0" cy="0" rx="60" ry="30" stroke="#FFD23F" stroke-opacity="0.34" stroke-width="1.05"/>
+          <ellipse cx="0" cy="0" rx="84" ry="42" stroke="#FFD23F" stroke-opacity="0.14" stroke-width="0.9"/>
+        </g>
+
+        <!-- Ondas laterais de alerta -->
+        <g stroke="#FFD23F" stroke-linecap="round" fill="none" filter="url(#waveGlow)">
+          <path d="M167 52 C161 59 161 71 167 78" stroke-width="2.5" stroke-opacity="0.92"/>
+          <path d="M159 46 C150 56 150 74 159 84" stroke-width="2" stroke-opacity="0.52"/>
+          <path d="M233 52 C239 59 239 71 233 78" stroke-width="2.5" stroke-opacity="0.92"/>
+          <path d="M241 46 C250 56 250 74 241 84" stroke-width="2" stroke-opacity="0.52"/>
+        </g>
+
+        <!-- Sino luminoso central -->
+        <g filter="url(#bellGlow)">
+          <!-- Topo / argola -->
+          <circle cx="200" cy="46" r="4.5" fill="#FFE680"/>
+          <!-- Corpo do sino -->
+          <path d="M200 49 C185.5 49 177.5 60 177.5 74.5 L177.5 85 C177.5 89.5 174 93.8 170.5 96.2 C169 97.2 169.7 99.6 171.6 99.6 L228.4 99.6 C230.3 99.6 231 97.2 229.5 96.2 C226 93.8 222.5 89.5 222.5 85 L222.5 74.5 C222.5 60 214.5 49 200 49 Z" fill="url(#sinoCorpo)"/>
+          <!-- Brilho sutil na curva -->
+          <path d="M189 59 C184.5 63.5 183 70.5 183 79" stroke="#FFF9D6" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.55"/>
+          <!-- Badalo -->
+          <path d="M192.5 102.5 C193.5 107.2 196.4 109.8 200 109.8 C203.6 109.8 206.5 107.2 207.5 102.5 Z" fill="#FFD23F"/>
+        </g>
+
+        <!-- Integracao suave com as bordas e fundo #111111 -->
+        <rect width="400" height="172" fill="url(#vinhetaBorda)"/>
+        <rect width="400" height="172" fill="url(#fadeBase)"/>
+      </svg>
+    </div>
+
+    <div class="hero-cabecalho">
+      <h1>Avisos no celular</h1>
+      <p class="subtitulo-pagina">Escolha quais alertas receber para não perder nenhuma carona ou mensagem.</p>
+    </div>
+  </section>
+
+  <main class="conteudo">
+    <h2 class="secao-titulo">Caronas e entregas</h2>
+    <div class="lista-avisos">
+      <!-- 1. Novas caronas na rota -->
+      <div class="card-aviso ativo" data-card="novasCaronas">
+        <label class="card-linha" for="toggle-novasCaronas">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 12.5l1.3-4.2A2 2 0 0 1 9.2 7h5.6a2 2 0 0 1 1.9 1.3l1.3 4.2"/>
+              <rect x="5" y="12" width="14" height="4.5" rx="1.6"/>
+              <circle cx="8" cy="14.2" r="0.8" fill="currentColor" stroke="none"/>
+              <circle cx="16" cy="14.2" r="0.8" fill="currentColor" stroke="none"/>
+              <path d="M6.5 20.5l1.8-3.2"/>
+              <path d="M17.5 20.5l-1.8-3.2"/>
+              <path d="M12 18.2v2.3"/>
+            </svg>
+          </div>
+          <div class="info-aviso">
+            <div class="titulo-aviso">Novas caronas na rota</div>
+            <div class="desc-aviso">Ibirapitanga, Itamaraty e região</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-novasCaronas" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 2. Atualizacoes da viagem -->
+      <div class="card-aviso ativo" data-card="atualizacoesViagem">
+        <label class="card-linha" for="toggle-atualizacoesViagem">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4.5" width="16" height="15" rx="2.5"/>
+              <path d="M8 2.8v3.2M14 2.8v3.2M3 9.2h16"/>
+              <circle cx="17.5" cy="17.2" r="4" fill="#171719" stroke="currentColor" stroke-width="1.9"/>
+              <path d="M17.5 15.4v2"/>
+              <circle cx="17.5" cy="19.1" r="0.55" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div class="info-aviso">
+            <div class="titulo-aviso">Atualizações da viagem</div>
+            <div class="desc-aviso">Confirmações, horários e cancelamentos</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-atualizacoesViagem" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 3. Encomendas -->
+      <div class="card-aviso ativo" data-card="encomendas">
+        <label class="card-linha" for="toggle-encomendas">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2l8-4.4z"/>
+              <path d="M12 11.8l8-4.6"/>
+              <path d="M12 11.8L4 7.2"/>
+              <path d="M12 11.8v9.4"/>
+              <path d="M16 5l-8 4.5"/>
+            </svg>
+          </div>
+          <div class="info-aviso">
+            <div class="titulo-aviso">Encomendas</div>
+            <div class="desc-aviso">Pedidos e status de entregas</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-encomendas" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <h2 class="secao-titulo">Mensagens e horário</h2>
+    <div class="lista-avisos">
+      <!-- 4. Mensagens no chat -->
+      <div class="card-aviso ativo" data-card="mensagensChat">
+        <label class="card-linha" for="toggle-mensagensChat">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h9A2.5 2.5 0 0 1 18 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9.2l-3.6 2.8A.6.6 0 0 1 4.6 15.3V13A2.5 2.5 0 0 1 4 11.4V5.5zm4 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm3 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm3 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+              <path d="M19.5 8.5H20a2 2 0 0 1 2 2v5.4c0 .6-.2 1.1-.6 1.5v1.9a.55.55 0 0 1-.9.42L17.4 17.5h-5.1a2 2 0 0 1-1.9-1.4h5.1a3.8 3.8 0 0 0 3.8-3.8V8.5h.2z" opacity="0.72"/>
+            </svg>
+          </div>
+          <div class="info-aviso">
+            <div class="titulo-aviso">Mensagens no chat</div>
+            <div class="desc-aviso">Respostas de motoristas e passageiros</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-mensagensChat" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 5. Modo silencioso -->
+      <div class="card-aviso" data-card="modoSilencioso">
+        <label class="card-linha" for="toggle-modoSilencioso">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.2 14.8A8.3 8.3 0 0 1 9.2 3.8a.7.7 0 0 0-.86-.86A9.3 9.3 0 1 0 21.06 15.66a.7.7 0 0 0-.86-.86z"/>
+            </svg>
+          </div>
+          <div class="info-aviso">
+            <div class="titulo-aviso">Modo silencioso</div>
+            <div class="desc-aviso" id="desc-silencioso">Pausar alertas entre 22h e 07h</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-modoSilencioso" role="switch">
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+
+        <div class="horario-silencioso" id="horario-silencioso">
+          <div class="campo-hora">
+            <label for="hora-inicio">Início da pausa</label>
+            <input type="time" id="hora-inicio" value="22:00">
+          </div>
+          <div class="campo-hora">
+            <label for="hora-fim">Fim da pausa</label>
+            <input type="time" id="hora-fim" value="07:00">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controle discreto de permissao e teste de notificacao no aparelho -->
+    <div class="rodape-teste">
+      <div class="rodape-teste-info">
+        <div class="rodape-teste-titulo">Notificações do navegador</div>
+        <div class="rodape-teste-status" id="status-permissao">Verificando permissão do aparelho...</div>
+      </div>
+      <button type="button" class="btn-testar" id="btn-testar">Testar aviso</button>
+    </div>
+  </main>
+
+  <div class="barra-inferior">
+    <div class="barra-inferior-inner">
+      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var CHAVE_AVISOS = "lite_avisos_config";
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var toggles = {
+        novasCaronas: $("toggle-novasCaronas"),
+        atualizacoesViagem: $("toggle-atualizacoesViagem"),
+        encomendas: $("toggle-encomendas"),
+        mensagensChat: $("toggle-mensagensChat"),
+        modoSilencioso: $("toggle-modoSilencioso")
+      };
+
+      var horaInicio = $("hora-inicio");
+      var horaFim = $("hora-fim");
+      var descSilencioso = $("desc-silencioso");
+      var statusPermissao = $("status-permissao");
+      var btnTestar = $("btn-testar");
+      var btnSalvar = $("btn-salvar");
+      var toastAviso = $("toast-aviso");
+
+      var timerToast = null;
+
+      var configPadrao = {
+        novasCaronas: true,
+        atualizacoesViagem: true,
+        encomendas: true,
+        mensagensChat: true,
+        modoSilencioso: false,
+        silenciosoInicio: "22:00",
+        silenciosoFim: "07:00"
+      };
+
+      var config = {};
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function formatarHoraCurta(hhmm) {
+        if (!hhmm || hhmm.indexOf(":") === -1) return hhmm || "";
+        var partes = hhmm.split(":");
+        var h = partes[0];
+        var m = partes[1];
+        return m === "00" ? (h + "h") : (h + "h" + m);
+      }
+
+      function atualizarTextoSilencioso() {
+        var ini = formatarHoraCurta(horaInicio.value || "22:00");
+        var fim = formatarHoraCurta(horaFim.value || "07:00");
+        descSilencioso.textContent = "Pausar alertas entre " + ini + " e " + fim;
+      }
+
+      function atualizarVisualCards() {
+        var chaves = Object.keys(toggles);
+        for (var i = 0; i < chaves.length; i++) {
+          var k = chaves[i];
+          var card = document.querySelector('[data-card="' + k + '"]');
+          if (card && toggles[k]) {
+            card.classList.toggle("ativo", toggles[k].checked);
+          }
+        }
+        atualizarTextoSilencioso();
+      }
+
+      function lerDaTela() {
+        return {
+          novasCaronas: toggles.novasCaronas.checked,
+          atualizacoesViagem: toggles.atualizacoesViagem.checked,
+          encomendas: toggles.encomendas.checked,
+          mensagensChat: toggles.mensagensChat.checked,
+          modoSilencioso: toggles.modoSilencioso.checked,
+          silenciosoInicio: horaInicio.value || "22:00",
+          silenciosoFim: horaFim.value || "07:00"
+        };
+      }
+
+      function salvarNoStorage() {
+        config = lerDaTela();
+        try {
+          localStorage.setItem(CHAVE_AVISOS, JSON.stringify(config));
+        } catch (e) {}
+      }
+
+      function carregar() {
+        var salvo = null;
+        try {
+          var bruto = localStorage.getItem(CHAVE_AVISOS);
+          if (bruto) {
+            salvo = JSON.parse(bruto);
+          }
+        } catch (e) {
+          salvo = null;
+        }
+
+        config = {
+          novasCaronas: salvo && typeof salvo.novasCaronas === "boolean" ? salvo.novasCaronas : configPadrao.novasCaronas,
+          atualizacoesViagem: salvo && typeof salvo.atualizacoesViagem === "boolean" ? salvo.atualizacoesViagem : configPadrao.atualizacoesViagem,
+          encomendas: salvo && typeof salvo.encomendas === "boolean" ? salvo.encomendas : configPadrao.encomendas,
+          mensagensChat: salvo && typeof salvo.mensagensChat === "boolean" ? salvo.mensagensChat : configPadrao.mensagensChat,
+          modoSilencioso: salvo && typeof salvo.modoSilencioso === "boolean" ? salvo.modoSilencioso : configPadrao.modoSilencioso,
+          silenciosoInicio: salvo && salvo.silenciosoInicio ? salvo.silenciosoInicio : configPadrao.silenciosoInicio,
+          silenciosoFim: salvo && salvo.silenciosoFim ? salvo.silenciosoFim : configPadrao.silenciosoFim
+        };
+
+        toggles.novasCaronas.checked = config.novasCaronas;
+        toggles.atualizacoesViagem.checked = config.atualizacoesViagem;
+        toggles.encomendas.checked = config.encomendas;
+        toggles.mensagensChat.checked = config.mensagensChat;
+        toggles.modoSilencioso.checked = config.modoSilencioso;
+        horaInicio.value = config.silenciosoInicio;
+        horaFim.value = config.silenciosoFim;
+
+        atualizarVisualCards();
+      }
+
+      function atualizarStatusPermissao() {
+        if (typeof window.Notification === "undefined") {
+          statusPermissao.textContent = "Preferências salvas localmente neste aparelho.";
+          btnTestar.textContent = "Testar";
+          return;
+        }
+        var perm = Notification.permission;
+        if (perm === "granted") {
+          statusPermissao.textContent = "Alertas liberados neste dispositivo.";
+          btnTestar.textContent = "Testar aviso";
+        } else if (perm === "denied") {
+          statusPermissao.textContent = "Bloqueado nas configurações do navegador.";
+          btnTestar.textContent = "Como liberar";
+        } else {
+          statusPermissao.textContent = "Toque para liberar alertas neste celular.";
+          btnTestar.textContent = "Ativar avisos";
+        }
+      }
+
+      function dispararNotificacaoTeste() {
+        try {
+          new Notification("Lite Caronas", {
+            body: "Avisos ativados! Você receberá alertas de caronas e mensagens por aqui.",
+            icon: "icons/icone-192.png"
+          });
+          mostrarToast("Aviso de teste enviado!");
+        } catch (e) {
+          mostrarToast("Alertas liberados neste aparelho!");
+        }
+      }
+
+      function solicitarOuTestarPermissao(mostrarAvisoSucesso) {
+        if (typeof window.Notification === "undefined") {
+          if (mostrarAvisoSucesso) {
+            mostrarToast("Este navegador não suporta alertas push, mas suas escolhas foram salvas.");
+          }
+          return;
+        }
+
+        if (Notification.permission === "granted") {
+          if (mostrarAvisoSucesso) {
+            dispararNotificacaoTeste();
+          }
+          return;
+        }
+
+        if (Notification.permission === "denied") {
+          if (mostrarAvisoSucesso) {
+            mostrarToast("Libere as notificações nas configurações do navegador.");
+          }
+          return;
+        }
+
+        Notification.requestPermission().then(function (resultado) {
+          atualizarStatusPermissao();
+          if (resultado === "granted") {
+            if (mostrarAvisoSucesso) {
+              dispararNotificacaoTeste();
+            } else {
+              mostrarToast("Preferências salvas e alertas ativados!");
+            }
+          } else if (mostrarAvisoSucesso) {
+            mostrarToast("Permissão não concedida no navegador.");
+          }
+        }).catch(function () {
+          atualizarStatusPermissao();
+        });
+      }
+
+      var chaves = Object.keys(toggles);
+      for (var i = 0; i < chaves.length; i++) {
+        (function (input) {
+          input.addEventListener("change", function () {
+            atualizarVisualCards();
+            salvarNoStorage();
+          });
+        })(toggles[chaves[i]]);
+      }
+
+      horaInicio.addEventListener("change", function () {
+        atualizarTextoSilencioso();
+        salvarNoStorage();
+      });
+
+      horaFim.addEventListener("change", function () {
+        atualizarTextoSilencioso();
+        salvarNoStorage();
+      });
+
+      btnTestar.addEventListener("click", function () {
+        solicitarOuTestarPermissao(true);
+      });
+
+      btnSalvar.addEventListener("click", function () {
+        salvarNoStorage();
+        var algumAtivo = config.novasCaronas || config.atualizacoesViagem || config.encomendas || config.mensagensChat;
+        if (algumAtivo && typeof window.Notification !== "undefined" && Notification.permission === "default") {
+          solicitarOuTestarPermissao(false);
+        } else {
+          mostrarToast("Preferências salvas!");
+        }
+      });
+
+      carregar();
+      atualizarStatusPermissao();
+    })();
+  </script>
+</body>
+</html>
