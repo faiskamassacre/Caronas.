@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Editar perfil - Lite Caronas</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+margin: 0;
+min-height: 100vh;
+background: #111111;
+color: #F5F5F5;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.topo-secundaria {
+position: sticky;
+top: 0;
+z-index: 20;
+display: flex;
+align-items: center;
+gap: 12px;
+padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+background: rgba(17, 17, 17, 0.92);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.botao-voltar {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 40px;
+height: 40px;
+border-radius: 50%;
+background: #1E1E1E;
+color: #F5F5F5;
+text-decoration: none;
+flex-shrink: 0;
+}
+
+.topo-secundaria h1 {
+margin: 0;
+font-size: 1.2rem;
+font-weight: 700;
+flex: 1;
+text-align: center;
+padding-right: 40px;
+}
+
+.conteudo-editar {
+max-width: 520px;
+margin: 0 auto;
+padding: 24px 18px calc(32px + env(safe-area-inset-bottom));
+display: flex;
+flex-direction: column;
+align-items: center;
+}
+
+/* Avatar com anel amarelo (#FFD23F) e bolinha de cÃĸmera */
+.avatar-area {
+position: relative;
+width: 112px;
+height: 112px;
+margin-bottom: 14px;
+}
+
+.avatar-anel {
+width: 100%;
+height: 100%;
+border-radius: 50%;
+border: 3px solid #FFD23F;
+box-shadow: 0 0 22px rgba(255, 210, 63, 0.28);
+background: #222328;
+overflow: hidden;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 2.1rem;
+font-weight: 700;
+color: #F5F5F5;
+}
+
+.avatar-anel img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+display: block;
+}
+
+.botao-foto {
+position: absolute;
+right: -2px;
+bottom: 2px;
+width: 34px;
+height: 34px;
+border-radius: 50%;
+border: 2px solid #111111;
+background: #FFD23F;
+color: #111111;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+}
+
+.nome-destaque {
+margin: 0 0 26px;
+font-size: 1.35rem;
+font-weight: 700;
+color: #F5F5F5;
+text-align: center;
+}
+
+.form-editar {
+width: 100%;
+display: flex;
+flex-direction: column;
+gap: 14px;
+}
+
+.campo-box {
+background: #1A1A1A;
+border: 1px solid rgba(255, 255, 255, 0.12);
+border-radius: 14px;
+padding: 10px 14px 12px;
+display: flex;
+flex-direction: column;
+gap: 4px;
+transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.campo-box:focus-within {
+border-color: #FFD23F;
+box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.25);
+}
+
+.campo-box label {
+font-size: 0.78rem;
+font-weight: 500;
+color: #9A9A9E;
+transition: color 0.15s ease;
+}
+
+.campo-box:focus-within label {
+color: #FFD23F;
+}
+
+.campo-box input,
+.campo-box textarea {
+width: 100%;
+border: none;
+outline: none;
+background: transparent;
+color: #F5F5F5;
+font-family: inherit;
+font-size: 1rem;
+line-height: 1.35;
+caret-color: #FFD23F;
+padding: 0;
+resize: none;
+}
+
+.campo-box input::placeholder,
+.campo-box textarea::placeholder {
+color: #636366;
+}
+
+.botao-salvar {
+margin-top: 10px;
+width: 100%;
+min-height: 54px;
+border: none;
+border-radius: 999px;
+background: #FFD23F;
+color: #111111;
+font-family: inherit;
+font-size: 1rem;
+font-weight: 700;
+cursor: pointer;
+transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.botao-salvar:active {
+transform: scale(0.99);
+}
+
+.botao-salvar:disabled {
+opacity: 0.6;
+cursor: default;
+}
+
+.aviso-salvo {
+margin: 12px 0 0;
+font-size: 0.875rem;
+color: #FFD23F;
+min-height: 20px;
+text-align: center;
+}
+</style>
+</head>
+<body>
+<header class="topo-secundaria">
+<a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M15 18l-6-6 6-6"></path>
+</svg>
+</a>
+<h1>Editar perfil</h1>
+</header>
+
+<main class="conteudo-editar">
+<div class="avatar-area">
+<div class="avatar-anel" id="avatar-preview">MS</div>
+<label class="botao-foto" for="input-foto" aria-label="Alterar foto de perfil">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+<circle cx="12" cy="13" r="4"></circle>
+</svg>
+</label>
+<input type="file" id="input-foto" accept="image/*" hidden>
+</div>
+
+<h2 class="nome-destaque" id="nome-destaque">Mattheus Santos</h2>
+
+<form class="form-editar" id="form-editar-perfil">
+<div class="campo-box">
+<label for="campo-nome">Nome Completo</label>
+<input type="text" id="campo-nome" name="nome" placeholder="Seu nome completo" required>
+</div>
+
+<div class="campo-box">
+<label for="campo-telefone">Telefone</label>
+<input type="tel" id="campo-telefone" name="telefone" placeholder="(00) 00000-0000">
+</div>
+
+<div class="campo-box">
+<label for="campo-email">E-mail</label>
+<input type="email" id="campo-email" name="email" placeholder="seuemail@exemplo.com">
+</div>
+
+<div class="campo-box">
+<label for="campo-nascimento">Data de nascimento (Opcional)</label>
+<input type="text" id="campo-nascimento" name="nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+</div>
+
+<div class="campo-box">
+<label for="campo-bio">Bio (Opcional)</label>
+<textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre vocÃĒ nas caronas..."></textarea>
+</div>
+
+<button type="submit" class="botao-salvar" id="botao-salvar">Salvar</button>
+<p class="aviso-salvo" id="aviso-salvo" aria-live="polite"></p>
+</form>
+</main>
+
+<script>
+const CHAVE_PERFIL = "lite_perfil_usuario";
+
+const campoNome = document.getElementById("campo-nome");
+const campoTelefone = document.getElementById("campo-telefone");
+const campoEmail = document.getElementById("campo-email");
+const campoNascimento = document.getElementById("campo-nascimento");
+const campoBio = document.getElementById("campo-bio");
+const nomeDestaque = document.getElementById("nome-destaque");
+const avatarPreview = document.getElementById("avatar-preview");
+const inputFoto = document.getElementById("input-foto");
+const form = document.getElementById("form-editar-perfil");
+const botaoSalvar = document.getElementById("botao-salvar");
+const avisoSalvo = document.getElementById("aviso-salvo");
+
+let fotoAtual = "";
+
+function iniciais(nome) {
+const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
+if (partes.length === 0) return "LT";
+if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function atualizarAvatar(nome) {
+if (fotoAtual) {
+avatarPreview.innerHTML = <img src="${fotoAtual}" alt="Foto de perfil">;
+} else {
+avatarPreview.textContent = iniciais(nome);
+}
+}
+
+// Carregar dados salvos
+try {
+const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "{}");
+if (salvo.nome) campoNome.value = salvo.nome;
+if (salvo.telefone) campoTelefone.value = salvo.telefone;
+if (salvo.email) campoEmail.value = salvo.email;
+if (salvo.nascimento) campoNascimento.value = salvo.nascimento;
+if (salvo.bio) campoBio.value = salvo.bio;
+if (salvo.foto) fotoAtual = salvo.foto;
+nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
+atualizarAvatar(campoNome.value);
+} catch (e) {
+atualizarAvatar("");
+}
+
+// Atualizar nome e iniciais em tempo real
+campoNome.addEventListener("input", () => {
+nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
+if (!fotoAtual) atualizarAvatar(campoNome.value);
+});
+
+// PrÃŠvia da foto ao tocar na bolinha amarela
+inputFoto.addEventListener("change", () => {
+const arquivo = inputFoto.files && inputFoto.files[0];
+if (!arquivo) return;
+const leitor = new FileReader();
+leitor.onload = () => {
+fotoAtual = leitor.result;
+atualizarAvatar(campoNome.value);
+};
+leitor.readAsDataURL(arquivo);
+});
+
+// Salvar
+form.addEventListener("submit", (e) => {
+e.preventDefault();
+const nome = campoNome.value.trim();
+if (!nome) {
+avisoSalvo.textContent = "Preencha seu nome completo.";
+campoNome.focus();
+return;
+}
+
+botaoSalvar.disabled = true;
+botaoSalvar.textContent = "Salvando...";
+avisoSalvo.textContent = "";
+
+const dados = {
+nome,
+telefone: campoTelefone.value.trim(),
+email: campoEmail.value.trim(),
+nascimento: campoNascimento.value.trim(),
+bio: campoBio.value.trim(),
+foto: fotoAtual
+};
+
+localStorage.setItem(CHAVE_PERFIL, JSON.stringify(dados));
+
+setTimeout(() => {
+botaoSalvar.disabled = false;
+botaoSalvar.textContent = "Salvar";
+avisoSalvo.textContent = "Perfil salvo!";
+}, 300);
+});
+</script>
+</body>
+</html>
