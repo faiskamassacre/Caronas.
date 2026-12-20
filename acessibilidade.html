@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Acessibilidade - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg-app: #111111;
+      --bg-card: #171719;
+      --bg-card-hover: #1D1D21;
+      --bg-input: #141416;
+      --border-card: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #F5F5F5;
+      --text-secondary: #9A9A9F;
+      --text-muted: #8E8E93;
+      --accent: #FFD23F;
+      --accent-soft: rgba(255, 210, 63, 0.13);
+      --accent-border: rgba(255, 210, 63, 0.24);
+      --btn-height: 52px;
+      --pill-height: 36px;
+      --card-pad-y: 14px;
+    }
+
+    /* Escalas de fonte (aplicadas ao vivo) */
+    html {
+      font-size: 16px;
+    }
+
+    html.fonte-grande {
+      font-size: 18px;
+    }
+
+    html.fonte-extra {
+      font-size: 20px;
+    }
+
+    /* Modo alto contraste (aplicado ao vivo) */
+    html.alto-contraste {
+      --bg-app: #000000;
+      --bg-card: #121215;
+      --bg-card-hover: #1B1B20;
+      --bg-input: #0B0B0D;
+      --border-card: rgba(255, 255, 255, 0.36);
+      --border-strong: rgba(255, 210, 63, 0.65);
+      --text-primary: #FFFFFF;
+      --text-secondary: #E4E4E8;
+      --text-muted: #D4D4DC;
+      --accent: #FFE047;
+      --accent-soft: rgba(255, 224, 71, 0.22);
+      --accent-border: rgba(255, 224, 71, 0.60);
+    }
+
+    /* Modo botoes ampliados (aplicado ao vivo) */
+    html.botoes-ampliados {
+      --btn-height: 58px;
+      --pill-height: 44px;
+      --card-pad-y: 17px;
+    }
+
+    /* Modo reduzir animacoes (aplicado ao vivo) */
+    html.reduzir-animacoes *,
+    html.reduzir-animacoes *::before,
+    html.reduzir-animacoes *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.sem-rolagem {
+      overflow: hidden;
+    }
+
+    /* ==========================================================
+       Topo minimalista com arco de luz dourado sutil (sem imagem)
+       Fiel a primeira opcao da primeira coluna
+       ========================================================== */
+    .hero-acessibilidade {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-app);
+      padding-bottom: 14px;
+    }
+
+    .hero-brilho-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-brilho-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .topo-wrap {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 16px 0;
+    }
+
+    .topo-linha {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .botao-voltar {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    html.botoes-ampliados .botao-voltar {
+      width: 46px;
+      height: 46px;
+    }
+
+    .botao-voltar:active {
+      background: rgba(54, 54, 60, 0.96);
+      transform: translateY(-50%) scale(0.94);
+    }
+
+    .hero-titulo {
+      margin: 0;
+      padding: 0 48px;
+      font-size: 1.48rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .subtitulo-pagina {
+      margin: 7px auto 0;
+      max-width: 340px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ==========================================================
+       Conteudo principal
+       ========================================================== */
+    .conteudo {
+      position: relative;
+      z-index: 5;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 6px 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    /* Cartao compacto de PREVIA ao vivo */
+    .card-previa {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: var(--card-pad-y) 16px;
+      margin-bottom: 18px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .card-previa:active {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-border);
+      transform: scale(0.99);
+    }
+
+    .previa-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .previa-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .previa-texto {
+      margin-top: 4px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.32;
+    }
+
+    .previa-seta {
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Secoes */
+    .secao-titulo {
+      margin: 20px 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .secao-titulo:first-of-type {
+      margin-top: 2px;
+    }
+
+    .lista-opcoes {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Card padrao de controle */
+    .card-opcao {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: var(--card-pad-y) 14px var(--card-pad-y) 17px;
+      overflow: hidden;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card-opcao::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--accent);
+      opacity: 0;
+      transform: scaleY(0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .card-opcao.ativo::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    .card-linha {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+    }
+
+    .card-linha-topo {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .icone-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: #232327;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #D1D1D6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    html.alto-contraste .icone-badge {
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+    }
+
+    .card-opcao.ativo .icone-badge {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .info-opcao {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .titulo-opcao {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.24;
+    }
+
+    .desc-opcao {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.32;
+    }
+
+    /* Seletor de tamanho de texto (Padrao / Grande / Extra) */
+    .pills-tamanho {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill-tamanho {
+      min-height: var(--pill-height);
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #1B1B1F;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+    }
+
+    .pill-tamanho:active {
+      transform: scale(0.96);
+    }
+
+    .pill-tamanho.ativo {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #111111;
+      font-weight: 700;
+    }
+
+    /* Switch (Toggle) */
+    .switch-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .switch-trilho {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: #333339;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: background 0.22s cubic-bezier(0.33, 1, 0.68, 1), border-color 0.22s ease;
+    }
+
+    html.alto-contraste .switch-trilho {
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .switch-bolinha {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+      transition: transform 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    .switch-wrap input:checked + .switch-trilho {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch-wrap input:checked + .switch-trilho .switch-bolinha {
+      transform: translateX(20px);
+    }
+
+    .switch-wrap input:focus-visible + .switch-trilho {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Acao discreta dentro de Apoio na viagem para escolher os detalhes */
+    .apoio-rodape {
+      display: none;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-opcao.ativo .apoio-rodape {
+      display: flex;
+    }
+
+    .chip-apoio {
+      border: 1px solid var(--border-strong);
+      background: #141417;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    html.botoes-ampliados .chip-apoio {
+      padding: 9px 13px;
+      font-size: 0.82rem;
+    }
+
+    .chip-apoio.selecionado {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Botao discreto de restaurar padrao */
+    .rodape-restaurar {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .btn-restaurar {
+      border: 1px solid var(--border-card);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-restaurar:active {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
+    .barra-inferior {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 30;
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, var(--bg-app) 100%);
+      pointer-events: none;
+    }
+
+    .barra-inferior-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-salvar {
+      width: 100%;
+      min-height: var(--btn-height);
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-salvar:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+
+    /* ==========================================================
+       Modal de Previa interativa ao vivo
+       ========================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms cubic-bezier(0.33, 1, 0.68, 1), visibility 220ms ease;
+    }
+
+    .modal-overlay.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms cubic-bezier(0.33, 1, 0.68, 1), visibility 260ms ease;
+    }
+
+    .modal-card {
+      position: relative;
+      overflow: hidden;
+      width: min(390px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 20px 18px 18px;
+      border-radius: 24px;
+      background: rgba(24, 24, 27, 0.98);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.80);
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 220ms cubic-bezier(0.33, 1, 0.68, 1), opacity 220ms ease;
+    }
+
+    .modal-overlay.aberto .modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      transition: transform 260ms cubic-bezier(0.33, 1, 0.68, 1), opacity 260ms ease;
+    }
+
+    .modal-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-titulo {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-fechar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .previa-exemplo-card {
+      position: relative;
+      padding: 15px 15px 15px 18px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .previa-exemplo-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--accent);
+    }
+
+    .previa-rota {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .previa-meta {
+      margin-top: 5px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+
+    .previa-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .previa-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .previa-resumo {
+      margin: 0 0 14px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Toast */
+    .toast-aviso {
+      position: fixed;
+      left: 50%;
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
+      z-index: 250;
+      transform: translate(-50%, 14px);
+      background: #232327;
+      border: 1px solid var(--accent-border);
+      color: #F5F5F5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast-aviso.visivel {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-acessibilidade">
+    <!-- Brilho dourado curvo e discreto no topo (sem imagem externa) -->
+    <div class="hero-brilho-bg" aria-hidden="true">
+      <svg viewBox="0 0 420 132" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin slice">
+        <defs>
+          <radialGradient id="haloTopo" cx="56%" cy="22%" r="58%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.20"/>
+            <stop offset="52%" stop-color="#D99B1E" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="arcoSuave" x1="80" y1="0" x2="420" y2="88" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0"/>
+            <stop offset="48%" stop-color="#FFD23F" stop-opacity="0.28"/>
+            <stop offset="82%" stop-color="#FFD23F" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#FFD23F" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="420" height="132" fill="url(#haloTopo)"/>
+        <path d="M40 8 Q230 -6 430 82" stroke="url(#arcoSuave)" stroke-width="1.4" fill="none"/>
+        <path d="M90 0 Q255 18 430 104" stroke="url(#arcoSuave)" stroke-width="24" stroke-opacity="0.16" fill="none"/>
+      </svg>
+    </div>
+
+    <header class="topo-wrap">
+      <div class="topo-linha">
+        <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </a>
+        <h1 class="hero-titulo">Acessibilidade</h1>
+      </div>
+      <p class="subtitulo-pagina">Ajuste leitura, toques e apoio nas viagens.</p>
+    </header>
+  </section>
+
+  <main class="conteudo">
+    <!-- Card compacto de previa ao vivo -->
+    <button type="button" class="card-previa" id="btn-abrir-previa" aria-label="Abrir prévia detalhada de visualização">
+      <div class="previa-info">
+        <div class="previa-tag">Prévia</div>
+        <div class="previa-texto" id="previa-resumo-linha">Exemplo de visualização</div>
+      </div>
+      <span class="previa-seta" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18l6-6-6-6"></path>
+        </svg>
+      </span>
+    </button>
+
+    <h2 class="secao-titulo">Visual e leitura</h2>
+    <div class="lista-opcoes">
+      <!-- 1. Tamanho do texto -->
+      <div class="card-opcao ativo" id="card-tamanho">
+        <div class="card-linha-topo">
+          <div class="icone-badge" aria-hidden="true">Aa</div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Tamanho do texto</div>
+            <div class="pills-tamanho" role="radiogroup" aria-label="Tamanho do texto">
+              <button type="button" class="pill-tamanho ativo" data-tamanho="padrao" role="radio" aria-checked="true">Padrão</button>
+              <button type="button" class="pill-tamanho" data-tamanho="grande" role="radio" aria-checked="false">Grande</button>
+              <button type="button" class="pill-tamanho" data-tamanho="extra" role="radio" aria-checked="false">Extra</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Alto contraste -->
+      <div class="card-opcao" data-card="altoContraste">
+        <label class="card-linha" for="toggle-altoContraste">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="8.5"></circle>
+              <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Alto contraste</div>
+            <div class="desc-opcao">Textos e bordas mais nítidos</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-altoContraste" role="switch">
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 3. Reduzir animacoes -->
+      <div class="card-opcao" data-card="reduzirAnimacoes">
+        <label class="card-linha" for="toggle-reduzirAnimacoes">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12h4"></path>
+              <path d="M5.5 8.5h3"></path>
+              <path d="M5.5 15.5h3"></path>
+              <path d="M12.5 8.5L19 12l-6.5 3.5V8.5z"></path>
+              <line x1="4.5" y1="4.5" x2="19.5" y2="19.5"></line>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Reduzir animações</div>
+            <div class="desc-opcao">Menos movimento nas telas e modais</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-reduzirAnimacoes" role="switch">
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <h2 class="secao-titulo">Toque e na carona</h2>
+    <div class="lista-opcoes">
+      <!-- 4. Botoes ampliados -->
+      <div class="card-opcao ativo" data-card="botoesAmpliados">
+        <label class="card-linha" for="toggle-botoesAmpliados">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 9.5a3.5 3.5 0 1 1 7 0"></path>
+              <path d="M11 10.5V7.8a1.2 1.2 0 1 1 2.4 0v5.2"></path>
+              <path d="M13.4 11.4a1.2 1.2 0 0 1 2.3.4v1"></path>
+              <path d="M15.7 12.2a1.2 1.2 0 0 1 2.1.7v2.4c0 2.7-2 4.7-4.8 4.7h-1.2c-1.8 0-3.2-.8-4.2-2.3l-1.9-3a1.2 1.2 0 0 1 1.9-1.4L11 16v-5.5"></path>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Botões ampliados</div>
+            <div class="desc-opcao">Áreas de toque maiores no app</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-botoesAmpliados" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 5. Apoio na viagem -->
+      <div class="card-opcao ativo" data-card="apoioViagem">
+        <label class="card-linha" for="toggle-apoioViagem">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9.5" cy="5.5" r="1.7" fill="currentColor" stroke="none"></circle>
+              <path d="M9.5 9v4.2h4.2l1.8 4.3"></path>
+              <path d="M7.2 11.5a4.2 4.2 0 1 0 5.6 5.2"></path>
+              <rect x="14" y="4" width="6.5" height="5" rx="1.2"></rect>
+              <path d="M16 6.5h2.5"></path>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Apoio na viagem</div>
+            <div class="desc-opcao" id="desc-apoio">Embarque, bagagem ou chat por texto</div>
+          </div>
+          <span class="switch-wrap">
+            <input type="checkbox" id="toggle-apoioViagem" role="switch" checked>
+            <span class="switch-trilho"><span class="switch-bolinha"></span></span>
+          </span>
+        </label>
+
+        <!-- Sub-opcoes praticas para avisar o motorista -->
+        <div class="apoio-rodape" id="opcoes-apoio" role="group" aria-label="Preferências de apoio na viagem">
+          <button type="button" class="chip-apoio selecionado" data-apoio="chatTexto" aria-pressed="true">Chat por texto</button>
+          <button type="button" class="chip-apoio" data-apoio="ajudaEmbarque" aria-pressed="false">Ajuda no embarque</button>
+          <button type="button" class="chip-apoio" data-apoio="cadeiraDobravel" aria-pressed="false">Cadeira / andador</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rodape-restaurar">
+      <button type="button" class="btn-restaurar" id="btn-restaurar">Restaurar padrão</button>
+    </div>
+  </main>
+
+  <div class="barra-inferior">
+    <div class="barra-inferior-inner">
+      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+    </div>
+  </div>
+
+  <!-- Modal Previa Detalhada -->
+  <div class="modal-overlay" id="modal-previa" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-previa-titulo">
+    <div class="modal-card">
+      <div class="modal-topo">
+        <h2 class="modal-titulo" id="modal-previa-titulo">Prévia de visualização</h2>
+        <button type="button" class="modal-fechar" id="btn-fechar-previa" aria-label="Fechar prévia">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="previa-exemplo-card">
+        <div class="previa-rota">Ibirapitanga → Itabuna · 07:30</div>
+        <div class="previa-meta">Carlos Silva · Onix Prata · R$ 25 por pessoa</div>
+        <div class="previa-badges" id="previa-badges"></div>
+      </div>
+
+      <p class="previa-resumo" id="previa-resumo-modal"></p>
+      <button type="button" class="btn-salvar" id="btn-entendi-previa">Fechar prévia</button>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var toggleAltoContraste = $("toggle-altoContraste");
+      var toggleReduzirAnimacoes = $("toggle-reduzirAnimacoes");
+      var toggleBotoesAmpliados = $("toggle-botoesAmpliados");
+      var toggleApoioViagem = $("toggle-apoioViagem");
+
+      var descApoio = $("desc-apoio");
+      var previaResumoLinha = $("previa-resumo-linha");
+      var btnAbrirPrevia = $("btn-abrir-previa");
+      var modalPrevia = $("modal-previa");
+      var btnFecharPrevia = $("btn-fechar-previa");
+      var btnEntendiPrevia = $("btn-entendi-previa");
+      var previaBadges = $("previa-badges");
+      var previaResumoModal = $("previa-resumo-modal");
+
+      var btnRestaurar = $("btn-restaurar");
+      var btnSalvar = $("btn-salvar");
+      var toastAviso = $("toast-aviso");
+
+      var timerToast = null;
+
+      var configPadrao = {
+        tamanhoTexto: "padrao",
+        altoContraste: false,
+        reduzirAnimacoes: false,
+        botoesAmpliados: true,
+        apoioViagem: true,
+        apoios: {
+          chatTexto: true,
+          ajudaEmbarque: false,
+          cadeiraDobravel: false
+        }
+      };
+
+      var config = JSON.parse(JSON.stringify(configPadrao));
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function aplicarNoDocumento() {
+        var root = document.documentElement;
+        root.classList.remove("fonte-grande", "fonte-extra");
+        if (config.tamanhoTexto === "grande") {
+          root.classList.add("fonte-grande");
+        } else if (config.tamanhoTexto === "extra") {
+          root.classList.add("fonte-extra");
+        }
+
+        root.classList.toggle("alto-contraste", Boolean(config.altoContraste));
+        root.classList.toggle("reduzir-animacoes", Boolean(config.reduzirAnimacoes));
+        root.classList.toggle("botoes-ampliados", Boolean(config.botoesAmpliados));
+      }
+
+      function nomesApoiosSelecionados() {
+        var lista = [];
+        if (config.apoios.chatTexto) lista.push("Chat por texto");
+        if (config.apoios.ajudaEmbarque) lista.push("Ajuda no embarque");
+        if (config.apoios.cadeiraDobravel) lista.push("Cadeira / andador");
+        return lista;
+      }
+
+      function atualizarUI() {
+        // Pills de tamanho de texto
+        var pills = document.querySelectorAll(".pill-tamanho");
+        for (var i = 0; i < pills.length; i++) {
+          var ativo = pills[i].getAttribute("data-tamanho") === config.tamanhoTexto;
+          pills[i].classList.toggle("ativo", ativo);
+          pills[i].setAttribute("aria-checked", ativo ? "true" : "false");
+        }
+
+        // Toggles e destaque dos cards
+        toggleAltoContraste.checked = config.altoContraste;
+        toggleReduzirAnimacoes.checked = config.reduzirAnimacoes;
+        toggleBotoesAmpliados.checked = config.botoesAmpliados;
+        toggleApoioViagem.checked = config.apoioViagem;
+
+        var mapaCards = {
+          altoContraste: config.altoContraste,
+          reduzirAnimacoes: config.reduzirAnimacoes,
+          botoesAmpliados: config.botoesAmpliados,
+          apoioViagem: config.apoioViagem
+        };
+
+        var chaves = Object.keys(mapaCards);
+        for (var j = 0; j < chaves.length; j++) {
+          var card = document.querySelector('[data-card="' + chaves[j] + '"]');
+          if (card) {
+            card.classList.toggle("ativo", Boolean(mapaCards[chaves[j]]));
+          }
+        }
+
+        // Chips de apoio
+        var chips = document.querySelectorAll(".chip-apoio");
+        for (var c = 0; c < chips.length; c++) {
+          var chaveApoio = chips[c].getAttribute("data-apoio");
+          var sel = Boolean(config.apoios[chaveApoio]);
+          chips[c].classList.toggle("selecionado", sel);
+          chips[c].setAttribute("aria-pressed", sel ? "true" : "false");
+        }
+
+        // Descricao do card de apoio
+        if (!config.apoioViagem) {
+          descApoio.textContent = "Embarque, bagagem ou chat por texto";
+        } else {
+          var selecionados = nomesApoiosSelecionados();
+          descApoio.textContent = selecionados.length
+            ? selecionados.join(" · ")
+            : "Embarque, bagagem ou chat por texto";
+        }
+
+        // Linha do card de previa
+        var labelTam = config.tamanhoTexto === "extra"
+          ? "Texto extra"
+          : (config.tamanhoTexto === "grande" ? "Texto grande" : "Exemplo de visualização");
+        if (config.altoContraste && config.tamanhoTexto !== "padrao") {
+          previaResumoLinha.textContent = labelTam + " · Alto contraste ativo";
+        } else if (config.altoContraste) {
+          previaResumoLinha.textContent = "Exemplo de visualização · Alto contraste";
+        } else {
+          previaResumoLinha.textContent = labelTam;
+        }
+
+        aplicarNoDocumento();
+      }
+
+      function salvarNoStorage() {
+        try {
+          localStorage.setItem(CHAVE_ACESSIBILIDADE, JSON.stringify(config));
+        } catch (e) {}
+      }
+
+      function carregar() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_ACESSIBILIDADE);
+          if (bruto) {
+            var salvo = JSON.parse(bruto);
+            if (salvo && typeof salvo === "object") {
+              config.tamanhoTexto = salvo.tamanhoTexto === "grande" || salvo.tamanhoTexto === "extra"
+                ? salvo.tamanhoTexto
+                : "padrao";
+              config.altoContraste = typeof salvo.altoContraste === "boolean" ? salvo.altoContraste : configPadrao.altoContraste;
+              config.reduzirAnimacoes = typeof salvo.reduzirAnimacoes === "boolean" ? salvo.reduzirAnimacoes : configPadrao.reduzirAnimacoes;
+              config.botoesAmpliados = typeof salvo.botoesAmpliados === "boolean" ? salvo.botoesAmpliados : configPadrao.botoesAmpliados;
+              config.apoioViagem = typeof salvo.apoioViagem === "boolean" ? salvo.apoioViagem : configPadrao.apoioViagem;
+              if (salvo.apoios && typeof salvo.apoios === "object") {
+                config.apoios.chatTexto = Boolean(salvo.apoios.chatTexto);
+                config.apoios.ajudaEmbarque = Boolean(salvo.apoios.ajudaEmbarque);
+                config.apoios.cadeiraDobravel = Boolean(salvo.apoios.cadeiraDobravel);
+              }
+            }
+          }
+        } catch (e) {}
+        atualizarUI();
+      }
+
+      function abrirModalPrevia() {
+        var badgesHTML = '<span class="previa-badge">Carona confirmada</span>';
+        if (config.apoioViagem) {
+          var selecionados = nomesApoiosSelecionados();
+          for (var i = 0; i < selecionados.length; i++) {
+            badgesHTML += '<span class="previa-badge">' + selecionados[i] + '</span>';
+          }
+        }
+        previaBadges.innerHTML = badgesHTML;
+
+        var detalhes = [];
+        detalhes.push("Fonte: " + (config.tamanhoTexto === "extra" ? "Extra" : (config.tamanhoTexto === "grande" ? "Grande" : "Padrão")));
+        detalhes.push("Contraste: " + (config.altoContraste ? "Alto" : "Padrão"));
+        detalhes.push("Botões: " + (config.botoesAmpliados ? "Ampliados" : "Padrão"));
+        detalhes.push("Animações: " + (config.reduzirAnimacoes ? "Reduzidas" : "Normais"));
+        previaResumoModal.textContent = detalhes.join(" · ");
+
+        document.body.classList.add("sem-rolagem");
+        modalPrevia.classList.add("aberto");
+        modalPrevia.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharModalPrevia() {
+        modalPrevia.classList.remove("aberto");
+        modalPrevia.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+      }
+
+      // Eventos das pills de tamanho
+      var pills = document.querySelectorAll(".pill-tamanho");
+      for (var p = 0; p < pills.length; p++) {
+        (function (pill) {
+          pill.addEventListener("click", function () {
+            config.tamanhoTexto = pill.getAttribute("data-tamanho");
+            atualizarUI();
+            salvarNoStorage();
+          });
+        })(pills[p]);
+      }
+
+      // Eventos dos toggles
+      toggleAltoContraste.addEventListener("change", function () {
+        config.altoContraste = toggleAltoContraste.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      toggleReduzirAnimacoes.addEventListener("change", function () {
+        config.reduzirAnimacoes = toggleReduzirAnimacoes.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      toggleBotoesAmpliados.addEventListener("change", function () {
+        config.botoesAmpliados = toggleBotoesAmpliados.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      toggleApoioViagem.addEventListener("change", function () {
+        config.apoioViagem = toggleApoioViagem.checked;
+        atualizarUI();
+        salvarNoStorage();
+      });
+
+      // Eventos dos chips de apoio na viagem
+      var chipsApoio = document.querySelectorAll(".chip-apoio");
+      for (var k = 0; k < chipsApoio.length; k++) {
+        (function (chip) {
+          chip.addEventListener("click", function () {
+            var chave = chip.getAttribute("data-apoio");
+            config.apoios[chave] = !config.apoios[chave];
+            atualizarUI();
+            salvarNoStorage();
+          });
+        })(chipsApoio[k]);
+      }
+
+      btnAbrirPrevia.addEventListener("click", abrirModalPrevia);
+      btnFecharPrevia.addEventListener("click", fecharModalPrevia);
+      btnEntendiPrevia.addEventListener("click", fecharModalPrevia);
+      modalPrevia.addEventListener("click", function (e) {
+        if (e.target === modalPrevia) fecharModalPrevia();
+      });
+
+      btnRestaurar.addEventListener("click", function () {
+        config = {
+          tamanhoTexto: "padrao",
+          altoContraste: false,
+          reduzirAnimacoes: false,
+          botoesAmpliados: false,
+          apoioViagem: false,
+          apoios: {
+            chatTexto: false,
+            ajudaEmbarque: false,
+            cadeiraDobravel: false
+          }
+        };
+        atualizarUI();
+        salvarNoStorage();
+        mostrarToast("Configurações restauradas para o padrão.");
+      });
+
+      btnSalvar.addEventListener("click", function () {
+        salvarNoStorage();
+        mostrarToast("Preferências de acessibilidade salvas!");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && modalPrevia.classList.contains("aberto")) {
+          fecharModalPrevia();
+        }
+      });
+
+      carregar();
+    })();
+  </script>
+</body>
+</html>
