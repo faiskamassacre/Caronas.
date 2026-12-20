@@ -1635,3 +1635,21 @@ body.tela-viva:has(.mapa-fundo) {
 .topo-inicio::after {
   pointer-events: none !important;
 }
+/* Destrava o toque e o zoom no mapa */
+.topo-inicio {
+  pointer-events: none !important;
+}
+
+.topo-inicio a,
+.topo-inicio button,
+.topo-inicio input,
+.topo-inicio form,
+.topo-inicio .mapa-regiao,
+#mapa-vivo,
+#mapa-vivo * {
+  pointer-events: auto !important;
+}
+
+#mapa-vivo {
+  touch-action: none !important;
+}
