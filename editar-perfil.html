@@ -1,1522 +1,904 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Editar perfil - Lite Caronas</title>
-<meta name="theme-color" content="#111111">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icone-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>
-* {
-box-sizing: border-box;
--webkit-tap-highlight-color: transparent;
-}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Editar perfil - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-body {
-margin: 0;
-min-height: 100vh;
-background: #111111;
-color: #F5F5F5;
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #111111;
+      color: #F5F5F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
-.topo-secundaria {
-position: sticky;
-top: 0;
-z-index: 20;
-display: flex;
-align-items: center;
-gap: 12px;
-padding: max(14px, env(safe-area-inset-top)) 16px 14px;
-background: rgba(17, 17, 17, 0.92);
-backdrop-filter: blur(12px);
--webkit-backdrop-filter: blur(12px);
-border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
+    .topo-secundaria {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+      background: rgba(17, 17, 17, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
 
-.botao-voltar {
-display: inline-flex;
-align-items: center;
-justify-content: center;
-width: 40px;
-height: 40px;
-border-radius: 50%;
-background: #1E1E1E;
-color: #F5F5F5;
-text-decoration: none;
-flex-shrink: 0;
-}
+    .botao-voltar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #1E1E1E;
+      color: #F5F5F5;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
 
-.topo-secundaria h1 {
-margin: 0;
-font-size: 1.2rem;
-font-weight: 700;
-flex: 1;
-text-align: center;
-padding-right: 40px;
-}
+    .topo-secundaria h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      flex: 1;
+      text-align: center;
+      padding-right: 40px;
+    }
 
-.conteudo-editar {
-max-width: 520px;
-margin: 0 auto;
-padding: 24px 18px calc(32px + env(safe-area-inset-bottom));
-display: flex;
-flex-direction: column;
-align-items: center;
-}
+    .conteudo-editar {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 24px 18px calc(32px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
-/* Avatar inteiro clicável com reação ao toque e pulso dourado */
-.avatar-area {
-position: relative;
-width: 112px;
-height: 112px;
-margin-bottom: 14px;
-padding: 0;
-border: none;
-background: transparent;
-cursor: pointer;
-border-radius: 50%;
-transition: transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
-}
+    /* Avatar inteiro clicavel com reacao ao toque e pulso dourado */
+    .avatar-area {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin-bottom: 14px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
+    }
 
-.avatar-area:active {
-transform: scale(0.95);
-}
+    .avatar-area:active {
+      transform: scale(0.95);
+    }
 
-.avatar-pulso {
-position: absolute;
-inset: -4px;
-border-radius: 50%;
-border: 2px solid #FFD23F;
-box-shadow: 0 0 18px rgba(255, 210, 63, 0.5);
-opacity: 0;
-transform: scale(0.95);
-pointer-events: none;
-}
+    .avatar-pulso {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid #FFD23F;
+      box-shadow: 0 0 18px rgba(255, 210, 63, 0.5);
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
 
-.avatar-area.pulsando .avatar-pulso {
-animation: pulsoAvatar 280ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
-}
+    .avatar-area.pulsando .avatar-pulso {
+      animation: pulsoAvatar 280ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    }
 
-.avatar-area.pulsando .avatar-pulso.p2 {
-animation-delay: 55ms;
-border-color: rgba(255, 210, 63, 0.45);
-}
+    .avatar-area.pulsando .avatar-pulso.p2 {
+      animation-delay: 55ms;
+      border-color: rgba(255, 210, 63, 0.45);
+    }
 
-@keyframes pulsoAvatar {
-0% {
-opacity: 0.85;
-transform: scale(0.95);
-}
-100% {
-opacity: 0;
-transform: scale(1.42);
-}
-}
+    @keyframes pulsoAvatar {
+      0% {
+        opacity: 0.85;
+        transform: scale(0.95);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.42);
+      }
+    }
 
-.avatar-anel {
-position: relative;
-z-index: 1;
-width: 100%;
-height: 100%;
-border-radius: 50%;
-border: 3px solid #FFD23F;
-box-shadow: 0 0 22px rgba(255, 210, 63, 0.28);
-background: #222328;
-overflow: hidden;
-display: flex;
-align-items: center;
-justify-content: center;
-font-size: 2.1rem;
-font-weight: 700;
-color: #F5F5F5;
-}
+    .avatar-anel {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid #FFD23F;
+      box-shadow: 0 0 22px rgba(255, 210, 63, 0.28);
+      background: #222328;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: #F5F5F5;
+    }
 
-.avatar-anel img {
-width: 100%;
-height: 100%;
-object-fit: cover;
-display: block;
-}
+    .avatar-anel img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
-.icone-foto-badge {
-position: absolute;
-z-index: 2;
-right: -2px;
-bottom: 2px;
-width: 34px;
-height: 34px;
-border-radius: 50%;
-border: 2px solid #111111;
-background: #FFD23F;
-color: #111111;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-pointer-events: none;
-}
+    .icone-foto-badge {
+      position: absolute;
+      z-index: 2;
+      right: -2px;
+      bottom: 2px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #111111;
+      background: #FFD23F;
+      color: #111111;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
 
-.nome-destaque {
-margin: 0 0 26px;
-font-size: 1.35rem;
-font-weight: 700;
-color: #F5F5F5;
-text-align: center;
-}
+    .nome-destaque {
+      margin: 0 0 26px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #F5F5F5;
+      text-align: center;
+    }
 
-.form-editar {
-width: 100%;
-display: flex;
-flex-direction: column;
-gap: 14px;
-}
+    .form-editar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
 
-.campo-box {
-background: #1A1A1A;
-border: 1px solid rgba(255, 255, 255, 0.12);
-border-radius: 14px;
-padding: 10px 14px 12px;
-display: flex;
-flex-direction: column;
-gap: 4px;
-transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
+    .campo-box {
+      background: #1A1A1A;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-.campo-box:focus-within {
-border-color: #FFD23F;
-box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.25);
-}
+    .campo-box:focus-within {
+      border-color: #FFD23F;
+      box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.25);
+    }
 
-.campo-box label {
-font-size: 0.78rem;
-font-weight: 500;
-color: #9A9A9E;
-transition: color 0.15s ease;
-}
+    .campo-box label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #9A9A9E;
+      transition: color 0.15s ease;
+    }
 
-.campo-box:focus-within label {
-color: #FFD23F;
-}
+    .campo-box:focus-within label {
+      color: #FFD23F;
+    }
 
-.campo-box input,
-.campo-box textarea {
-width: 100%;
-border: none;
-outline: none;
-background: transparent;
-color: #F5F5F5;
-font-family: inherit;
-font-size: 1rem;
-line-height: 1.35;
-caret-color: #FFD23F;
-padding: 0;
-resize: none;
-}
+    .campo-box input,
+    .campo-box textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.35;
+      caret-color: #FFD23F;
+      padding: 0;
+      resize: none;
+    }
 
-.campo-box input::placeholder,
-.campo-box textarea::placeholder {
-color: #636366;
-}
+    .campo-box input::placeholder,
+    .campo-box textarea::placeholder {
+      color: #636366;
+    }
 
-.botao-salvar {
-margin-top: 10px;
-width: 100%;
-min-height: 54px;
-border: none;
-border-radius: 999px;
-background: #FFD23F;
-color: #111111;
-font-family: inherit;
-font-size: 1rem;
-font-weight: 700;
-cursor: pointer;
-transition: opacity 0.15s ease, transform 0.1s ease;
-}
+    .botao-salvar {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 999px;
+      background: #FFD23F;
+      color: #111111;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
 
-.botao-salvar:active {
-transform: scale(0.99);
-}
+    .botao-salvar:active {
+      transform: scale(0.99);
+    }
 
-.botao-salvar:disabled {
-opacity: 0.6;
-cursor: default;
-}
+    .botao-salvar:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
 
-.aviso-salvo {
-margin: 12px 0 0;
-font-size: 0.875rem;
-color: #FFD23F;
-min-height: 20px;
-text-align: center;
-}
+    .aviso-salvo {
+      margin: 12px 0 0;
+      font-size: 0.875rem;
+      color: #FFD23F;
+      min-height: 20px;
+      text-align: center;
+    }
 
-/* Fundo escurecido com desfoque 3.5px (280ms abrir / 220ms fechar) */
-.modal-foto {
-position: fixed;
-inset: 0;
-z-index: 100;
-background: rgba(0, 0, 0, 0.56);
-backdrop-filter: blur(3.5px);
--webkit-backdrop-filter: blur(3.5px);
-opacity: 0;
-visibility: hidden;
-pointer-events: none;
-transition:
-opacity 220ms cubic-bezier(0.33, 1, 0.68, 1),
-visibility 220ms cubic-bezier(0.33, 1, 0.68, 1);
-}
+    /* Fundo escurecido com desfoque 3.5px (280ms abrir / 220ms fechar) */
+    .modal-foto {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(3.5px);
+      -webkit-backdrop-filter: blur(3.5px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 220ms cubic-bezier(0.33, 1, 0.68, 1),
+        visibility 220ms cubic-bezier(0.33, 1, 0.68, 1);
+    }
 
-.modal-foto.aberto {
-opacity: 1;
-visibility: visible;
-pointer-events: auto;
-transition:
-opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
-visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
-}
+    .modal-foto.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition:
+        opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
+        visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
+    }
 
-/* Visual 5: Menu em Card (grafite translúcido, bordas 26px, detalhe amarelo) */
-.menu-card {
-position: fixed;
-left: 50%;
-top: 76px;
-width: min(320px, calc(100vw - 32px));
-padding: 22px 16px 16px;
-border-radius: 26px;
-background: rgba(26, 26, 28, 0.90);
-backdrop-filter: blur(18px);
--webkit-backdrop-filter: blur(18px);
-border: 1px solid rgba(255, 255, 255, 0.10);
-box-shadow:
-0 24px 56px rgba(0, 0, 0, 0.72),
-0 0 0 1px rgba(255, 210, 63, 0.08);
-overflow: hidden;
-opacity: 0;
-transform: translate(-50%, 24px) scale(0.88);
-transform-origin: 50% 78px;
-transition:
-transform 220ms cubic-bezier(0.33, 1, 0.68, 1),
-opacity 220ms cubic-bezier(0.33, 1, 0.68, 1);
-will-change: transform, opacity;
-}
+    /* Visual 5: Menu em Card (grafite translucido, bordas 26px, arco amarelo) */
+    .menu-card {
+      position: fixed;
+      left: 50%;
+      top: 76px;
+      width: min(320px, calc(100vw - 32px));
+      padding: 22px 16px 16px;
+      border-radius: 26px;
+      background: rgba(26, 26, 28, 0.90);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow:
+        0 24px 56px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 210, 63, 0.08);
+      overflow: hidden;
+      opacity: 0;
+      transform: translate(-50%, 24px) scale(0.88);
+      transform-origin: 50% 78px;
+      transition:
+        transform 220ms cubic-bezier(0.33, 1, 0.68, 1),
+        opacity 220ms cubic-bezier(0.33, 1, 0.68, 1);
+      will-change: transform, opacity;
+    }
 
-/* Arco amarelo no canto superior direito */
-.menu-card::before {
-content: "";
-position: absolute;
-top: -54px;
-right: -54px;
-width: 118px;
-height: 118px;
-border-radius: 50%;
-background: linear-gradient(
-225deg,
-#FFD23F 0%,
-rgba(255, 210, 63, 0.72) 48%,
-rgba(255, 210, 63, 0) 76%
-);
-pointer-events: none;
-z-index: 0;
-}
+    .menu-card::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: linear-gradient(
+        225deg,
+        #FFD23F 0%,
+        rgba(255, 210, 63, 0.72) 48%,
+        rgba(255, 210, 63, 0) 76%
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
 
-.modal-foto.aberto .menu-card {
-opacity: 1;
-transform: translate(-50%, 0) scale(1);
-transition:
-transform 280ms cubic-bezier(0.33, 1, 0.68, 1),
-opacity 280ms cubic-bezier(0.33, 1, 0.68, 1);
-}
+    .modal-foto.aberto .menu-card {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+      transition:
+        transform 280ms cubic-bezier(0.33, 1, 0.68, 1),
+        opacity 280ms cubic-bezier(0.33, 1, 0.68, 1);
+    }
 
-.card-fechar {
-position: absolute;
-top: 14px;
-left: 14px;
-z-index: 2;
-width: 34px;
-height: 34px;
-border: none;
-border-radius: 50%;
-background: rgba(255, 255, 255, 0.07);
-color: #C7C7CC;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-cursor: pointer;
-transition: background 0.15s ease, transform 0.1s ease;
-}
+    .card-fechar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      color: #C7C7CC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
 
-.card-fechar:active {
-background: rgba(255, 255, 255, 0.14);
-transform: scale(0.94);
-}
+    .card-fechar:active {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(0.94);
+    }
 
-.card-avatar-topo {
-position: relative;
-z-index: 1;
-display: flex;
-justify-content: center;
-margin-bottom: 18px;
-}
+    .card-avatar-topo {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
 
-.card-avatar-btn {
-position: relative;
-width: 112px;
-height: 112px;
-padding: 0;
-border: none;
-border-radius: 50%;
-background: transparent;
-cursor: pointer;
-}
+    .card-avatar-btn {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+    }
 
-.card-opcoes {
-position: relative;
-z-index: 1;
-display: flex;
-flex-direction: column;
-gap: 10px;
-}
+    .card-opcoes {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-.card-opcao {
-position: relative;
-overflow: hidden;
-width: 100%;
-min-height: 58px;
-padding: 10px 14px;
-border-radius: 16px;
-border: 1px solid rgba(255, 255, 255, 0.08);
-background: rgba(255, 255, 255, 0.05);
-color: #F5F5F5;
-font-family: inherit;
-text-align: left;
-display: flex;
-align-items: center;
-gap: 12px;
-cursor: pointer;
-transition:
-border-color 180ms ease,
-background 180ms ease,
-box-shadow 180ms ease,
-transform 120ms ease;
-}
+    .card-opcao {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 58px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: #F5F5F5;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition:
+        border-color 180ms ease,
+        background 180ms ease,
+        box-shadow 180ms ease,
+        transform 120ms ease;
+    }
 
-.card-opcao:active {
-transform: scale(0.985);
-}
+    .card-opcao:active {
+      transform: scale(0.985);
+    }
 
-.card-opcao.selecionado {
-border-color: rgba(255, 210, 63, 0.65);
-background: rgba(255, 210, 63, 0.14);
-box-shadow: 0 0 18px rgba(255, 210, 63, 0.22);
-}
+    .card-opcao.selecionado {
+      border-color: rgba(255, 210, 63, 0.65);
+      background: rgba(255, 210, 63, 0.14);
+      box-shadow: 0 0 18px rgba(255, 210, 63, 0.22);
+    }
 
-.card-opcao-icone {
-width: 38px;
-height: 38px;
-border-radius: 50%;
-background: rgba(255, 210, 63, 0.14);
-color: #FFD23F;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-flex-shrink: 0;
-}
+    .card-opcao-icone {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 210, 63, 0.14);
+      color: #FFD23F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
 
-.card-opcao-texto {
-display: flex;
-flex-direction: column;
-gap: 1px;
-flex: 1;
-min-width: 0;
-}
+    .card-opcao-texto {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      flex: 1;
+      min-width: 0;
+    }
 
-.card-opcao-titulo {
-font-size: 0.96rem;
-font-weight: 700;
-line-height: 1.2;
-}
+    .card-opcao-titulo {
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
 
-.card-opcao-sub {
-font-size: 0.78rem;
-color: #9A9A9E;
-line-height: 1.2;
-}
+    .card-opcao-sub {
+      font-size: 0.78rem;
+      color: #9A9A9E;
+      line-height: 1.2;
+    }
 
-.card-opcao-seta {
-color: #8E8E93;
-flex-shrink: 0;
-}
+    .card-opcao-seta {
+      color: #8E8E93;
+      flex-shrink: 0;
+    }
 
-.card-divisor {
-height: 1px;
-background: rgba(255, 255, 255, 0.08);
-margin: 2px 4px;
-}
+    .card-divisor {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 2px 4px;
+    }
 
-.card-opcao.remover {
-min-height: 52px;
-background: rgba(255, 107, 107, 0.05);
-border-color: rgba(255, 107, 107, 0.14);
-color: #FF6B6B;
-}
+    .card-opcao.remover {
+      min-height: 52px;
+      background: rgba(255, 107, 107, 0.05);
+      border-color: rgba(255, 107, 107, 0.14);
+      color: #FF6B6B;
+    }
 
-.card-opcao.remover .card-opcao-icone {
-background: rgba(255, 107, 107, 0.14);
-color: #FF6B6B;
-}
+    .card-opcao.remover .card-opcao-icone {
+      background: rgba(255, 107, 107, 0.14);
+      color: #FF6B6B;
+    }
 
-.card-opcao.remover .card-opcao-seta {
-color: rgba(255, 107, 107, 0.75);
-}
+    .card-opcao.remover .card-opcao-seta {
+      color: rgba(255, 107, 107, 0.75);
+    }
 
-.card-opcao.remover.selecionado {
-border-color: rgba(255, 107, 107, 0.65);
-background: rgba(255, 107, 107, 0.16);
-box-shadow: 0 0 18px rgba(255, 107, 107, 0.22);
-}
+    .card-opcao.remover.selecionado {
+      border-color: rgba(255, 107, 107, 0.65);
+      background: rgba(255, 107, 107, 0.16);
+      box-shadow: 0 0 18px rgba(255, 107, 107, 0.22);
+    }
 
-.opcao-ripple {
-position: absolute;
-border-radius: 50%;
-background: radial-gradient(circle, rgba(255, 210, 63, 0.4) 0%, rgba(255, 210, 63, 0) 70%);
-transform: scale(0);
-opacity: 1;
-pointer-events: none;
-animation: expandirRipple 320ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
-}
+    .opcao-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 210, 63, 0.4) 0%, rgba(255, 210, 63, 0) 70%);
+      transform: scale(0);
+      opacity: 1;
+      pointer-events: none;
+      animation: expandirRipple 320ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    }
 
-.card-opcao.remover .opcao-ripple {
-background: radial-gradient(circle, rgba(255, 107, 107, 0.36) 0%, rgba(255, 107, 107, 0) 70%);
-}
+    .card-opcao.remover .opcao-ripple {
+      background: radial-gradient(circle, rgba(255, 107, 107, 0.36) 0%, rgba(255, 107, 107, 0) 70%);
+    }
 
-@keyframes expandirRipple {
-to {
-transform: scale(1);
-opacity: 0;
-}
-}
+    @keyframes expandirRipple {
+      to {
+        transform: scale(1);
+        opacity: 0;
+      }
+    }
 
-.oculto {
-display: none !important;
-}
-</style>
+    .oculto {
+      display: none !important;
+    }
+  </style>
 </head>
 <body>
-<header class="topo-secundaria">
-<a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M15 18l-6-6 6-6"></path>
-</svg>
-</a>
-<h1>Editar perfil</h1>
-</header>
-
-<main class="conteudo-editar">
-<button type="button" class="avatar-area" id="btn-abrir-menu-foto" aria-label="Alterar foto de perfil" aria-haspopup="dialog" aria-expanded="false">
-<span class="avatar-pulso" aria-hidden="true"></span>
-<span class="avatar-pulso p2" aria-hidden="true"></span>
-<div class="avatar-anel" id="avatar-preview">LT</div>
-<span class="icone-foto-badge" aria-hidden="true">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-</button>
-
-<!-- Inputs separados para câmera e galeria -->
-<input type="file" id="input-camera" accept="image/" capture="user" hidden>
-<input type="file" id="input-galeria" accept="image/" hidden>
-
-<h2 class="nome-destaque" id="nome-destaque">Seu nome</h2>
-
-<form class="form-editar" id="form-editar-perfil">
-<div class="campo-box">
-<label for="campo-nome">Nome Completo</label>
-<input type="text" id="campo-nome" name="nome" placeholder="Seu nome completo" required>
-</div>
-
-<div class="campo-box">
-<label for="campo-telefone">Telefone</label>
-<input type="tel" id="campo-telefone" name="telefone" placeholder="(00) 00000-0000">
-</div>
-
-<div class="campo-box">
-<label for="campo-email">E-mail</label>
-<input type="email" id="campo-email" name="email" placeholder="seuemail@exemplo.com">
-</div>
-
-<div class="campo-box">
-<label for="campo-nascimento">Data de nascimento (Opcional)</label>
-<input type="text" id="campo-nascimento" name="nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
-</div>
-
-<div class="campo-box">
-<label for="campo-bio">Bio (Opcional)</label>
-<textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre você nas caronas..."></textarea>
-</div>
-
-<button type="submit" class="botao-salvar" id="botao-salvar">Salvar</button>
-<p class="aviso-salvo" id="aviso-salvo" aria-live="polite"></p>
-</form>
-</main>
-
-<!-- Visual 5: Menu em Card conectado ao avatar -->
-<div class="modal-foto" id="modal-foto" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Opções de foto de perfil">
-<div class="menu-card" id="menu-card">
-<button type="button" class="card-fechar" id="btn-fechar-menu" aria-label="Fechar menu de foto">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<line x1="18" y1="6" x2="6" y2="18"></line>
-<line x1="6" y1="6" x2="18" y2="18"></line>
-</svg>
-</button>
-
-<div class="card-avatar-topo">
-<button type="button" class="card-avatar-btn" id="btn-avatar-card-fechar" aria-label="Fechar menu de foto">
-<div class="avatar-anel" id="avatar-card-preview">LT</div>
-<span class="icone-foto-badge" aria-hidden="true">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-</button>
-</div>
-
-<div class="card-opcoes">
-<button type="button" class="card-opcao" id="opt-tirar-foto">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Tirar foto</span>
-<span class="card-opcao-sub">Usar a câmera</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-
-<button type="button" class="card-opcao" id="opt-galeria">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-<circle cx="8.5" cy="8.5" r="1.5"></circle>
-<polyline points="21 15 16 10 5 21"></polyline>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Escolher da galeria</span>
-<span class="card-opcao-sub">Selecionar imagem</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-
-<div class="card-divisor oculto" id="divisor-remover"></div>
-
-<button type="button" class="card-opcao remover oculto" id="opt-remover-foto">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<polyline points="3 6 5 6 21 6"></polyline>
-<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-<path d="M10 11v6"></path>
-<path d="M14 11v6"></path>
-<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Remover foto</span>
-<span class="card-opcao-sub">Voltar para as iniciais</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-</div>
-</div>
-</div>
-
-<script>
-const CHAVE_PERFIL = "lite_perfil_usuario";
-
-const campoNome = document.getElementById("campo-nome");
-const campoTelefone = document.getElementById("campo-telefone");
-const campoEmail = document.getElementById("campo-email");
-const campoNascimento = document.getElementById("campo-nascimento");
-const campoBio = document.getElementById("campo-bio");
-const nomeDestaque = document.getElementById("nome-destaque");
-const avatarPreview = document.getElementById("avatar-preview");
-const avatarCardPreview = document.getElementById("avatar-card-preview");
-const btnAbrirMenu = document.getElementById("btn-abrir-menu-foto");
-const btnFecharMenu = document.getElementById("btn-fechar-menu");
-const btnAvatarCardFechar = document.getElementById("btn-avatar-card-fechar");
-const inputCamera = document.getElementById("input-camera");
-const inputGaleria = document.getElementById("input-galeria");
-const modalFoto = document.getElementById("modal-foto");
-const menuCard = document.getElementById("menu-card");
-const optTirarFoto = document.getElementById("opt-tirar-foto");
-const optGaleria = document.getElementById("opt-galeria");
-const divisorRemover = document.getElementById("divisor-remover");
-const optRemoverFoto = document.getElementById("opt-remover-foto");
-const form = document.getElementById("form-editar-perfil");
-const botaoSalvar = document.getElementById("botao-salvar");
-const avisoSalvo = document.getElementById("aviso-salvo");
-
-let fotoAtual = "";
-let timerPulso = null;
-
-function iniciais(nome) {
-const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
-if (partes.length === 0) return "LT";
-if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
-}
-
-function renderizarAvatar(el, nome) {
-el.textContent = "";
-if (fotoAtual && fotoAtual.startsWith("data:image/")) {
-const img = document.createElement("img");
-img.src = fotoAtual;
-img.alt = "Foto de perfil";
-el.appendChild(img);
-} else {
-el.textContent = iniciais(nome);
-}
-}
-
-function atualizarAvatares(nome) {
-renderizarAvatar(avatarPreview, nome);
-renderizarAvatar(avatarCardPreview, nome);
-}
-
-function posicionarCard() {
-const rect = btnAbrirMenu.getBoundingClientRect();
-const alturaCard = menuCard.offsetHeight || 340;
-const topoDesejado = rect.top - 22;
-const topoMaximo = window.innerHeight - alturaCard - 16;
-const topoFinal = Math.max(16, Math.min(topoDesejado, topoMaximo));
-menuCard.style.top = topoFinal + "px";
-menuCard.style.transformOrigin = "50% 78px";
-}
-
-function dispararPulsoAvatar() {
-btnAbrirMenu.classList.remove("pulsando");
-void btnAbrirMenu.offsetWidth;
-btnAbrirMenu.classList.add("pulsando");
-clearTimeout(timerPulso);
-timerPulso = setTimeout(() => {
-btnAbrirMenu.classList.remove("pulsando");
-}, 360);
-}
-
-function abrirMenuFoto() {
-const temFoto = Boolean(fotoAtual && fotoAtual.startsWith("data:image/"));
-optRemoverFoto.classList.toggle("oculto", !temFoto);
-divisorRemover.classList.toggle("oculto", !temFoto);
-
-dispararPulsoAvatar();
-posicionarCard();
-
-modalFoto.classList.add("aberto");
-modalFoto.setAttribute("aria-hidden", "false");
-btnAbrirMenu.setAttribute("aria-expanded", "true");
-}
-
-function fecharMenuFoto() {
-if (!modalFoto.classList.contains("aberto")) return;
-modalFoto.classList.remove("aberto");
-modalFoto.setAttribute("aria-hidden", "true");
-btnAbrirMenu.setAttribute("aria-expanded", "false");
-}
-
-function animarSelecao(botao, evento) {
-botao.classList.remove("selecionado");
-const ripple = document.createElement("span");
-ripple.className = "opcao-ripple";
-const rect = botao.getBoundingClientRect();
-const size = Math.max(rect.width, rect.height) * 1.4;
-const x = evento && evento.clientX ? evento.clientX - rect.left : rect.width / 2;
-const y = evento && evento.clientY ? evento.clientY - rect.top : rect.height / 2;
-ripple.style.width = size + "px";
-ripple.style.height = size + "px";
-ripple.style.left = (x - size / 2) + "px";
-ripple.style.top = (y - size / 2) + "px";
-botao.appendChild(ripple);
-void botao.offsetWidth;
-botao.classList.add("selecionado");
-setTimeout(() => {
-ripple.remove();
-botao.classList.remove("selecionado");
-}, 320);
-}
-
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Editar perfil - Lite Caronas</title>
-<meta name="theme-color" content="#111111">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icone-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>
-* {
-box-sizing: border-box;
--webkit-tap-highlight-color: transparent;
-}
-
-body {
-margin: 0;
-min-height: 100vh;
-background: #111111;
-color: #F5F5F5;
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-.topo-secundaria {
-position: sticky;
-top: 0;
-z-index: 20;
-display: flex;
-align-items: center;
-gap: 12px;
-padding: max(14px, env(safe-area-inset-top)) 16px 14px;
-background: rgba(17, 17, 17, 0.92);
-backdrop-filter: blur(12px);
--webkit-backdrop-filter: blur(12px);
-border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.botao-voltar {
-display: inline-flex;
-align-items: center;
-justify-content: center;
-width: 40px;
-height: 40px;
-border-radius: 50%;
-background: #1E1E1E;
-color: #F5F5F5;
-text-decoration: none;
-flex-shrink: 0;
-}
-
-.topo-secundaria h1 {
-margin: 0;
-font-size: 1.2rem;
-font-weight: 700;
-flex: 1;
-text-align: center;
-padding-right: 40px;
-}
-
-.conteudo-editar {
-max-width: 520px;
-margin: 0 auto;
-padding: 24px 18px calc(32px + env(safe-area-inset-bottom));
-display: flex;
-flex-direction: column;
-align-items: center;
-}
-
-/* Avatar inteiro clicável com reação ao toque e pulso dourado */
-.avatar-area {
-position: relative;
-width: 112px;
-height: 112px;
-margin-bottom: 14px;
-padding: 0;
-border: none;
-background: transparent;
-cursor: pointer;
-border-radius: 50%;
-transition: transform 140ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.avatar-area:active {
-transform: scale(0.95);
-}
-
-.avatar-pulso {
-position: absolute;
-inset: -4px;
-border-radius: 50%;
-border: 2px solid #FFD23F;
-box-shadow: 0 0 18px rgba(255, 210, 63, 0.5);
-opacity: 0;
-transform: scale(0.95);
-pointer-events: none;
-}
-
-.avatar-area.pulsando .avatar-pulso {
-animation: pulsoAvatar 280ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
-}
-
-.avatar-area.pulsando .avatar-pulso.p2 {
-animation-delay: 55ms;
-border-color: rgba(255, 210, 63, 0.45);
-}
-
-@keyframes pulsoAvatar {
-0% {
-opacity: 0.85;
-transform: scale(0.95);
-}
-100% {
-opacity: 0;
-transform: scale(1.42);
-}
-}
-
-.avatar-anel {
-position: relative;
-z-index: 1;
-width: 100%;
-height: 100%;
-border-radius: 50%;
-border: 3px solid #FFD23F;
-box-shadow: 0 0 22px rgba(255, 210, 63, 0.28);
-background: #222328;
-overflow: hidden;
-display: flex;
-align-items: center;
-justify-content: center;
-font-size: 2.1rem;
-font-weight: 700;
-color: #F5F5F5;
-}
-
-.avatar-anel img {
-width: 100%;
-height: 100%;
-object-fit: cover;
-display: block;
-}
-
-.icone-foto-badge {
-position: absolute;
-z-index: 2;
-right: -2px;
-bottom: 2px;
-width: 34px;
-height: 34px;
-border-radius: 50%;
-border: 2px solid #111111;
-background: #FFD23F;
-color: #111111;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-pointer-events: none;
-}
-
-.nome-destaque {
-margin: 0 0 26px;
-font-size: 1.35rem;
-font-weight: 700;
-color: #F5F5F5;
-text-align: center;
-}
-
-.form-editar {
-width: 100%;
-display: flex;
-flex-direction: column;
-gap: 14px;
-}
-
-.campo-box {
-background: #1A1A1A;
-border: 1px solid rgba(255, 255, 255, 0.12);
-border-radius: 14px;
-padding: 10px 14px 12px;
-display: flex;
-flex-direction: column;
-gap: 4px;
-transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.campo-box:focus-within {
-border-color: #FFD23F;
-box-shadow: 0 0 0 1px rgba(255, 210, 63, 0.25);
-}
-
-.campo-box label {
-font-size: 0.78rem;
-font-weight: 500;
-color: #9A9A9E;
-transition: color 0.15s ease;
-}
-
-.campo-box:focus-within label {
-color: #FFD23F;
-}
-
-.campo-box input,
-.campo-box textarea {
-width: 100%;
-border: none;
-outline: none;
-background: transparent;
-color: #F5F5F5;
-font-family: inherit;
-font-size: 1rem;
-line-height: 1.35;
-caret-color: #FFD23F;
-padding: 0;
-resize: none;
-}
-
-.campo-box input::placeholder,
-.campo-box textarea::placeholder {
-color: #636366;
-}
-
-.botao-salvar {
-margin-top: 10px;
-width: 100%;
-min-height: 54px;
-border: none;
-border-radius: 999px;
-background: #FFD23F;
-color: #111111;
-font-family: inherit;
-font-size: 1rem;
-font-weight: 700;
-cursor: pointer;
-transition: opacity 0.15s ease, transform 0.1s ease;
-}
-
-.botao-salvar:active {
-transform: scale(0.99);
-}
-
-.botao-salvar:disabled {
-opacity: 0.6;
-cursor: default;
-}
-
-.aviso-salvo {
-margin: 12px 0 0;
-font-size: 0.875rem;
-color: #FFD23F;
-min-height: 20px;
-text-align: center;
-}
-
-/* Fundo escurecido com desfoque 3.5px (280ms abrir / 220ms fechar) */
-.modal-foto {
-position: fixed;
-inset: 0;
-z-index: 100;
-background: rgba(0, 0, 0, 0.56);
-backdrop-filter: blur(3.5px);
--webkit-backdrop-filter: blur(3.5px);
-opacity: 0;
-visibility: hidden;
-pointer-events: none;
-transition:
-opacity 220ms cubic-bezier(0.33, 1, 0.68, 1),
-visibility 220ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.modal-foto.aberto {
-opacity: 1;
-visibility: visible;
-pointer-events: auto;
-transition:
-opacity 280ms cubic-bezier(0.33, 1, 0.68, 1),
-visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-/* Visual 5: Menu em Card (grafite translúcido, bordas 26px, detalhe amarelo) */
-.menu-card {
-position: fixed;
-left: 50%;
-top: 76px;
-width: min(320px, calc(100vw - 32px));
-padding: 22px 16px 16px;
-border-radius: 26px;
-background: rgba(26, 26, 28, 0.90);
-backdrop-filter: blur(18px);
--webkit-backdrop-filter: blur(18px);
-border: 1px solid rgba(255, 255, 255, 0.10);
-box-shadow:
-0 24px 56px rgba(0, 0, 0, 0.72),
-0 0 0 1px rgba(255, 210, 63, 0.08);
-overflow: hidden;
-opacity: 0;
-transform: translate(-50%, 24px) scale(0.88);
-transform-origin: 50% 78px;
-transition:
-transform 220ms cubic-bezier(0.33, 1, 0.68, 1),
-opacity 220ms cubic-bezier(0.33, 1, 0.68, 1);
-will-change: transform, opacity;
-}
-
-/* Arco amarelo no canto superior direito */
-.menu-card::before {
-content: "";
-position: absolute;
-top: -54px;
-right: -54px;
-width: 118px;
-height: 118px;
-border-radius: 50%;
-background: linear-gradient(
-225deg,
-#FFD23F 0%,
-rgba(255, 210, 63, 0.72) 48%,
-rgba(255, 210, 63, 0) 76%
-);
-pointer-events: none;
-z-index: 0;
-}
-
-.modal-foto.aberto .menu-card {
-opacity: 1;
-transform: translate(-50%, 0) scale(1);
-transition:
-transform 280ms cubic-bezier(0.33, 1, 0.68, 1),
-opacity 280ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.card-fechar {
-position: absolute;
-top: 14px;
-left: 14px;
-z-index: 2;
-width: 34px;
-height: 34px;
-border: none;
-border-radius: 50%;
-background: rgba(255, 255, 255, 0.07);
-color: #C7C7CC;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-cursor: pointer;
-transition: background 0.15s ease, transform 0.1s ease;
-}
-
-.card-fechar:active {
-background: rgba(255, 255, 255, 0.14);
-transform: scale(0.94);
-}
-
-.card-avatar-topo {
-position: relative;
-z-index: 1;
-display: flex;
-justify-content: center;
-margin-bottom: 18px;
-}
-
-.card-avatar-btn {
-position: relative;
-width: 112px;
-height: 112px;
-padding: 0;
-border: none;
-border-radius: 50%;
-background: transparent;
-cursor: pointer;
-}
-
-.card-opcoes {
-position: relative;
-z-index: 1;
-display: flex;
-flex-direction: column;
-gap: 10px;
-}
-
-.card-opcao {
-position: relative;
-overflow: hidden;
-width: 100%;
-min-height: 58px;
-padding: 10px 14px;
-border-radius: 16px;
-border: 1px solid rgba(255, 255, 255, 0.08);
-background: rgba(255, 255, 255, 0.05);
-color: #F5F5F5;
-font-family: inherit;
-text-align: left;
-display: flex;
-align-items: center;
-gap: 12px;
-cursor: pointer;
-transition:
-border-color 180ms ease,
-background 180ms ease,
-box-shadow 180ms ease,
-transform 120ms ease;
-}
-
-.card-opcao:active {
-transform: scale(0.985);
-}
-
-.card-opcao.selecionado {
-border-color: rgba(255, 210, 63, 0.65);
-background: rgba(255, 210, 63, 0.14);
-box-shadow: 0 0 18px rgba(255, 210, 63, 0.22);
-}
-
-.card-opcao-icone {
-width: 38px;
-height: 38px;
-border-radius: 50%;
-background: rgba(255, 210, 63, 0.14);
-color: #FFD23F;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-flex-shrink: 0;
-}
-
-.card-opcao-texto {
-display: flex;
-flex-direction: column;
-gap: 1px;
-flex: 1;
-min-width: 0;
-}
-
-.card-opcao-titulo {
-font-size: 0.96rem;
-font-weight: 700;
-line-height: 1.2;
-}
-
-.card-opcao-sub {
-font-size: 0.78rem;
-color: #9A9A9E;
-line-height: 1.2;
-}
-
-.card-opcao-seta {
-color: #8E8E93;
-flex-shrink: 0;
-}
-
-.card-divisor {
-height: 1px;
-background: rgba(255, 255, 255, 0.08);
-margin: 2px 4px;
-}
-
-.card-opcao.remover {
-min-height: 52px;
-background: rgba(255, 107, 107, 0.05);
-border-color: rgba(255, 107, 107, 0.14);
-color: #FF6B6B;
-}
-
-.card-opcao.remover .card-opcao-icone {
-background: rgba(255, 107, 107, 0.14);
-color: #FF6B6B;
-}
-
-.card-opcao.remover .card-opcao-seta {
-color: rgba(255, 107, 107, 0.75);
-}
-
-.card-opcao.remover.selecionado {
-border-color: rgba(255, 107, 107, 0.65);
-background: rgba(255, 107, 107, 0.16);
-box-shadow: 0 0 18px rgba(255, 107, 107, 0.22);
-}
-
-.opcao-ripple {
-position: absolute;
-border-radius: 50%;
-background: radial-gradient(circle, rgba(255, 210, 63, 0.4) 0%, rgba(255, 210, 63, 0) 70%);
-transform: scale(0);
-opacity: 1;
-pointer-events: none;
-animation: expandirRipple 320ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
-}
-
-.card-opcao.remover .opcao-ripple {
-background: radial-gradient(circle, rgba(255, 107, 107, 0.36) 0%, rgba(255, 107, 107, 0) 70%);
-}
-
-@keyframes expandirRipple {
-to {
-transform: scale(1);
-opacity: 0;
-}
-}
-
-.oculto {
-display: none !important;
-}
-</style>
-</head>
-<body>
-<header class="topo-secundaria">
-<a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M15 18l-6-6 6-6"></path>
-</svg>
-</a>
-<h1>Editar perfil</h1>
-</header>
-
-<main class="conteudo-editar">
-<button type="button" class="avatar-area" id="btn-abrir-menu-foto" aria-label="Alterar foto de perfil" aria-haspopup="dialog" aria-expanded="false">
-<span class="avatar-pulso" aria-hidden="true"></span>
-<span class="avatar-pulso p2" aria-hidden="true"></span>
-<div class="avatar-anel" id="avatar-preview">LT</div>
-<span class="icone-foto-badge" aria-hidden="true">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-</button>
-
-<!-- Inputs separados para câmera e galeria -->
-<input type="file" id="input-camera" accept="image/" capture="user" hidden>
-<input type="file" id="input-galeria" accept="image/" hidden>
-
-<h2 class="nome-destaque" id="nome-destaque">Seu nome</h2>
-
-<form class="form-editar" id="form-editar-perfil">
-<div class="campo-box">
-<label for="campo-nome">Nome Completo</label>
-<input type="text" id="campo-nome" name="nome" placeholder="Seu nome completo" required>
-</div>
-
-<div class="campo-box">
-<label for="campo-telefone">Telefone</label>
-<input type="tel" id="campo-telefone" name="telefone" placeholder="(00) 00000-0000">
-</div>
-
-<div class="campo-box">
-<label for="campo-email">E-mail</label>
-<input type="email" id="campo-email" name="email" placeholder="seuemail@exemplo.com">
-</div>
-
-<div class="campo-box">
-<label for="campo-nascimento">Data de nascimento (Opcional)</label>
-<input type="text" id="campo-nascimento" name="nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
-</div>
-
-<div class="campo-box">
-<label for="campo-bio">Bio (Opcional)</label>
-<textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre você nas caronas..."></textarea>
-</div>
-
-<button type="submit" class="botao-salvar" id="botao-salvar">Salvar</button>
-<p class="aviso-salvo" id="aviso-salvo" aria-live="polite"></p>
-</form>
-</main>
-
-<!-- Visual 5: Menu em Card conectado ao avatar -->
-<div class="modal-foto" id="modal-foto" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Opções de foto de perfil">
-<div class="menu-card" id="menu-card">
-<button type="button" class="card-fechar" id="btn-fechar-menu" aria-label="Fechar menu de foto">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<line x1="18" y1="6" x2="6" y2="18"></line>
-<line x1="6" y1="6" x2="18" y2="18"></line>
-</svg>
-</button>
-
-<div class="card-avatar-topo">
-<button type="button" class="card-avatar-btn" id="btn-avatar-card-fechar" aria-label="Fechar menu de foto">
-<div class="avatar-anel" id="avatar-card-preview">LT</div>
-<span class="icone-foto-badge" aria-hidden="true">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-</button>
-</div>
-
-<div class="card-opcoes">
-<button type="button" class="card-opcao" id="opt-tirar-foto">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-<circle cx="12" cy="13" r="4"></circle>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Tirar foto</span>
-<span class="card-opcao-sub">Usar a câmera</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-
-<button type="button" class="card-opcao" id="opt-galeria">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-<circle cx="8.5" cy="8.5" r="1.5"></circle>
-<polyline points="21 15 16 10 5 21"></polyline>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Escolher da galeria</span>
-<span class="card-opcao-sub">Selecionar imagem</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-
-<div class="card-divisor oculto" id="divisor-remover"></div>
-
-<button type="button" class="card-opcao remover oculto" id="opt-remover-foto">
-<span class="card-opcao-icone" aria-hidden="true">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<polyline points="3 6 5 6 21 6"></polyline>
-<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-<path d="M10 11v6"></path>
-<path d="M14 11v6"></path>
-<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-</svg>
-</span>
-<span class="card-opcao-texto">
-<span class="card-opcao-titulo">Remover foto</span>
-<span class="card-opcao-sub">Voltar para as iniciais</span>
-</span>
-<svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<polyline points="9 18 15 12 9 6"></polyline>
-</svg>
-</button>
-</div>
-</div>
-</div>
-
-<script>
-const CHAVE_PERFIL = "lite_perfil_usuario";
-
-const campoNome = document.getElementById("campo-nome");
-const campoTelefone = document.getElementById("campo-telefone");
-const campoEmail = document.getElementById("campo-email");
-const campoNascimento = document.getElementById("campo-nascimento");
-const campoBio = document.getElementById("campo-bio");
-const nomeDestaque = document.getElementById("nome-destaque");
-const avatarPreview = document.getElementById("avatar-preview");
-const avatarCardPreview = document.getElementById("avatar-card-preview");
-const btnAbrirMenu = document.getElementById("btn-abrir-menu-foto");
-const btnFecharMenu = document.getElementById("btn-fechar-menu");
-const btnAvatarCardFechar = document.getElementById("btn-avatar-card-fechar");
-const inputCamera = document.getElementById("input-camera");
-const inputGaleria = document.getElementById("input-galeria");
-const modalFoto = document.getElementById("modal-foto");
-const menuCard = document.getElementById("menu-card");
-const optTirarFoto = document.getElementById("opt-tirar-foto");
-const optGaleria = document.getElementById("opt-galeria");
-const divisorRemover = document.getElementById("divisor-remover");
-const optRemoverFoto = document.getElementById("opt-remover-foto");
-const form = document.getElementById("form-editar-perfil");
-const botaoSalvar = document.getElementById("botao-salvar");
-const avisoSalvo = document.getElementById("aviso-salvo");
-
-let fotoAtual = "";
-let timerPulso = null;
-
-function iniciais(nome) {
-const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
-if (partes.length === 0) return "LT";
-if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
-}
-
-function renderizarAvatar(el, nome) {
-el.textContent = "";
-if (fotoAtual && fotoAtual.startsWith("data:image/")) {
-const img = document.createElement("img");
-img.src = fotoAtual;
-img.alt = "Foto de perfil";
-el.appendChild(img);
-} else {
-el.textContent = iniciais(nome);
-}
-}
-
-function atualizarAvatares(nome) {
-renderizarAvatar(avatarPreview, nome);
-renderizarAvatar(avatarCardPreview, nome);
-}
-
-function posicionarCard() {
-const rect = btnAbrirMenu.getBoundingClientRect();
-const alturaCard = menuCard.offsetHeight || 340;
-const topoDesejado = rect.top - 22;
-const topoMaximo = window.innerHeight - alturaCard - 16;
-const topoFinal = Math.max(16, Math.min(topoDesejado, topoMaximo));
-menuCard.style.top = topoFinal + "px";
-menuCard.style.transformOrigin = "50% 78px";
-}
-
-function dispararPulsoAvatar() {
-btnAbrirMenu.classList.remove("pulsando");
-void btnAbrirMenu.offsetWidth;
-btnAbrirMenu.classList.add("pulsando");
-clearTimeout(timerPulso);
-timerPulso = setTimeout(() => {
-btnAbrirMenu.classList.remove("pulsando");
-}, 360);
-}
-
-function abrirMenuFoto() {
-const temFoto = Boolean(fotoAtual && fotoAtual.startsWith("data:image/"));
-optRemoverFoto.classList.toggle("oculto", !temFoto);
-divisorRemover.classList.toggle("oculto", !temFoto);
-
-dispararPulsoAvatar();
-posicionarCard();
-
-modalFoto.classList.add("aberto");
-modalFoto.setAttribute("aria-hidden", "false");
-btnAbrirMenu.setAttribute("aria-expanded", "true");
-}
-
-function fecharMenuFoto() {
-if (!modalFoto.classList.contains("aberto")) return;
-modalFoto.classList.remove("aberto");
-modalFoto.setAttribute("aria-hidden", "true");
-btnAbrirMenu.setAttribute("aria-expanded", "false");
-}
-
-function animarSelecao(botao, evento) {
-botao.classList.remove("selecionado");
-const ripple = document.createElement("span");
-ripple.className = "opcao-ripple";
-const rect = botao.getBoundingClientRect();
-const size = Math.max(rect.width, rect.height) * 1.4;
-const x = evento && evento.clientX ? evento.clientX - rect.left : rect.width / 2;
-const y = evento && evento.clientY ? evento.clientY - rect.top : rect.height / 2;
-ripple.style.width = size + "px";
-ripple.style.height = size + "px";
-ripple.style.left = (x - size / 2) + "px";
-ripple.style.top = (y - size / 2) + "px";
-botao.appendChild(ripple);
-void botao.offsetWidth;
-botao.classList.add("selecionado");
-setTimeout(() => {
-ripple.remove();
-botao.classList.remove("selecionado");
-}, 320);
-}
-
-function redimensionarImagem(arquivo, callback) {
-const leitor = new FileReader();
-leitor.onerror = () => {
-avisoSalvo.textContent = "Não foi possível ler
+  <header class="topo-secundaria">
+    <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+      </svg>
+    </a>
+    <h1>Editar perfil</h1>
+  </header>
+
+  <main class="conteudo-editar">
+    <button type="button" class="avatar-area" id="btn-abrir-menu-foto" aria-label="Alterar foto de perfil" aria-haspopup="dialog" aria-expanded="false">
+      <span class="avatar-pulso" aria-hidden="true"></span>
+      <span class="avatar-pulso p2" aria-hidden="true"></span>
+      <div class="avatar-anel" id="avatar-preview">LT</div>
+      <span class="icone-foto-badge" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </span>
+    </button>
+
+    <input type="file" id="input-camera" accept="image/*" capture="user" hidden>
+    <input type="file" id="input-galeria" accept="image/*" hidden>
+
+    <h2 class="nome-destaque" id="nome-destaque">Seu nome</h2>
+
+    <form class="form-editar" id="form-editar-perfil">
+      <div class="campo-box">
+        <label for="campo-nome">Nome Completo</label>
+        <input type="text" id="campo-nome" name="nome" placeholder="Seu nome completo" required>
+      </div>
+
+      <div class="campo-box">
+        <label for="campo-telefone">Telefone</label>
+        <input type="tel" id="campo-telefone" name="telefone" placeholder="(00) 00000-0000">
+      </div>
+
+      <div class="campo-box">
+        <label for="campo-email">E-mail</label>
+        <input type="email" id="campo-email" name="email" placeholder="seuemail@exemplo.com">
+      </div>
+
+      <div class="campo-box">
+        <label for="campo-nascimento">Data de nascimento (Opcional)</label>
+        <input type="text" id="campo-nascimento" name="nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+      </div>
+
+      <div class="campo-box">
+        <label for="campo-bio">Bio (Opcional)</label>
+        <textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre você nas caronas..."></textarea>
+      </div>
+
+      <button type="submit" class="botao-salvar" id="botao-salvar">Salvar</button>
+      <p class="aviso-salvo" id="aviso-salvo" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <div class="modal-foto" id="modal-foto" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Opções de foto de perfil">
+    <div class="menu-card" id="menu-card">
+      <button type="button" class="card-fechar" id="btn-fechar-menu" aria-label="Fechar menu de foto">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="card-avatar-topo">
+        <button type="button" class="card-avatar-btn" id="btn-avatar-card-fechar" aria-label="Fechar menu de foto">
+          <div class="avatar-anel" id="avatar-card-preview">LT</div>
+          <span class="icone-foto-badge" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="card-opcoes">
+        <button type="button" class="card-opcao" id="opt-tirar-foto">
+          <span class="card-opcao-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </span>
+          <span class="card-opcao-texto">
+            <span class="card-opcao-titulo">Tirar foto</span>
+            <span class="card-opcao-sub">Usar a câmera</span>
+          </span>
+          <svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <button type="button" class="card-opcao" id="opt-galeria">
+          <span class="card-opcao-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </span>
+          <span class="card-opcao-texto">
+            <span class="card-opcao-titulo">Escolher da galeria</span>
+            <span class="card-opcao-sub">Selecionar imagem</span>
+          </span>
+          <svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <div class="card-divisor oculto" id="divisor-remover"></div>
+
+        <button type="button" class="card-opcao remover oculto" id="opt-remover-foto">
+          <span class="card-opcao-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </span>
+          <span class="card-opcao-texto">
+            <span class="card-opcao-titulo">Remover foto</span>
+            <span class="card-opcao-sub">Voltar para as iniciais</span>
+          </span>
+          <svg class="card-opcao-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHAVE_PERFIL = "lite_perfil_usuario";
+    const $ = (id) => document.getElementById(id);
+
+    const campoNome = $("campo-nome");
+    const campoTelefone = $("campo-telefone");
+    const campoEmail = $("campo-email");
+    const campoNascimento = $("campo-nascimento");
+    const campoBio = $("campo-bio");
+    const nomeDestaque = $("nome-destaque");
+    const avatarPreview = $("avatar-preview");
+    const avatarCardPreview = $("avatar-card-preview");
+    const btnAbrirMenu = $("btn-abrir-menu-foto");
+    const btnFecharMenu = $("btn-fechar-menu");
+    const btnAvatarCardFechar = $("btn-avatar-card-fechar");
+    const inputCamera = $("input-camera");
+    const inputGaleria = $("input-galeria");
+    const modalFoto = $("modal-foto");
+    const menuCard = $("menu-card");
+    const optTirarFoto = $("opt-tirar-foto");
+    const optGaleria = $("opt-galeria");
+    const divisorRemover = $("divisor-remover");
+    const optRemoverFoto = $("opt-remover-foto");
+    const form = $("form-editar-perfil");
+    const botaoSalvar = $("botao-salvar");
+    const avisoSalvo = $("aviso-salvo");
+
+    let fotoAtual = "";
+    let timerPulso = null;
+
+    function iniciais(nome) {
+      const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
+      if (!partes.length) return "LT";
+      if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+      return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+    }
+
+    function renderizarAvatar(el, nome) {
+      el.textContent = "";
+      if (fotoAtual && fotoAtual.startsWith("data:image/")) {
+        const img = document.createElement("img");
+        img.src = fotoAtual;
+        img.alt = "Foto de perfil";
+        el.appendChild(img);
+      } else {
+        el.textContent = iniciais(nome);
+      }
+    }
+
+    function atualizarAvatares(nome) {
+      renderizarAvatar(avatarPreview, nome);
+      renderizarAvatar(avatarCardPreview, nome);
+    }
+
+    function posicionarCard() {
+      const rect = btnAbrirMenu.getBoundingClientRect();
+      const alturaCard = menuCard.offsetHeight || 340;
+      const topoDesejado = rect.top - 22;
+      const topoMaximo = window.innerHeight - alturaCard - 16;
+      const topoFinal = Math.max(16, Math.min(topoDesejado, topoMaximo));
+      const origemY = Math.round(rect.top + rect.height / 2 - topoFinal);
+      menuCard.style.top = topoFinal + "px";
+      menuCard.style.transformOrigin = "50% " + origemY + "px";
+    }
+
+    function dispararPulsoAvatar() {
+      btnAbrirMenu.classList.remove("pulsando");
+      void btnAbrirMenu.offsetWidth;
+      btnAbrirMenu.classList.add("pulsando");
+      clearTimeout(timerPulso);
+      timerPulso = setTimeout(() => btnAbrirMenu.classList.remove("pulsando"), 360);
+    }
+
+    function abrirMenuFoto() {
+      const temFoto = Boolean(fotoAtual && fotoAtual.startsWith("data:image/"));
+      optRemoverFoto.classList.toggle("oculto", !temFoto);
+      divisorRemover.classList.toggle("oculto", !temFoto);
+      dispararPulsoAvatar();
+      posicionarCard();
+      modalFoto.classList.add("aberto");
+      modalFoto.setAttribute("aria-hidden", "false");
+      btnAbrirMenu.setAttribute("aria-expanded", "true");
+    }
+
+    function fecharMenuFoto() {
+      if (!modalFoto.classList.contains("aberto")) return;
+      modalFoto.classList.remove("aberto");
+      modalFoto.setAttribute("aria-hidden", "true");
+      btnAbrirMenu.setAttribute("aria-expanded", "false");
+    }
+
+    function animarSelecao(botao, evento) {
+      botao.classList.remove("selecionado");
+      const ripple = document.createElement("span");
+      ripple.className = "opcao-ripple";
+      const rect = botao.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 1.4;
+      const x = evento && evento.clientX ? evento.clientX - rect.left : rect.width / 2;
+      const y = evento && evento.clientY ? evento.clientY - rect.top : rect.height / 2;
+      ripple.style.width = size + "px";
+      ripple.style.height = size + "px";
+      ripple.style.left = (x - size / 2) + "px";
+      ripple.style.top = (y - size / 2) + "px";
+      botao.appendChild(ripple);
+      void botao.offsetWidth;
+      botao.classList.add("selecionado");
+      setTimeout(() => {
+        ripple.remove();
+        botao.classList.remove("selecionado");
+      }, 320);
+    }
+
+    function redimensionarImagem(arquivo, callback) {
+      const leitor = new FileReader();
+      leitor.onerror = () => {
+        avisoSalvo.textContent = "Não foi possível ler essa imagem.";
+      };
+      leitor.onload = () => {
+        const img = new Image();
+        img.onerror = () => {
+          avisoSalvo.textContent = "Formato de imagem inválido.";
+        };
+        img.onload = () => {
+          const MAX = 512;
+          let largura = img.width;
+          let altura = img.height;
+          if (largura > MAX || altura > MAX) {
+            if (largura >= altura) {
+              altura = Math.round((altura * MAX) / largura);
+              largura = MAX;
+            } else {
+              largura = Math.round((largura * MAX) / altura);
+              altura = MAX;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = largura;
+          canvas.height = altura;
+          canvas.getContext("2d").drawImage(img, 0, 0, largura, altura);
+          callback(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    }
+
+    function carregarArquivoFoto(input) {
+      const arquivo = input.files && input.files[0];
+      if (!arquivo) return;
+      input.value = "";
+      redimensionarImagem(arquivo, (dataUrl) => {
+        fotoAtual = dataUrl;
+        atualizarAvatares(campoNome.value);
+        avisoSalvo.textContent = "Toque em Salvar para confirmar a nova foto.";
+      });
+    }
+
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "{}");
+      if (salvo.nome) campoNome.value = salvo.nome;
+      if (salvo.telefone) campoTelefone.value = salvo.telefone;
+      if (salvo.email) campoEmail.value = salvo.email;
+      if (salvo.nascimento) campoNascimento.value = salvo.nascimento;
+      if (salvo.bio) campoBio.value = salvo.bio;
+      if (salvo.foto) fotoAtual = salvo.foto;
+      nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
+      atualizarAvatares(campoNome.value);
+    } catch (e) {
+      atualizarAvatares("");
+    }
+
+    btnAbrirMenu.addEventListener("click", abrirMenuFoto);
+    btnFecharMenu.addEventListener("click", fecharMenuFoto);
+    btnAvatarCardFechar.addEventListener("click", fecharMenuFoto);
+    modalFoto.addEventListener("click", (e) => {
+      if (e.target === modalFoto) fecharMenuFoto();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") fecharMenuFoto();
+    });
+    window.addEventListener("resize", () => {
+      if (modalFoto.classList.contains("aberto")) posicionarCard();
+    });
+
+    optTirarFoto.addEventListener("click", (e) => {
+      animarSelecao(optTirarFoto, e);
+      inputCamera.click();
+      setTimeout(fecharMenuFoto, 120);
+    });
+
+    optGaleria.addEventListener("click", (e) => {
+      animarSelecao(optGaleria, e);
+      inputGaleria.click();
+      setTimeout(fecharMenuFoto, 120);
+    });
+
+    optRemoverFoto.addEventListener("click", (e) => {
+      animarSelecao(optRemoverFoto, e);
+      setTimeout(() => {
+        fotoAtual = "";
+        atualizarAvatares(campoNome.value);
+        fecharMenuFoto();
+        avisoSalvo.textContent = "Foto removida. Toque em Salvar para confirmar.";
+      }, 170);
+    });
+
+    inputCamera.addEventListener("change", () => carregarArquivoFoto(inputCamera));
+    inputGaleria.addEventListener("change", () => carregarArquivoFoto(inputGaleria));
+
+    campoNome.addEventListener("input", () => {
+      nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
+      if (!fotoAtual) atualizarAvatares(campoNome.value);
+    });
+
+    campoNascimento.addEventListener("input", () => {
+      let digitos = campoNascimento.value.replace(/\D/g, "").slice(0, 8);
+      if (digitos.length > 4) {
+        digitos = digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
+      } else if (digitos.length > 2) {
+        digitos = digitos.slice(0, 2) + "/" + digitos.slice(2);
+      }
+      campoNascimento.value = digitos;
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = campoNome.value.trim();
+      if (!nome) {
+        avisoSalvo.textContent = "Preencha seu nome completo.";
+        campoNome.focus();
+        return;
+      }
+
+      botaoSalvar.disabled = true;
+      botaoSalvar.textContent = "Salvando...";
+      avisoSalvo.textContent = "";
+
+      const dados = {
+        nome,
+        telefone: campoTelefone.value.trim(),
+        email: campoEmail.value.trim(),
+        nascimento: campoNascimento.value.trim(),
+        bio: campoBio.value.trim(),
+        foto: fotoAtual
+      };
+
+      try {
+        localStorage.setItem(CHAVE_PERFIL, JSON.stringify(dados));
+        setTimeout(() => {
+          botaoSalvar.disabled = false;
+          botaoSalvar.textContent = "Salvar";
+          avisoSalvo.textContent = "Perfil salvo!";
+        }, 280);
+      } catch (err) {
+        botaoSalvar.disabled = false;
+        botaoSalvar.textContent = "Salvar";
+        avisoSalvo.textContent = "Não foi possível salvar neste aparelho (armazenamento cheio).";
+      }
+    });
+  </script>
+</body>
+</html>
