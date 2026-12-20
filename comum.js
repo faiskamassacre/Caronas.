@@ -134,19 +134,25 @@ function comIcone(elemento, nome, texto) {
 (function montarBarraDeBaixo() {
   const lugar = document.getElementById('barra-baixo');
   if (!lugar) return;
+  const iconesBarra = {
+    inicio: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.3 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.7"/></svg>',
+    viagens: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.3A2 2 0 0 1 8.4 5.3h7.2a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6.8" rx="2"/><path d="M6 17.8v2M18 17.8v2"/><circle cx="7.5" cy="14.4" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14.4" r="1" fill="currentColor" stroke="none"/></svg>',
+    ajuda: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5a8.5 8.5 0 1 1 17 0z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></svg>',
+    perfil: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>'
+  };
   const itens = [
-    ['inicio', './', 'car', 'Início', ''],
-    ['viagens', 'minhas-viagens.html', 'calendar', 'Viagens', 'contador-reservas'],
-    ['ajuda', '#ajuda', 'message-circle', 'Ajuda', ''],
-    ['perfil', 'perfil.html', 'user', 'Perfil', 'contador-perfil']
+    ['inicio', './', 'Início', ''],
+    ['viagens', 'minhas-viagens.html', 'Viagens', 'contador-reservas'],
+    ['ajuda', '#ajuda', 'Ajuda', ''],
+    ['perfil', 'perfil.html', 'Perfil', 'contador-perfil']
   ];
   lugar.className = 'barra-baixo';
   lugar.setAttribute('aria-label', 'Menu principal');
   lugar.innerHTML = itens.map(function (i) {
     const ativa = i[0] === lugar.dataset.ativa;
     return '<a class="barra-item' + (ativa ? ' ativa' : '') + '" href="' + i[1] + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
-      '<span class="barra-icone">' + icone(i[2]) + '</span>' + i[3] +
-      (i[4] ? '<span id="' + i[4] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
+      '<span class="barra-icone">' + iconesBarra[i[0]] + '</span>' + i[2] +
+      (i[3] ? '<span id="' + i[3] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
   }).join('');
   const botaoAjuda = lugar.querySelector('a[href="#ajuda"]');
   if (botaoAjuda) {
