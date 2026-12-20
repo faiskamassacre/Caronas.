@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Suporte - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg-app: #111111;
+      --bg-card: #171719;
+      --bg-card-hover: #1D1D21;
+      --bg-input: #141416;
+      --border-card: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #F5F5F5;
+      --text-secondary: #9A9A9F;
+      --text-muted: #8E8E93;
+      --accent: #FFD23F;
+      --accent-soft: rgba(255, 210, 63, 0.13);
+      --accent-border: rgba(255, 210, 63, 0.24);
+      --danger: #FF6B6B;
+      --danger-soft: rgba(255, 90, 95, 0.13);
+      --danger-border: rgba(255, 107, 107, 0.34);
+      --btn-height: 52px;
+      --pill-height: 36px;
+      --card-pad-y: 14px;
+    }
+
+    /* Integracao automatica com preferencias salvas de Acessibilidade */
+    html {
+      font-size: 16px;
+    }
+
+    html.fonte-grande {
+      font-size: 18px;
+    }
+
+    html.fonte-extra {
+      font-size: 20px;
+    }
+
+    html.alto-contraste {
+      --bg-app: #000000;
+      --bg-card: #121215;
+      --bg-card-hover: #1B1B20;
+      --bg-input: #0B0B0D;
+      --border-card: rgba(255, 255, 255, 0.36);
+      --border-strong: rgba(255, 210, 63, 0.65);
+      --text-primary: #FFFFFF;
+      --text-secondary: #E4E4E8;
+      --text-muted: #D4D4DC;
+      --accent: #FFE047;
+      --accent-soft: rgba(255, 224, 71, 0.22);
+      --accent-border: rgba(255, 224, 71, 0.60);
+      --danger: #FF8080;
+      --danger-soft: rgba(255, 90, 95, 0.22);
+      --danger-border: rgba(255, 128, 128, 0.65);
+    }
+
+    html.botoes-ampliados {
+      --btn-height: 58px;
+      --pill-height: 44px;
+      --card-pad-y: 17px;
+    }
+
+    html.reduzir-animacoes *,
+    html.reduzir-animacoes *::before,
+    html.reduzir-animacoes *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.sem-rolagem {
+      overflow: hidden;
+    }
+
+    /* ==========================================================
+       Topo minimalista com arco de luz dourado sutil (sem imagem)
+       ========================================================== */
+    .hero-suporte {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-app);
+      padding-bottom: 14px;
+    }
+
+    .hero-brilho-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-brilho-bg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .topo-wrap {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 16px 0;
+    }
+
+    .topo-linha {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .botao-voltar {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    html.botoes-ampliados .botao-voltar {
+      width: 46px;
+      height: 46px;
+    }
+
+    .botao-voltar:active {
+      background: rgba(54, 54, 60, 0.96);
+      transform: translateY(-50%) scale(0.94);
+    }
+
+    .hero-titulo {
+      margin: 0;
+      padding: 0 48px;
+      font-size: 1.48rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .subtitulo-pagina {
+      margin: 7px auto 0;
+      max-width: 340px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ==========================================================
+       Conteudo principal e secoes
+       ========================================================== */
+    .conteudo {
+      position: relative;
+      z-index: 5;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 6px 16px calc(108px + env(safe-area-inset-bottom));
+    }
+
+    .secao-titulo {
+      margin: 22px 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .secao-titulo:first-of-type {
+      margin-top: 4px;
+    }
+
+    .lista-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Card de acao rapida */
+    .card-acao {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: var(--card-pad-y) 15px var(--card-pad-y) 17px;
+      overflow: hidden;
+      cursor: pointer;
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .card-acao.destaque::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--accent);
+    }
+
+    .card-acao:active {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-border);
+      transform: scale(0.99);
+    }
+
+    .card-acao:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .icone-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: #232327;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #B4B4BC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icone-badge.dourado {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .icone-badge.perigo {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .info-card {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .titulo-card {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.24;
+    }
+
+    .desc-card {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.34;
+    }
+
+    .seta-dir {
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================
+       Duvidas frequentes (Acordeao expansivel)
+       ========================================================== */
+    .card-faq {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .card-faq.aberto {
+      border-color: var(--accent-border);
+    }
+
+    .faq-gatilho {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: var(--card-pad-y) 15px;
+      cursor: pointer;
+    }
+
+    .faq-gatilho:active {
+      background: var(--bg-card-hover);
+    }
+
+    .faq-gatilho:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .faq-pergunta {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.28;
+    }
+
+    .faq-seta {
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.22s ease, color 0.2s ease;
+    }
+
+    .card-faq.aberto .faq-seta {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .card-faq.aberto .icone-badge {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .faq-conteudo {
+      display: none;
+      padding: 0 16px 16px 72px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .card-faq.aberto .faq-conteudo {
+      display: block;
+    }
+
+    .faq-conteudo p {
+      margin: 0 0 9px;
+    }
+
+    .faq-conteudo p:last-child {
+      margin-bottom: 0;
+    }
+
+    .faq-conteudo strong {
+      color: var(--text-primary);
+    }
+
+    .faq-aviso-destaque {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      line-height: 1.42;
+    }
+
+    .faq-aviso-destaque strong {
+      color: var(--accent);
+    }
+
+    /* ==========================================================
+       Card de Emergencia
+       ========================================================== */
+    .card-emergencia {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: var(--card-pad-y) 14px var(--card-pad-y) 15px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card-emergencia:active {
+      background: var(--bg-card-hover);
+      border-color: var(--danger-border);
+    }
+
+    .chip-perigo {
+      border: 1.25px solid var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    html.botoes-ampliados .chip-perigo {
+      padding: 10px 15px;
+      font-size: 0.84rem;
+    }
+
+    .chip-perigo:active {
+      background: rgba(255, 90, 95, 0.24);
+      transform: scale(0.95);
+    }
+
+    /* Link discreto para historico de protocolos (so aparece quando houver chamados) */
+    .bloco-protocolos {
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .btn-protocolos {
+      border: 1px solid var(--border-card);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-protocolos:active {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+    }
+
+    .badge-qtd {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
+    .barra-inferior {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 30;
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, var(--bg-app) 100%);
+      pointer-events: none;
+    }
+
+    .barra-inferior-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-principal {
+      width: 100%;
+      min-height: var(--btn-height);
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-principal:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+
+    /* ==========================================================
+       Modais (Relatar problema, Mensagem, Emergencia, Protocolos)
+       ========================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms cubic-bezier(0.33, 1, 0.68, 1), visibility 220ms ease;
+    }
+
+    .modal-overlay.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms cubic-bezier(0.33, 1, 0.68, 1), visibility 260ms ease;
+    }
+
+    .modal-card {
+      position: relative;
+      overflow: hidden;
+      width: min(400px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 20px 18px 18px;
+      border-radius: 24px;
+      background: rgba(24, 24, 27, 0.98);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.80);
+      transform: translateY(18px) scale(0.96);
+      opacity: 0;
+      transition: transform 220ms cubic-bezier(0.33, 1, 0.68, 1), opacity 220ms ease;
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 210, 63, 0.30) 0%, rgba(255, 210, 63, 0) 72%);
+      pointer-events: none;
+    }
+
+    .modal-card.emergencia-glow::before {
+      background: radial-gradient(circle, rgba(255, 90, 95, 0.30) 0%, rgba(255, 90, 95, 0) 72%);
+    }
+
+    .modal-overlay.aberto .modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      transition: transform 260ms cubic-bezier(0.33, 1, 0.68, 1), opacity 260ms ease;
+    }
+
+    .modal-conteudo {
+      position: relative;
+      z-index: 1;
+    }
+
+    .modal-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-titulo {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-fechar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .campo {
+      margin-bottom: 13px;
+    }
+
+    .campo label {
+      display: block;
+      margin: 0 0 6px 2px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .campo input,
+    .campo select,
+    .campo textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.93rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .campo textarea {
+      min-height: 96px;
+      resize: vertical;
+      line-height: 1.42;
+    }
+
+    .campo input:focus,
+    .campo select:focus,
+    .campo textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .campo input::placeholder,
+    .campo textarea::placeholder {
+      color: #6B6B72;
+    }
+
+    .erro-campo {
+      margin: 5px 2px 0;
+      font-size: 0.78rem;
+      color: var(--danger);
+      display: none;
+    }
+
+    .erro-campo.visivel {
+      display: block;
+    }
+
+    .pills-motivo {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill-motivo {
+      min-height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-motivo.ativo {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-sec-full {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-sec-full:active {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    /* Lista de numeros de emergencia */
+    .lista-emergencia {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .item-emergencia {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .item-emergencia:active {
+      background: var(--bg-card-hover);
+      border-color: var(--danger-border);
+    }
+
+    .em-nome {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .em-desc {
+      margin-top: 2px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .em-ligar {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Confirmacao de protocolo */
+    .box-protocolo {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--accent-border);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .prot-codigo {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .prot-texto {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.42;
+    }
+
+    /* Historico de chamados */
+    .lista-chamados {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .item-chamado {
+      padding: 12px 14px;
+      border-radius: 15px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-card);
+    }
+
+    .chamado-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chamado-id {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .chamado-data {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .chamado-assunto {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .chamado-msg {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+
+    /* Toast */
+    .toast-aviso {
+      position: fixed;
+      left: 50%;
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
+      z-index: 250;
+      transform: translate(-50%, 14px);
+      background: #232327;
+      border: 1px solid var(--accent-border);
+      color: #F5F5F5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast-aviso.visivel {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .oculto {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-suporte">
+    <!-- Brilho dourado curvo e discreto no topo (sem imagem externa) -->
+    <div class="hero-brilho-bg" aria-hidden="true">
+      <svg viewBox="0 0 420 132" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin slice">
+        <defs>
+          <radialGradient id="haloTopo" cx="56%" cy="22%" r="58%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.20"/>
+            <stop offset="52%" stop-color="#D99B1E" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="arcoSuave" x1="80" y1="0" x2="420" y2="88" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0"/>
+            <stop offset="48%" stop-color="#FFD23F" stop-opacity="0.28"/>
+            <stop offset="82%" stop-color="#FFD23F" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#FFD23F" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="420" height="132" fill="url(#haloTopo)"/>
+        <path d="M40 8 Q230 -6 430 82" stroke="url(#arcoSuave)" stroke-width="1.4" fill="none"/>
+        <path d="M90 0 Q255 18 430 104" stroke="url(#arcoSuave)" stroke-width="24" stroke-opacity="0.16" fill="none"/>
+      </svg>
+    </div>
+
+    <header class="topo-wrap">
+      <div class="topo-linha">
+        <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+        </a>
+        <h1 class="hero-titulo">Suporte</h1>
+      </div>
+      <p class="subtitulo-pagina">Tire dúvidas, relate problemas ou fale com a equipe.</p>
+    </header>
+  </section>
+
+  <main class="conteudo">
+    <h2 class="secao-titulo">Atendimento rápido</h2>
+    <div class="lista-cards">
+      <!-- 1. Falar no WhatsApp -->
+      <button type="button" class="card-acao destaque" id="btn-whatsapp">
+        <div class="icone-badge dourado" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20.5l1.7-5.1A8.4 8.4 0 1 1 21 11.5z"></path>
+            <path d="M9.5 9.2c.2-.5.4-.5.7-.5h.6c.2 0 .4.1.5.4l.7 1.7c.1.3.1.5-.1.7l-.5.6c-.1.2-.2.3 0 .6.4.7 1.1 1.4 1.9 1.8.3.1.4.1.6-.1l.6-.6c.2-.2.4-.2.7-.1l1.6.8c.3.1.4.3.4.5v.6c0 .3-.2.7-.6.9-.6.3-1.4.4-2.4.1-1.9-.6-3.7-2.2-4.6-4.1-.4-.9-.4-1.8-.1-2.4z"></path>
+          </svg>
+        </div>
+        <div class="info-card">
+          <div class="titulo-card">Falar no WhatsApp</div>
+          <div class="desc-card">Atendimento direto com a equipe local</div>
+        </div>
+        <span class="seta-dir" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"></path>
+          </svg>
+        </span>
+      </button>
+
+      <!-- 2. Relatar problema -->
+      <button type="button" class="card-acao destaque" id="btn-relatar">
+        <div class="icone-badge dourado" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7.5 3.2v5.4c0 4.6-3.2 8.4-7.5 9.4-4.3-1-7.5-4.8-7.5-9.4V6.2L12 3z"></path>
+            <line x1="12" y1="8.5" x2="12" y2="13"></line>
+            <circle cx="12" cy="16" r="0.8" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="info-card">
+          <div class="titulo-card">Relatar problema</div>
+          <div class="desc-card">Viagem, encomenda ou comportamento</div>
+        </div>
+        <span class="seta-dir" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"></path>
+          </svg>
+        </span>
+      </button>
+    </div>
+
+    <h2 class="secao-titulo">Dúvidas frequentes</h2>
+    <div class="lista-cards">
+      <!-- FAQ 1: Pagamento direto entre motorista e passageiro -->
+      <div class="card-faq" data-faq="pagamento">
+        <button type="button" class="faq-gatilho" aria-expanded="false">
+          <span class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.3"></path>
+              <circle cx="12" cy="16.7" r="0.7" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <span class="faq-pergunta">Como funciona o pagamento?</span>
+          <span class="faq-seta" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </span>
+        </button>
+        <div class="faq-conteudo">
+          <p><strong>O pagamento é feito diretamente entre motorista e passageiro.</strong> O Lite Caronas conecta quem vai viajar com quem precisa de carona ou envio de encomenda, sem cobrar taxas nem intermediar valores dentro do aplicativo.</p>
+          <p>Você e o motorista combinam o valor e a forma de pagamento — como <strong>Pix ou dinheiro</strong> — direto pelo chat antes de confirmar a viagem.</p>
+          <div class="faq-aviso-destaque">
+            <strong>Dica importante:</strong> confirme sempre o valor combinado antes do embarque e evite pagamentos antecipados para desconhecidos.
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ 2: Encomendas -->
+      <div class="card-faq" data-faq="encomenda">
+        <button type="button" class="faq-gatilho" aria-expanded="false">
+          <span class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.3"></path>
+              <circle cx="12" cy="16.7" r="0.7" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <span class="faq-pergunta">Como enviar uma encomenda?</span>
+          <span class="faq-seta" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </span>
+        </button>
+        <div class="faq-conteudo">
+          <p>Na tela inicial, use a opção <strong>Leva pra mim</strong> informando origem, destino, o tipo de volume e quem vai retirar no destino.</p>
+          <p>Combine o ponto de entrega, o horário e o valor diretamente com o motorista pelo chat. O acerto também é feito direto entre quem envia (ou recebe) e o motorista.</p>
+        </div>
+      </div>
+
+      <!-- FAQ 3: Seguranca e cancelamento -->
+      <div class="card-faq" data-faq="seguranca">
+        <button type="button" class="faq-gatilho" aria-expanded="false">
+          <span class="icone-badge" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.3"></path>
+              <circle cx="12" cy="16.7" r="0.7" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <span class="faq-pergunta">Segurança e cancelamento</span>
+          <span class="faq-seta" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"></path>
+            </svg>
+          </span>
+        </button>
+        <div class="faq-conteudo">
+          <p>Antes de embarcar, confira o nome do motorista, o modelo do carro e o ponto de encontro combinado. Sempre que possível, avise um familiar sobre o trajeto.</p>
+          <p>Se surgir algum imprevisto, <strong>avise e cancele com antecedência</strong> pelo chat para liberar a vaga. Caso note qualquer conduta inadequada, use <strong>Relatar problema</strong> acima.</p>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="secao-titulo">Emergência</h2>
+    <div class="card-emergencia" id="card-emergencia" role="button" tabindex="0" aria-label="Ver números de emergência na estrada">
+      <div class="icone-badge perigo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.6 19.6 0 0 1-8.6-3.1 19.2 19.2 0 0 1-6-6A19.6 19.6 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path>
+          <path d="M16.5 3.5L21 11h-9l4.5-7.5z" fill="#171719"></path>
+          <line x1="16.5" y1="6.4" x2="16.5" y2="8.4"></line>
+          <circle cx="16.5" cy="9.8" r="0.45" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <div class="info-card">
+        <div class="titulo-card">Emergência na estrada</div>
+        <div class="desc-card">Polícia 190 · SAMU 192 · PRF 191</div>
+      </div>
+      <button type="button" class="chip-perigo" id="btn-emergencia">Ver números</button>
+    </div>
+
+    <!-- Aparece apenas quando o usuario ja tiver enviado algum relato/mensagem -->
+    <div class="bloco-protocolos oculto" id="bloco-protocolos">
+      <button type="button" class="btn-protocolos" id="btn-ver-protocolos">
+        <span>Meus chamados registrados</span>
+        <span class="badge-qtd" id="qtd-protocolos">0</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="barra-inferior">
+    <div class="barra-inferior-inner">
+      <button type="button" class="btn-principal" id="btn-enviar-mensagem">Enviar mensagem</button>
+    </div>
+  </div>
+
+  <!-- Modal 1: Relatar problema -->
+  <div class="modal-overlay" id="modal-relato" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-relato">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="titulo-modal-relato">Relatar problema</h2>
+          <button type="button" class="modal-fechar" data-fechar="modal-relato" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-relato" novalidate>
+          <div class="pills-motivo" role="radiogroup" aria-label="Tipo de problema">
+            <button type="button" class="pill-motivo ativo" data-motivo="Viagem">Viagem</button>
+            <button type="button" class="pill-motivo" data-motivo="Encomenda">Encomenda</button>
+            <button type="button" class="pill-motivo" data-motivo="Comportamento">Comportamento</button>
+            <button type="button" class="pill-motivo" data-motivo="Erro no app">Erro no app</button>
+          </div>
+
+          <div class="campo">
+            <label for="relato-trecho">Trecho ou motorista envolvido (opcional)</label>
+            <input type="text" id="relato-trecho" placeholder="Ex.: Ibirapitanga → Itabuna · Hoje 07h" maxlength="70" autocomplete="off">
+          </div>
+
+          <div class="campo">
+            <label for="relato-detalhes">O que aconteceu?</label>
+            <textarea id="relato-detalhes" placeholder="Descreva os detalhes para podermos ajudar mais rápido..." maxlength="500"></textarea>
+            <div class="erro-campo" id="erro-relato">Descreva o problema antes de enviar.</div>
+          </div>
+
+          <button type="submit" class="btn-principal">Registrar relato</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Enviar mensagem -->
+  <div class="modal-overlay" id="modal-mensagem" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-mensagem">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="titulo-modal-mensagem">Enviar mensagem</h2>
+          <button type="button" class="modal-fechar" data-fechar="modal-mensagem" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-mensagem" novalidate>
+          <div class="campo">
+            <label for="msg-assunto">Assunto</label>
+            <select id="msg-assunto">
+              <option value="Dúvida geral">Dúvida geral</option>
+              <option value="Sugestão de melhoria">Sugestão de melhoria</option>
+              <option value="Quero ser motorista">Quero ser motorista</option>
+              <option value="Outro assunto">Outro assunto</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="msg-contato">Seu WhatsApp ou nome (opcional)</label>
+            <input type="text" id="msg-contato" placeholder="Ex.: (73) 99999-0000" maxlength="50" autocomplete="off">
+          </div>
+
+          <div class="campo">
+            <label for="msg-texto">Mensagem</label>
+            <textarea id="msg-texto" placeholder="Como podemos ajudar você hoje?" maxlength="500"></textarea>
+            <div class="erro-campo" id="erro-mensagem">Escreva sua mensagem antes de enviar.</div>
+          </div>
+
+          <button type="submit" class="btn-principal">Enviar mensagem</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Confirmacao de protocolo + envio rapido no WhatsApp -->
+  <div class="modal-overlay" id="modal-confirmacao" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-confirmacao">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="titulo-modal-confirmacao">Chamado registrado</h2>
+          <button type="button" class="modal-fechar" data-fechar="modal-confirmacao" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="box-protocolo">
+          <div class="prot-codigo" id="prot-codigo">#LC-0000</div>
+          <p class="prot-texto">Seu registro foi salvo neste aparelho. Para agilizar o retorno, você também pode encaminhar agora pelo WhatsApp.</p>
+        </div>
+
+        <button type="button" class="btn-principal" id="btn-encaminhar-whats">Encaminhar no WhatsApp</button>
+        <button type="button" class="btn-sec-full" data-fechar="modal-confirmacao">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Numeros de emergencia na estrada -->
+  <div class="modal-overlay" id="modal-emergencia" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-emergencia">
+    <div class="modal-card emergencia-glow">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="titulo-modal-emergencia">Emergência na estrada</h2>
+          <button type="button" class="modal-fechar" data-fechar="modal-emergencia" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="lista-emergencia">
+          <a href="tel:190" class="item-emergencia">
+            <div>
+              <div class="em-nome">Polícia Militar</div>
+              <div class="em-desc">Ocorrências e risco imediato</div>
+            </div>
+            <span class="em-ligar">Ligar 190</span>
+          </a>
+
+          <a href="tel:192" class="item-emergencia">
+            <div>
+              <div class="em-nome">SAMU</div>
+              <div class="em-desc">Urgência e emergência médica</div>
+            </div>
+            <span class="em-ligar">Ligar 192</span>
+          </a>
+
+          <a href="tel:191" class="item-emergencia">
+            <div>
+              <div class="em-nome">Polícia Rodoviária Federal</div>
+              <div class="em-desc">Emergências em rodovias federais</div>
+            </div>
+            <span class="em-ligar">Ligar 191</span>
+          </a>
+
+          <a href="tel:193" class="item-emergencia">
+            <div>
+              <div class="em-nome">Corpo de Bombeiros</div>
+              <div class="em-desc">Resgate, acidentes e incêndios</div>
+            </div>
+            <span class="em-ligar">Ligar 193</span>
+          </a>
+        </div>
+
+        <button type="button" class="btn-sec-full" id="btn-alerta-whats">Enviar pedido de ajuda no WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Historico de chamados registrados -->
+  <div class="modal-overlay" id="modal-protocolos" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-protocolos">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="titulo-modal-protocolos">Meus chamados</h2>
+          <button type="button" class="modal-fechar" data-fechar="modal-protocolos" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="lista-chamados" id="lista-chamados"></div>
+        <button type="button" class="btn-sec-full" data-fechar="modal-protocolos">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* ==========================================================
+         Troque pelo numero oficial do suporte (DDI + DDD + numero)
+         Exemplo: "5573999999999" (vazio abre o seletor do WhatsApp)
+         ========================================================== */
+      var WHATSAPP_SUPORTE = "";
+      var CHAVE_CHAMADOS = "lite_suporte_chamados";
+      var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var btnWhatsapp = $("btn-whatsapp");
+      var btnRelatar = $("btn-relatar");
+      var cardEmergencia = $("card-emergencia");
+      var btnEmergencia = $("btn-emergencia");
+      var btnEnviarMensagem = $("btn-enviar-mensagem");
+
+      var blocoProtocolos = $("bloco-protocolos");
+      var btnVerProtocolos = $("btn-ver-protocolos");
+      var qtdProtocolos = $("qtd-protocolos");
+      var listaChamados = $("lista-chamados");
+
+      var formRelato = $("form-relato");
+      var relatoTrecho = $("relato-trecho");
+      var relatoDetalhes = $("relato-detalhes");
+      var erroRelato = $("erro-relato");
+
+      var formMensagem = $("form-mensagem");
+      var msgAssunto = $("msg-assunto");
+      var msgContato = $("msg-contato");
+      var msgTexto = $("msg-texto");
+      var erroMensagem = $("erro-mensagem");
+
+      var protCodigo = $("prot-codigo");
+      var btnEncaminharWhats = $("btn-encaminhar-whats");
+      var btnAlertaWhats = $("btn-alerta-whats");
+      var toastAviso = $("toast-aviso");
+
+      var chamados = [];
+      var motivoSelecionado = "Viagem";
+      var ultimoTextoWhats = "";
+      var timerToast = null;
+
+      function aplicarAcessibilidadeSalva() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_ACESSIBILIDADE);
+          if (!bruto) return;
+          var ac = JSON.parse(bruto);
+          if (!ac || typeof ac !== "object") return;
+          var root = document.documentElement;
+          root.classList.remove("fonte-grande", "fonte-extra");
+          if (ac.tamanhoTexto === "grande") root.classList.add("fonte-grande");
+          if (ac.tamanhoTexto === "extra") root.classList.add("fonte-extra");
+          root.classList.toggle("alto-contraste", Boolean(ac.altoContraste));
+          root.classList.toggle("reduzir-animacoes", Boolean(ac.reduzirAnimacoes));
+          root.classList.toggle("botoes-ampliados", Boolean(ac.botoesAmpliados));
+        } catch (e) {}
+      }
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function escaparHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function abrirWhatsApp(mensagem) {
+        var textoEnc = encodeURIComponent(mensagem);
+        var url = WHATSAPP_SUPORTE
+          ? ("https://wa.me/" + WHATSAPP_SUPORTE + "?text=" + textoEnc)
+          : ("https://api.whatsapp.com/send?text=" + textoEnc);
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+
+      function abrirModal(id) {
+        var el = $(id);
+        if (!el) return;
+        document.body.classList.add("sem-rolagem");
+        el.classList.add("aberto");
+        el.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharModal(id) {
+        var el = $(id);
+        if (!el) return;
+        el.classList.remove("aberto");
+        el.setAttribute("aria-hidden", "true");
+        var abertos = document.querySelectorAll(".modal-overlay.aberto");
+        if (!abertos.length) {
+          document.body.classList.remove("sem-rolagem");
+        }
+      }
+
+      function fecharTodosModais() {
+        var modais = document.querySelectorAll(".modal-overlay.aberto");
+        for (var i = 0; i < modais.length; i++) {
+          modais[i].classList.remove("aberto");
+          modais[i].setAttribute("aria-hidden", "true");
+        }
+        document.body.classList.remove("sem-rolagem");
+      }
+
+      function carregarChamados() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_CHAMADOS);
+          var parsed = bruto ? JSON.parse(bruto) : [];
+          chamados = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          chamados = [];
+        }
+        atualizarBotaoProtocolos();
+      }
+
+      function salvarChamados() {
+        try {
+          localStorage.setItem(CHAVE_CHAMADOS, JSON.stringify(chamados));
+        } catch (e) {}
+        atualizarBotaoProtocolos();
+      }
+
+      function atualizarBotaoProtocolos() {
+        qtdProtocolos.textContent = String(chamados.length);
+        blocoProtocolos.classList.toggle("oculto", chamados.length === 0);
+      }
+
+      function gerarProtocolo() {
+        var num = Math.floor(1000 + Math.random() * 9000);
+        return "#LC-" + num;
+      }
+
+      function formatarDataHora() {
+        var d = new Date();
+        var dd = String(d.getDate()).padStart(2, "0");
+        var mm = String(d.getMonth() + 1).padStart(2, "0");
+        var hh = String(d.getHours()).padStart(2, "0");
+        var mi = String(d.getMinutes()).padStart(2, "0");
+        return dd + "/" + mm + " às " + hh + ":" + mi;
+      }
+
+      function registrarChamado(tipo, assunto, detalhes, extra) {
+        var protocolo = gerarProtocolo();
+        var item = {
+          id: protocolo,
+          tipo: tipo,
+          assunto: assunto,
+          detalhes: detalhes,
+          extra: extra || "",
+          data: formatarDataHora()
+        };
+        chamados.unshift(item);
+        if (chamados.length > 20) chamados = chamados.slice(0, 20);
+        salvarChamados();
+
+        protCodigo.textContent = protocolo;
+        ultimoTextoWhats = "Olá, equipe Lite Caronas! Protocolo " + protocolo +
+          " (" + tipo + " - " + assunto + "). " +
+          (extra ? ("Info: " + extra + ". ") : "") +
+          "Detalhes: " + detalhes;
+        abrirModal("modal-confirmacao");
+      }
+
+      function renderizarChamados() {
+        listaChamados.innerHTML = "";
+        if (!chamados.length) {
+          listaChamados.innerHTML = '<div class="item-chamado"><div class="chamado-msg">Nenhum chamado registrado ainda.</div></div>';
+          return;
+        }
+        for (var i = 0; i < chamados.length; i++) {
+          var c = chamados[i];
+          var div = document.createElement("div");
+          div.className = "item-chamado";
+          div.innerHTML =
+            '<div class="chamado-topo">' +
+              '<span class="chamado-id">' + escaparHTML(c.id) + '</span>' +
+              '<span class="chamado-data">' + escaparHTML(c.data) + '</span>' +
+            '</div>' +
+            '<div class="chamado-assunto">' + escaparHTML(c.tipo + " · " + c.assunto) + '</div>' +
+            '<div class="chamado-msg">' + escaparHTML(c.detalhes) + '</div>';
+          listaChamados.appendChild(div);
+        }
+      }
+
+      // Acordeao das duvidas frequentes
+      var faqCards = document.querySelectorAll(".card-faq");
+      for (var f = 0; f < faqCards.length; f++) {
+        (function (card) {
+          var gatilho = card.querySelector(".faq-gatilho");
+          gatilho.addEventListener("click", function () {
+            var estavaAberto = card.classList.contains("aberto");
+            for (var j = 0; j < faqCards.length; j++) {
+              faqCards[j].classList.remove("aberto");
+              faqCards[j].querySelector(".faq-gatilho").setAttribute("aria-expanded", "false");
+            }
+            if (!estavaAberto) {
+              card.classList.add("aberto");
+              gatilho.setAttribute("aria-expanded", "true");
+            }
+          });
+        })(faqCards[f]);
+      }
+
+      // Pills de motivo do relato
+      var pillsMotivo = document.querySelectorAll(".pill-motivo");
+      for (var m = 0; m < pillsMotivo.length; m++) {
+        (function (pill) {
+          pill.addEventListener("click", function () {
+            motivoSelecionado = pill.getAttribute("data-motivo");
+            for (var j = 0; j < pillsMotivo.length; j++) {
+              pillsMotivo[j].classList.toggle("ativo", pillsMotivo[j] === pill);
+            }
+          });
+        })(pillsMotivo[m]);
+      }
+
+      // Acoes principais
+      btnWhatsapp.addEventListener("click", function () {
+        abrirWhatsApp("Olá, equipe Lite Caronas! Preciso de ajuda pelo suporte do aplicativo.");
+      });
+
+      btnRelatar.addEventListener("click", function () {
+        erroRelato.classList.remove("visivel");
+        abrirModal("modal-relato");
+        setTimeout(function () { relatoDetalhes.focus(); }, 140);
+      });
+
+      function abrirEmergencia(ev) {
+        if (ev) ev.stopPropagation();
+        abrirModal("modal-emergencia");
+      }
+
+      btnEmergencia.addEventListener("click", abrirEmergencia);
+      cardEmergencia.addEventListener("click", abrirEmergencia);
+      cardEmergencia.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          abrirEmergencia();
+        }
+      });
+
+      btnEnviarMensagem.addEventListener("click", function () {
+        erroMensagem.classList.remove("visivel");
+        abrirModal("modal-mensagem");
+        setTimeout(function () { msgTexto.focus(); }, 140);
+      });
+
+      btnVerProtocolos.addEventListener("click", function () {
+        renderizarChamados();
+        abrirModal("modal-protocolos");
+      });
+
+      // Envio do relato
+      relatoDetalhes.addEventListener("input", function () {
+        erroRelato.classList.remove("visivel");
+      });
+
+      formRelato.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var detalhes = relatoDetalhes.value.trim();
+        if (!detalhes) {
+          erroRelato.classList.add("visivel");
+          relatoDetalhes.focus();
+          return;
+        }
+        var trecho = relatoTrecho.value.trim();
+        formRelato.reset();
+        fecharModal("modal-relato");
+        registrarChamado("Relato", motivoSelecionado, detalhes, trecho);
+      });
+
+      // Envio da mensagem
+      msgTexto.addEventListener("input", function () {
+        erroMensagem.classList.remove("visivel");
+      });
+
+      formMensagem.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var texto = msgTexto.value.trim();
+        if (!texto) {
+          erroMensagem.classList.add("visivel");
+          msgTexto.focus();
+          return;
+        }
+        var assunto = msgAssunto.value;
+        var contato = msgContato.value.trim();
+        formMensagem.reset();
+        fecharModal("modal-mensagem");
+        registrarChamado("Mensagem", assunto, texto, contato);
+      });
+
+      btnEncaminharWhats.addEventListener("click", function () {
+        abrirWhatsApp(ultimoTextoWhats || "Olá, equipe Lite Caronas! Acabei de registrar um chamado no suporte.");
+        fecharModal("modal-confirmacao");
+      });
+
+      btnAlertaWhats.addEventListener("click", function () {
+        abrirWhatsApp("Preciso de ajuda! Estou em uma viagem pelo Lite Caronas e houve um imprevisto na estrada.");
+        mostrarToast("Abrindo WhatsApp para compartilhar alerta...");
+      });
+
+      // Fechamento dos modais (botao X, botoes data-fechar, clique fora e ESC)
+      var botoesFechar = document.querySelectorAll("[data-fechar]");
+      for (var b = 0; b < botoesFechar.length; b++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            fecharModal(btn.getAttribute("data-fechar"));
+          });
+        })(botoesFechar[b]);
+      }
+
+      var overlays = document.querySelectorAll(".modal-overlay");
+      for (var o = 0; o < overlays.length; o++) {
+        (function (ov) {
+          ov.addEventListener("click", function (e) {
+            if (e.target === ov) fecharModal(ov.id);
+          });
+        })(overlays[o]);
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") fecharTodosModais();
+      });
+
+      aplicarAcessibilidadeSalva();
+      carregarChamados();
+    })();
+  </script>
+</body>
+</html>
