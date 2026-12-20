@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Favoritos - Lite Caronas</title>
+  <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #111111;
+      color: #F5F5F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.sem-rolagem {
+      overflow: hidden;
+    }
+
+    /* ==========================================================
+       Topo minimalista com grade isometrica + arco luminoso
+       Proporcao travada para celular e tablet
+       ========================================================== */
+    .hero-favoritos {
+      position: relative;
+      overflow: hidden;
+      background: #111111;
+      padding-bottom: 14px;
+    }
+
+    .topo-secundaria {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 16px 0;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .botao-voltar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #F5F5F5;
+      text-decoration: none;
+      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .botao-voltar:active {
+      background: rgba(52, 52, 58, 0.96);
+      transform: scale(0.94);
+    }
+
+    .hero-mapa-stage {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      aspect-ratio: 400 / 148;
+      max-height: 172px;
+      margin: -34px auto -18px;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-mapa-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-cabecalho {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .hero-cabecalho h1 {
+      margin: 0 0 8px;
+      font-size: 1.52rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      line-height: 1.18;
+    }
+
+    .subtitulo-pagina {
+      margin: 0 auto;
+      max-width: 330px;
+      font-size: 0.88rem;
+      color: #A9A9B0;
+      line-height: 1.42;
+    }
+
+    /* ==========================================================
+       Filtros em pilula (Todos / Motoristas / Rotas)
+       ========================================================== */
+    .barra-filtros {
+      max-width: 560px;
+      margin: 16px auto 4px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip-filtro {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #19191C;
+      color: #D1D1D6;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+    }
+
+    .chip-filtro:active {
+      transform: scale(0.96);
+    }
+
+    .chip-filtro.ativo {
+      background: #FFD23F;
+      color: #111111;
+      border-color: #FFD23F;
+      font-weight: 700;
+    }
+
+    /* ==========================================================
+       Conteudo principal e listas
+       ========================================================== */
+    .conteudo {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 6px 16px calc(106px + env(safe-area-inset-bottom));
+    }
+
+    .bloco-secao {
+      margin-bottom: 18px;
+    }
+
+    .secao-titulo {
+      margin: 18px 2px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8E8E93;
+    }
+
+    .lista-favoritos {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Card de favorito */
+    .card-favorito {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: #171719;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      padding: 13px 13px 13px 17px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .card-favorito::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: #FFD23F;
+    }
+
+    .card-favorito:active {
+      background: #1D1D21;
+      border-color: rgba(255, 210, 63, 0.28);
+      transform: scale(0.99);
+    }
+
+    .avatar-motorista {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 210, 63, 0.14);
+      border: 1px solid rgba(255, 210, 63, 0.24);
+      color: #FFD23F;
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icone-rota {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: rgba(255, 210, 63, 0.13);
+      border: 1px solid rgba(255, 210, 63, 0.22);
+      color: #FFD23F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .info-favorito {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .titulo-favorito {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #F5F5F5;
+      line-height: 1.24;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub-favorito {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: #A0A0A6;
+      line-height: 1.32;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .sub-favorito-texto {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .estrela-nota {
+      color: #FFD23F;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-estrela {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.05);
+      color: #FFD23F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-estrela:active {
+      background: rgba(255, 210, 63, 0.18);
+      transform: scale(0.90);
+    }
+
+    /* Estado vazio */
+    .estado-vazio {
+      margin-top: 14px;
+      padding: 28px 18px;
+      border-radius: 20px;
+      background: #161618;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      text-align: center;
+      color: #9A9A9E;
+    }
+
+    .estado-vazio h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #F5F5F5;
+    }
+
+    .estado-vazio p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.42;
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
+    .barra-inferior {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 30;
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, #111111 100%);
+      pointer-events: none;
+    }
+
+    .barra-inferior-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-adicionar {
+      width: 100%;
+      min-height: 52px;
+      border: none;
+      border-radius: 999px;
+      background: #FFD23F;
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-adicionar:active {
+      transform: scale(0.985);
+      filter: brightness(0.95);
+    }
+
+    /* ==========================================================
+       Modais (Detalhes, Adicionar/Editar e Confirmar Exclusao)
+       ========================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.66);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms cubic-bezier(0.33, 1, 0.68, 1), visibility 220ms ease;
+    }
+
+    .modal-overlay.aberto {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms cubic-bezier(0.33, 1, 0.68, 1), visibility 260ms ease;
+    }
+
+    .modal-card {
+      position: relative;
+      overflow: hidden;
+      width: min(390px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 20px 18px 18px;
+      border-radius: 24px;
+      background: rgba(26, 26, 29, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.80);
+      transform: translateY(20px) scale(0.95);
+      opacity: 0;
+      transition: transform 220ms cubic-bezier(0.33, 1, 0.68, 1), opacity 220ms ease;
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 210, 63, 0.34) 0%, rgba(255, 210, 63, 0) 72%);
+      pointer-events: none;
+    }
+
+    .modal-overlay.aberto .modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      transition: transform 260ms cubic-bezier(0.33, 1, 0.68, 1), opacity 260ms ease;
+    }
+
+    .modal-conteudo {
+      position: relative;
+      z-index: 1;
+    }
+
+    .modal-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .modal-titulo {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #F5F5F5;
+    }
+
+    .modal-fechar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.06);
+      color: #D1D1D6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .modal-fechar:active {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(0.94);
+    }
+
+    .tipos-linha {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tipo-pill {
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #141416;
+      color: #C7C7CC;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tipo-pill.ativo {
+      background: rgba(255, 210, 63, 0.16);
+      border-color: #FFD23F;
+      color: #FFD23F;
+      font-weight: 700;
+    }
+
+    .campo {
+      margin-bottom: 13px;
+    }
+
+    .campo-duplo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .campo label {
+      display: block;
+      margin: 0 0 6px 2px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #B4B4B9;
+    }
+
+    .campo input,
+    .campo select {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #141416;
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.93rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .campo input:focus,
+    .campo select:focus {
+      border-color: #FFD23F;
+    }
+
+    .campo input::placeholder {
+      color: #6B6B72;
+    }
+
+    .erro-campo {
+      margin: 5px 2px 0;
+      font-size: 0.78rem;
+      color: #FF6B6B;
+      display: none;
+    }
+
+    .erro-campo.visivel {
+      display: block;
+    }
+
+    .btn-salvar {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 6px;
+      border: none;
+      border-radius: 999px;
+      background: #FFD23F;
+      color: #111111;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .btn-salvar:active {
+      transform: scale(0.985);
+    }
+
+    /* Detalhes do favorito */
+    .detalhe-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+    }
+
+    .detalhe-cabeca {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .detalhe-nome {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .detalhe-tag {
+      margin-top: 2px;
+      font-size: 0.8rem;
+      color: #FFD23F;
+      font-weight: 600;
+    }
+
+    .detalhe-linha {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.86rem;
+    }
+
+    .detalhe-chave {
+      color: #8E8E93;
+    }
+
+    .detalhe-valor {
+      color: #F5F5F5;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .acoes-detalhe {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-sec-modal {
+      min-height: 45px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sec-modal:active {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-sec-modal.perigo {
+      color: #FF6B6B;
+      border-color: rgba(255, 107, 107, 0.28);
+      background: rgba(255, 107, 107, 0.09);
+    }
+
+    /* Confirmacao de exclusao */
+    .confirm-texto {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+      color: #C7C7CC;
+      line-height: 1.45;
+    }
+
+    .confirm-texto strong {
+      color: #FFFFFF;
+    }
+
+    .confirm-acoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-cancelar-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-excluir-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: none;
+      background: #FF5A5F;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast-aviso {
+      position: fixed;
+      left: 50%;
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
+      z-index: 250;
+      transform: translate(-50%, 14px);
+      background: #232327;
+      border: 1px solid rgba(255, 210, 63, 0.40);
+      color: #F5F5F5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast-aviso.visivel {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .oculto {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <section class="hero-favoritos">
+    <header class="topo-secundaria">
+      <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </a>
+    </header>
+
+    <!-- Grade isometrica 2:1 exata + arco dourado suave conectando dois pontos luminosos -->
+    <div class="hero-mapa-stage" aria-hidden="true">
+      <svg viewBox="0 0 400 148" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="glowDestino" cx="72%" cy="46%" r="36%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.34"/>
+            <stop offset="45%" stop-color="#FFB82E" stop-opacity="0.11"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glowOrigem" cx="29%" cy="38%" r="22%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="arcoGrad" x1="116" y1="54" x2="288" y2="66" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.82"/>
+            <stop offset="50%" stop-color="#FFD23F" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#FFF2B2" stop-opacity="1"/>
+          </linearGradient>
+          <radialGradient id="vinhetaBorda" cx="50%" cy="48%" r="54%">
+            <stop offset="54%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="84%" stop-color="#111111" stop-opacity="0.76"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </radialGradient>
+          <linearGradient id="fadeBase" x1="0" y1="0" x2="0" y2="148" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#111111" stop-opacity="0.32"/>
+            <stop offset="18%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="68%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </linearGradient>
+          <filter id="arcGlow" x="-30%" y="-60%" width="160%" height="220%">
+            <feGaussianBlur stdDeviation="3.4" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="orbGlow" x="-160%" y="-160%" width="420%" height="420%">
+            <feGaussianBlur stdDeviation="5.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Grade isometrica 2:1 com linhas 100% paralelas -->
+        <path d="M-446.0 95.0 L234.0 -245.0 M-412.0 112.0 L268.0 -228.0 M-378.0 129.0 L302.0 -211.0 M-344.0 146.0 L336.0 -194.0 M-310.0 163.0 L370.0 -177.0 M-276.0 180.0 L404.0 -160.0 M-242.0 197.0 L438.0 -143.0 M-208.0 214.0 L472.0 -126.0 M-174.0 231.0 L506.0 -109.0 M-140.0 248.0 L540.0 -92.0 M-106.0 265.0 L574.0 -75.0 M-72.0 282.0 L608.0 -58.0 M-38.0 299.0 L642.0 -41.0 M-4.0 316.0 L676.0 -24.0 M30.0 333.0 L710.0 -7.0 M64.0 350.0 L744.0 10.0 M98.0 367.0 L778.0 27.0 M132.0 384.0 L812.0 44.0 M166.0 401.0 L846.0 61.0 M-446.0 61.0 L234.0 401.0 M-412.0 44.0 L268.0 384.0 M-378.0 27.0 L302.0 367.0 M-344.0 10.0 L336.0 350.0 M-310.0 -7.0 L370.0 333.0 M-276.0 -24.0 L404.0 316.0 M-242.0 -41.0 L438.0 299.0 M-208.0 -58.0 L472.0 282.0 M-174.0 -75.0 L506.0 265.0 M-140.0 -92.0 L540.0 248.0 M-106.0 -109.0 L574.0 231.0 M-72.0 -126.0 L608.0 214.0 M-38.0 -143.0 L642.0 197.0 M-4.0 -160.0 L676.0 180.0 M30.0 -177.0 L710.0 163.0 M64.0 -194.0 L744.0 146.0 M98.0 -211.0 L778.0 129.0 M132.0 -228.0 L812.0 112.0 M166.0 -245.0 L846.0 95.0" stroke="#FFFFFF" stroke-opacity="0.085" stroke-width="1"/>
+
+        <!-- Halos luminosos ambiente -->
+        <rect width="400" height="148" fill="url(#glowOrigem)"/>
+        <rect width="400" height="148" fill="url(#glowDestino)"/>
+
+        <!-- Curva suave dourada conectando os dois pontos -->
+        <path d="M116 54 Q206 94 288 66" stroke="url(#arcoGrad)" stroke-width="2.4" stroke-linecap="round" filter="url(#arcGlow)"/>
+        <path d="M116 54 Q206 94 288 66" stroke="#FFF4C2" stroke-width="1.0" stroke-linecap="round" opacity="0.82"/>
+
+        <!-- Ponto luminoso esquerdo (menor) -->
+        <circle cx="116" cy="54" r="6" fill="#FFD23F" fill-opacity="0.28" filter="url(#orbGlow)"/>
+        <circle cx="116" cy="54" r="2.8" fill="#FFF3B8"/>
+
+        <!-- Ponto luminoso direito (principal com brilho intenso) -->
+        <circle cx="288" cy="66" r="14" fill="#FFD23F" fill-opacity="0.32" filter="url(#orbGlow)"/>
+        <circle cx="288" cy="66" r="6.8" fill="#FFD23F" filter="url(#arcGlow)"/>
+        <circle cx="288" cy="66" r="3.6" fill="#FFFFFF"/>
+
+        <!-- Integracao suave com as bordas e fundo #111111 -->
+        <rect width="400" height="148" fill="url(#vinhetaBorda)"/>
+        <rect width="400" height="148" fill="url(#fadeBase)"/>
+      </svg>
+    </div>
+
+    <div class="hero-cabecalho">
+      <h1>Favoritos</h1>
+      <p class="subtitulo-pagina">Acesse rápido seus motoristas de confiança e rotas frequentes.</p>
+    </div>
+
+    <div class="barra-filtros" role="tablist" aria-label="Filtrar favoritos">
+      <button type="button" class="chip-filtro ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
+      <button type="button" class="chip-filtro" data-filtro="motorista" role="tab" aria-selected="false">Motoristas</button>
+      <button type="button" class="chip-filtro" data-filtro="rota" role="tab" aria-selected="false">Rotas</button>
+    </div>
+  </section>
+
+  <main class="conteudo">
+    <section class="bloco-secao" id="secao-motoristas">
+      <h2 class="secao-titulo">Motoristas favoritos</h2>
+      <div class="lista-favoritos" id="lista-motoristas"></div>
+    </section>
+
+    <section class="bloco-secao" id="secao-rotas">
+      <h2 class="secao-titulo">Rotas favoritas</h2>
+      <div class="lista-favoritos" id="lista-rotas"></div>
+    </section>
+
+    <div class="estado-vazio oculto" id="estado-vazio">
+      <h3 id="vazio-titulo">Nenhum favorito salvo</h3>
+      <p id="vazio-texto">Toque em "+ Adicionar favorito" para guardar seus motoristas de confiança ou rotas do dia a dia.</p>
+    </div>
+  </main>
+
+  <div class="barra-inferior">
+    <div class="barra-inferior-inner">
+      <button type="button" class="btn-adicionar" id="btn-novo-favorito">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Adicionar favorito</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Detalhes do favorito -->
+  <div class="modal-overlay" id="modal-detalhes" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="detalhe-modal-titulo">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="detalhe-modal-titulo">Detalhes do favorito</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-detalhes" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="detalhe-box" id="detalhe-corpo"></div>
+
+        <button type="button" class="btn-salvar" id="btn-usar-favorito">Buscar caronas agora</button>
+        <div class="acoes-detalhe">
+          <button type="button" class="btn-sec-modal" id="btn-editar-detalhe">Editar</button>
+          <button type="button" class="btn-sec-modal perigo" id="btn-remover-detalhe">Remover</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar / Editar favorito -->
+  <div class="modal-overlay" id="modal-form" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="form-modal-titulo">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="form-modal-titulo">Adicionar favorito</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-form" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-favorito" novalidate>
+          <div class="tipos-linha" role="radiogroup" aria-label="Tipo de favorito">
+            <button type="button" class="tipo-pill ativo" data-tipo="motorista">Motorista</button>
+            <button type="button" class="tipo-pill" data-tipo="rota">Rota</button>
+          </div>
+
+          <!-- Campos exclusivos de Motorista -->
+          <div id="campos-motorista">
+            <div class="campo">
+              <label for="input-nome">Nome do motorista</label>
+              <input type="text" id="input-nome" placeholder="Ex.: Carlos Silva" maxlength="45" autocomplete="off">
+              <div class="erro-campo" id="erro-nome">Informe o nome do motorista.</div>
+            </div>
+
+            <div class="campo-duplo">
+              <div class="campo">
+                <label for="input-veiculo">Veículo</label>
+                <input type="text" id="input-veiculo" placeholder="Ex.: Onix Prata" maxlength="32" autocomplete="off">
+              </div>
+              <div class="campo">
+                <label for="input-nota">Nota</label>
+                <select id="input-nota">
+                  <option value="5,0">5,0 ★</option>
+                  <option value="4,9" selected>4,9 ★</option>
+                  <option value="4,8">4,8 ★</option>
+                  <option value="4,7">4,7 ★</option>
+                  <option value="4,5">4,5 ★</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Origem e Destino (usados tanto em Motorista quanto em Rota) -->
+          <div class="campo-duplo">
+            <div class="campo">
+              <label for="input-origem">Origem</label>
+              <select id="input-origem">
+                <option value="Ibirapitanga">Ibirapitanga</option>
+                <option value="Itamaraty">Itamaraty</option>
+                <option value="Itabuna">Itabuna</option>
+                <option value="Ilhéus">Ilhéus</option>
+                <option value="Ubaitaba">Ubaitaba</option>
+                <option value="Ubatã">Ubatã</option>
+                <option value="Camamu">Camamu</option>
+                <option value="Gandú">Gandú</option>
+                <option value="Valença">Valença</option>
+                <option value="Maraú">Maraú</option>
+                <option value="__outra__">Outra...</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="input-destino">Destino</label>
+              <select id="input-destino">
+                <option value="Itabuna">Itabuna</option>
+                <option value="Ibirapitanga">Ibirapitanga</option>
+                <option value="Itamaraty">Itamaraty</option>
+                <option value="Ilhéus">Ilhéus</option>
+                <option value="Ubaitaba">Ubaitaba</option>
+                <option value="Ubatã">Ubatã</option>
+                <option value="Camamu">Camamu</option>
+                <option value="Gandú">Gandú</option>
+                <option value="Valença">Valença</option>
+                <option value="Maraú">Maraú</option>
+                <option value="__outra__">Outra...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="campo oculto" id="campo-outra-origem">
+            <label for="input-outra-origem">Cidade de origem</label>
+            <input type="text" id="input-outra-origem" placeholder="Digite a cidade de origem" maxlength="40" autocomplete="off">
+          </div>
+
+          <div class="campo oculto" id="campo-outra-destino">
+            <label for="input-outra-destino">Cidade de destino</label>
+            <input type="text" id="input-outra-destino" placeholder="Digite a cidade de destino" maxlength="40" autocomplete="off">
+          </div>
+          <div class="erro-campo" id="erro-trecho" style="margin-top:-8px;margin-bottom:10px;">Informe origem e destino diferentes.</div>
+
+          <!-- Campos exclusivos de Rota -->
+          <div id="campos-rota" class="oculto">
+            <div class="campo-duplo">
+              <div class="campo">
+                <label for="input-frequencia">Frequência</label>
+                <select id="input-frequencia">
+                  <option value="Saídas diárias">Saídas diárias</option>
+                  <option value="Saídas frequentes">Saídas frequentes</option>
+                  <option value="Seg a Sex">Seg a Sex</option>
+                  <option value="Fins de semana">Fins de semana</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="input-preco">A partir de (R$)</label>
+                <input type="number" id="input-preco" placeholder="Ex.: 25" min="1" max="999" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="input-obs">Observação (opcional)</label>
+            <input type="text" id="input-obs" placeholder="Ex.: Sai às 07h da praça central" maxlength="75" autocomplete="off">
+          </div>
+
+          <button type="submit" class="btn-salvar" id="btn-salvar-form">Salvar favorito</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Remocao -->
+  <div class="modal-overlay" id="modal-excluir" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-excluir-titulo">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="modal-excluir-titulo">Remover favorito?</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-excluir" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <p class="confirm-texto" id="confirm-texto">Deseja remover este item dos seus favoritos?</p>
+        <div class="confirm-acoes">
+          <button type="button" class="btn-cancelar-modal" id="btn-cancelar-excluir">Cancelar</button>
+          <button type="button" class="btn-excluir-modal" id="btn-confirmar-excluir">Remover</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var CHAVE_FAVORITOS = "lite_favoritos_salvos";
+      var CIDADES_PADRAO = [
+        "Ibirapitanga",
+        "Itamaraty",
+        "Itabuna",
+        "Ilhéus",
+        "Ubaitaba",
+        "Ubatã",
+        "Camamu",
+        "Gandú",
+        "Valença",
+        "Maraú"
+      ];
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      var secaoMotoristas = $("secao-motoristas");
+      var secaoRotas = $("secao-rotas");
+      var listaMotoristas = $("lista-motoristas");
+      var listaRotas = $("lista-rotas");
+      var estadoVazio = $("estado-vazio");
+      var vazioTitulo = $("vazio-titulo");
+      var vazioTexto = $("vazio-texto");
+      var btnNovo = $("btn-novo-favorito");
+
+      var modalDetalhes = $("modal-detalhes");
+      var detalheModalTitulo = $("detalhe-modal-titulo");
+      var detalheCorpo = $("detalhe-corpo");
+      var btnFecharDetalhes = $("btn-fechar-detalhes");
+      var btnUsarFavorito = $("btn-usar-favorito");
+      var btnEditarDetalhe = $("btn-editar-detalhe");
+      var btnRemoverDetalhe = $("btn-remover-detalhe");
+
+      var modalForm = $("modal-form");
+      var formModalTitulo = $("form-modal-titulo");
+      var btnFecharForm = $("btn-fechar-form");
+      var formFavorito = $("form-favorito");
+      var camposMotorista = $("campos-motorista");
+      var camposRota = $("campos-rota");
+      var inputNome = $("input-nome");
+      var erroNome = $("erro-nome");
+      var inputVeiculo = $("input-veiculo");
+      var inputNota = $("input-nota");
+      var inputOrigem = $("input-origem");
+      var inputDestino = $("input-destino");
+      var campoOutraOrigem = $("campo-outra-origem");
+      var inputOutraOrigem = $("input-outra-origem");
+      var campoOutraDestino = $("campo-outra-destino");
+      var inputOutraDestino = $("input-outra-destino");
+      var erroTrecho = $("erro-trecho");
+      var inputFrequencia = $("input-frequencia");
+      var inputPreco = $("input-preco");
+      var inputObs = $("input-obs");
+      var btnSalvarForm = $("btn-salvar-form");
+
+      var modalExcluir = $("modal-excluir");
+      var btnFecharExcluir = $("btn-fechar-excluir");
+      var btnCancelarExcluir = $("btn-cancelar-excluir");
+      var btnConfirmarExcluir = $("btn-confirmar-excluir");
+      var confirmTexto = $("confirm-texto");
+
+      var toastAviso = $("toast-aviso");
+
+      var favoritos = [];
+      var filtroAtual = "todos";
+      var tipoForm = "motorista";
+      var editandoId = null;
+      var detalheAtual = null;
+      var excluindoId = null;
+      var timerToast = null;
+
+      function exemplosIniciais() {
+        return [
+          {
+            id: "fav-m1",
+            tipo: "motorista",
+            nome: "Carlos Silva",
+            veiculo: "Onix Prata",
+            nota: "4,9",
+            origem: "Ibirapitanga",
+            destino: "Itabuna",
+            obs: "Saídas frequentes pela manhã"
+          },
+          {
+            id: "fav-m2",
+            tipo: "motorista",
+            nome: "Mariana Souza",
+            veiculo: "HB20 Branco",
+            nota: "5,0",
+            origem: "Itamaraty",
+            destino: "Ilhéus",
+            obs: "Carro com ar-condicionado"
+          },
+          {
+            id: "fav-r1",
+            tipo: "rota",
+            origem: "Ibirapitanga",
+            destino: "Itabuna",
+            frequencia: "Saídas frequentes",
+            preco: "25",
+            obs: "Embarque na rodoviária ou praça"
+          },
+          {
+            id: "fav-r2",
+            tipo: "rota",
+            origem: "Itamaraty",
+            destino: "Ibirapitanga",
+            frequencia: "Saídas diárias",
+            preco: "10",
+            obs: "Trajeto rápido entre distritos"
+          }
+        ];
+      }
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function escaparHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function gerarIniciais(nome) {
+        var partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
+        if (!partes.length) return "LC";
+        if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+        return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
+      }
+
+      function tituloItem(item) {
+        if (item.tipo === "motorista") return item.nome;
+        return item.origem + " → " + item.destino;
+      }
+
+      function salvar() {
+        try {
+          localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(favoritos));
+        } catch (e) {}
+      }
+
+      function carregar() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_FAVORITOS);
+          if (bruto === null) {
+            favoritos = exemplosIniciais();
+            salvar();
+          } else {
+            var parsed = JSON.parse(bruto);
+            favoritos = Array.isArray(parsed) ? parsed : exemplosIniciais();
+          }
+        } catch (e) {
+          favoritos = exemplosIniciais();
+        }
+      }
+
+      function svgEstrelaCheia(tam) {
+        return '<svg width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>';
+      }
+
+      function svgPinRota() {
+        return '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.9 12 22 12 22C12 22 19.5 14.9 19.5 9.5C19.5 5.36 16.14 2 12 2ZM12 12.2C10.51 12.2 9.3 10.99 9.3 9.5C9.3 8.01 10.51 6.8 12 6.8C13.49 6.8 14.7 8.01 14.7 9.5C14.7 10.99 13.49 12.2 12 12.2Z"/></svg>';
+      }
+
+      function criarCardMotorista(item) {
+        var card = document.createElement("div");
+        card.className = "card-favorito";
+        var detalhes = [];
+        if (item.nota) detalhes.push(item.nota);
+        if (item.veiculo) detalhes.push(item.veiculo);
+        if (item.origem && item.destino) detalhes.push(item.origem + " ↔ " + item.destino);
+
+        card.innerHTML =
+          '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>' +
+          '<div class="info-favorito">' +
+            '<div class="titulo-favorito">' + escaparHTML(item.nome) + '</div>' +
+            '<div class="sub-favorito">' +
+              '<span class="estrela-nota">' + svgEstrelaCheia(12) + '</span>' +
+              '<span class="sub-favorito-texto">' + escaparHTML(detalhes.join(" · ")) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn-estrela" aria-label="Remover ' + escaparHTML(item.nome) + ' dos favoritos">' +
+            svgEstrelaCheia(17) +
+          '</button>';
+
+        card.addEventListener("click", function () {
+          abrirDetalhes(item);
+        });
+
+        card.querySelector(".btn-estrela").addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          pedirConfirmacaoExclusao(item);
+        });
+
+        return card;
+      }
+
+      function criarCardRota(item) {
+        var card = document.createElement("div");
+        card.className = "card-favorito";
+        var subPartes = [];
+        if (item.frequencia) subPartes.push(item.frequencia);
+        if (item.preco) subPartes.push("A partir de R$ " + item.preco);
+
+        card.innerHTML =
+          '<div class="icone-rota">' + svgPinRota() + '</div>' +
+          '<div class="info-favorito">' +
+            '<div class="titulo-favorito">' + escaparHTML(item.origem) + ' → ' + escaparHTML(item.destino) + '</div>' +
+            '<div class="sub-favorito">' +
+              '<span class="sub-favorito-texto">' + escaparHTML(subPartes.join(" · ") || "Rota salva") + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn-estrela" aria-label="Remover rota dos favoritos">' +
+            svgEstrelaCheia(17) +
+          '</button>';
+
+        card.addEventListener("click", function () {
+          abrirDetalhes(item);
+        });
+
+        card.querySelector(".btn-estrela").addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          pedirConfirmacaoExclusao(item);
+        });
+
+        return card;
+      }
+
+      function renderizar() {
+        var motoristas = favoritos.filter(function (f) { return f.tipo === "motorista"; });
+        var rotas = favoritos.filter(function (f) { return f.tipo === "rota"; });
+
+        var mostrarMotoristas = (filtroAtual === "todos" || filtroAtual === "motorista") && motoristas.length > 0;
+        var mostrarRotas = (filtroAtual === "todos" || filtroAtual === "rota") && rotas.length > 0;
+
+        listaMotoristas.innerHTML = "";
+        motoristas.forEach(function (item) {
+          listaMotoristas.appendChild(criarCardMotorista(item));
+        });
+
+        listaRotas.innerHTML = "";
+        rotas.forEach(function (item) {
+          listaRotas.appendChild(criarCardRota(item));
+        });
+
+        secaoMotoristas.classList.toggle("oculto", !mostrarMotoristas);
+        secaoRotas.classList.toggle("oculto", !mostrarRotas);
+
+        var nadaVisivel = !mostrarMotoristas && !mostrarRotas;
+        estadoVazio.classList.toggle("oculto", !nadaVisivel);
+
+        if (nadaVisivel) {
+          if (filtroAtual === "motorista") {
+            vazioTitulo.textContent = "Nenhum motorista favorito";
+            vazioTexto.textContent = "Adicione motoristas de confiança para encontrá-los rapidamente nas próximas viagens.";
+          } else if (filtroAtual === "rota") {
+            vazioTitulo.textContent = "Nenhuma rota favorita";
+            vazioTexto.textContent = "Salve os trechos que você mais faz para consultar caronas em um toque.";
+          } else {
+            vazioTitulo.textContent = "Nenhum favorito salvo";
+            vazioTexto.textContent = "Toque em '+ Adicionar favorito' para guardar seus motoristas de confiança ou rotas frequentes.";
+          }
+        }
+      }
+
+      function abrirDetalhes(item) {
+        detalheAtual = item;
+        var ehMot = item.tipo === "motorista";
+        detalheModalTitulo.textContent = ehMot ? "Motorista favorito" : "Rota favorita";
+        btnUsarFavorito.textContent = ehMot ? "Ver caronas deste motorista" : "Buscar caronas nesta rota";
+
+        var html = '<div class="detalhe-cabeca">';
+        if (ehMot) {
+          html += '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>';
+          html += '<div><div class="detalhe-nome">' + escaparHTML(item.nome) + '</div>';
+          html += '<div class="detalhe-tag">★ ' + escaparHTML(item.nota || "5,0") + ' · Motorista de confiança</div></div>';
+        } else {
+          html += '<div class="icone-rota">' + svgPinRota() + '</div>';
+          html += '<div><div class="detalhe-nome">' + escaparHTML(item.origem) + ' → ' + escaparHTML(item.destino) + '</div>';
+          html += '<div class="detalhe-tag">' + escaparHTML(item.frequencia || "Rota frequente") + '</div></div>';
+        }
+        html += '</div>';
+
+        if (ehMot) {
+          html += '<div class="detalhe-linha"><span class="detalhe-chave">Trecho habitual</span><span class="detalhe-valor">' + escaparHTML(item.origem) + ' ↔ ' + escaparHTML(item.destino) + '</span></div>';
+          if (item.veiculo) {
+            html += '<div class="detalhe-linha"><span class="detalhe-chave">Veículo</span><span class="detalhe-valor">' + escaparHTML(item.veiculo) + '</span></div>';
+          }
+        } else if (item.preco) {
+          html += '<div class="detalhe-linha"><span class="detalhe-chave">Valor médio</span><span class="detalhe-valor">A partir de R$ ' + escaparHTML(item.preco) + '</span></div>';
+        }
+
+        if (item.obs) {
+          html += '<div class="detalhe-linha"><span class="detalhe-chave">Observação</span><span class="detalhe-valor">' + escaparHTML(item.obs) + '</span></div>';
+        }
+
+        detalheCorpo.innerHTML = html;
+        document.body.classList.add("sem-rolagem");
+        modalDetalhes.classList.add("aberto");
+        modalDetalhes.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharDetalhes() {
+        modalDetalhes.classList.remove("aberto");
+        modalDetalhes.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+      }
+
+      function limparErrosForm() {
+        erroNome.classList.remove("visivel");
+        erroTrecho.classList.remove("visivel");
+      }
+
+      function atualizarTipoFormUI() {
+        var pills = document.querySelectorAll(".tipo-pill");
+        for (var i = 0; i < pills.length; i++) {
+          pills[i].classList.toggle("ativo", pills[i].getAttribute("data-tipo") === tipoForm);
+        }
+        camposMotorista.classList.toggle("oculto", tipoForm !== "motorista");
+        camposRota.classList.toggle("oculto", tipoForm !== "rota");
+        limparErrosForm();
+      }
+
+      function atualizarOutrasCidades() {
+        campoOutraOrigem.classList.toggle("oculto", inputOrigem.value !== "__outra__");
+        campoOutraDestino.classList.toggle("oculto", inputDestino.value !== "__outra__");
+      }
+
+      function preencherCidadeSelect(selectEl, outraInputEl, valor) {
+        if (CIDADES_PADRAO.indexOf(valor) !== -1) {
+          selectEl.value = valor;
+          outraInputEl.value = "";
+        } else {
+          selectEl.value = "__outra__";
+          outraInputEl.value = valor || "";
+        }
+      }
+
+      function abrirForm(tipoInicial, item) {
+        tipoForm = item ? item.tipo : (tipoInicial || (filtroAtual === "rota" ? "rota" : "motorista"));
+        editandoId = item ? item.id : null;
+        formModalTitulo.textContent = item ? "Editar favorito" : "Adicionar favorito";
+        btnSalvarForm.textContent = item ? "Salvar alterações" : "Salvar favorito";
+
+        inputNome.value = item && item.nome ? item.nome : "";
+        inputVeiculo.value = item && item.veiculo ? item.veiculo : "";
+        inputNota.value = item && item.nota ? item.nota : "4,9";
+        inputFrequencia.value = item && item.frequencia ? item.frequencia : "Saídas frequentes";
+        inputPreco.value = item && item.preco ? item.preco : "";
+        inputObs.value = item && item.obs ? item.obs : "";
+
+        preencherCidadeSelect(inputOrigem, inputOutraOrigem, item && item.origem ? item.origem : "Ibirapitanga");
+        preencherCidadeSelect(inputDestino, inputOutraDestino, item && item.destino ? item.destino : "Itabuna");
+
+        atualizarTipoFormUI();
+        atualizarOutrasCidades();
+        limparErrosForm();
+
+        document.body.classList.add("sem-rolagem");
+        modalForm.classList.add("aberto");
+        modalForm.setAttribute("aria-hidden", "false");
+
+        setTimeout(function () {
+          if (tipoForm === "motorista") inputNome.focus();
+        }, 120);
+      }
+
+      function fecharForm() {
+        modalForm.classList.remove("aberto");
+        modalForm.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+        editandoId = null;
+      }
+
+      function pedirConfirmacaoExclusao(item) {
+        excluindoId = item.id;
+        confirmTexto.innerHTML = 'Remover <strong>' + escaparHTML(tituloItem(item)) + '</strong> da sua lista de favoritos?';
+        document.body.classList.add("sem-rolagem");
+        modalExcluir.classList.add("aberto");
+        modalExcluir.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharExcluir() {
+        modalExcluir.classList.remove("aberto");
+        modalExcluir.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+        excluindoId = null;
+      }
+
+      function confirmarExclusao() {
+        if (!excluindoId) return;
+        favoritos = favoritos.filter(function (f) { return f.id !== excluindoId; });
+        salvar();
+        renderizar();
+        fecharExcluir();
+        mostrarToast("Removido dos favoritos.");
+      }
+
+      // Eventos filtros
+      var chips = document.querySelectorAll(".chip-filtro");
+      for (var c = 0; c < chips.length; c++) {
+        (function (chip) {
+          chip.addEventListener("click", function () {
+            filtroAtual = chip.getAttribute("data-filtro");
+            for (var j = 0; j < chips.length; j++) {
+              var ativo = chips[j] === chip;
+              chips[j].classList.toggle("ativo", ativo);
+              chips[j].setAttribute("aria-selected", ativo ? "true" : "false");
+            }
+            renderizar();
+          });
+        })(chips[c]);
+      }
+
+      // Eventos pills do modal
+      var pills = document.querySelectorAll(".tipo-pill");
+      for (var p = 0; p < pills.length; p++) {
+        (function (pill) {
+          pill.addEventListener("click", function () {
+            tipoForm = pill.getAttribute("data-tipo");
+            atualizarTipoFormUI();
+          });
+        })(pills[p]);
+      }
+
+      inputOrigem.addEventListener("change", function () {
+        atualizarOutrasCidades();
+        erroTrecho.classList.remove("visivel");
+      });
+      inputDestino.addEventListener("change", function () {
+        atualizarOutrasCidades();
+        erroTrecho.classList.remove("visivel");
+      });
+      inputNome.addEventListener("input", function () {
+        erroNome.classList.remove("visivel");
+      });
+      inputOutraOrigem.addEventListener("input", function () {
+        erroTrecho.classList.remove("visivel");
+      });
+      inputOutraDestino.addEventListener("input", function () {
+        erroTrecho.classList.remove("visivel");
+      });
+
+      btnNovo.addEventListener("click", function () {
+        abrirForm(null, null);
+      });
+
+      btnFecharDetalhes.addEventListener("click", fecharDetalhes);
+      modalDetalhes.addEventListener("click", function (e) {
+        if (e.target === modalDetalhes) fecharDetalhes();
+      });
+
+      btnUsarFavorito.addEventListener("click", function () {
+        if (!detalheAtual) return;
+        try {
+          localStorage.setItem("lite_busca_rapida", JSON.stringify({
+            origem: detalheAtual.origem,
+            destino: detalheAtual.destino,
+            motorista: detalheAtual.tipo === "motorista" ? detalheAtual.nome : ""
+          }));
+        } catch (e) {}
+        fecharDetalhes();
+        mostrarToast("Rota " + detalheAtual.origem + " → " + detalheAtual.destino + " pronta na busca!");
+      });
+
+      btnEditarDetalhe.addEventListener("click", function () {
+        var alvo = detalheAtual;
+        fecharDetalhes();
+        if (alvo) abrirForm(alvo.tipo, alvo);
+      });
+
+      btnRemoverDetalhe.addEventListener("click", function () {
+        var alvo = detalheAtual;
+        fecharDetalhes();
+        if (alvo) pedirConfirmacaoExclusao(alvo);
+      });
+
+      btnFecharForm.addEventListener("click", fecharForm);
+      modalForm.addEventListener("click", function (e) {
+        if (e.target === modalForm) fecharForm();
+      });
+
+      btnFecharExcluir.addEventListener("click", fecharExcluir);
+      btnCancelarExcluir.addEventListener("click", fecharExcluir);
+      btnConfirmarExcluir.addEventListener("click", confirmarExclusao);
+      modalExcluir.addEventListener("click", function (e) {
+        if (e.target === modalExcluir) fecharExcluir();
+      });
+
+      formFavorito.addEventListener("submit", function (e) {
+        e.preventDefault();
+        limparErrosForm();
+
+        var valido = true;
+        var origem = inputOrigem.value === "__outra__" ? inputOutraOrigem.value.trim() : inputOrigem.value.trim();
+        var destino = inputDestino.value === "__outra__" ? inputOutraDestino.value.trim() : inputDestino.value.trim();
+        var obs = inputObs.value.trim();
+
+        if (!origem || !destino || origem.toLowerCase() === destino.toLowerCase()) {
+          erroTrecho.classList.add("visivel");
+          valido = false;
+        }
+
+        var registro = null;
+        if (tipoForm === "motorista") {
+          var nome = inputNome.value.trim();
+          if (!nome) {
+            erroNome.classList.add("visivel");
+            valido = false;
+          }
+          if (!valido) return;
+          registro = {
+            id: editandoId || ("fav-m-" + Date.now()),
+            tipo: "motorista",
+            nome: nome,
+            veiculo: inputVeiculo.value.trim(),
+            nota: inputNota.value || "4,9",
+            origem: origem,
+            destino: destino,
+            obs: obs
+          };
+        } else {
+          if (!valido) return;
+          registro = {
+            id: editandoId || ("fav-r-" + Date.now()),
+            tipo: "rota",
+            origem: origem,
+            destino: destino,
+            frequencia: inputFrequencia.value || "Saídas frequentes",
+            preco: inputPreco.value ? String(inputPreco.value).trim() : "",
+            obs: obs
+          };
+        }
+
+        var eraEdicao = Boolean(editandoId);
+        if (eraEdicao) {
+          for (var i = 0; i < favoritos.length; i++) {
+            if (favoritos[i].id === editandoId) {
+              favoritos[i] = registro;
+              break;
+            }
+          }
+        } else {
+          favoritos.unshift(registro);
+        }
+
+        salvar();
+        renderizar();
+        fecharForm();
+        mostrarToast(eraEdicao ? "Favorito atualizado!" : "Adicionado aos favoritos!");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          if (modalDetalhes.classList.contains("aberto")) fecharDetalhes();
+          if (modalForm.classList.contains("aberto")) fecharForm();
+          if (modalExcluir.classList.contains("aberto")) fecharExcluir();
+        }
+      });
+
+      carregar();
+      renderizar();
+    })();
+  </script>
+</body>
+</html>
