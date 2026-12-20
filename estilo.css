@@ -1510,3 +1510,74 @@ body.tela-viva:has(.mapa-fundo) {
   right: calc(50% - 1.35rem);
   box-shadow: 0 0 0 2px #101010;
 }
+/* ===== Correção Barra de Baixo: 100% fiel ao modelo Waymo ===== */
+.tela-viva .barra-baixo,
+.barra-baixo {
+  position: fixed;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center;
+  justify-items: center;
+  gap: 0 !important;
+  padding: .45rem .25rem calc(.5rem + env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(180deg, rgba(16, 16, 16, .88) 0%, rgba(12, 12, 12, .98) 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, .06) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(14px);
+}
+
+.barra-baixo .barra-item {
+  position: relative;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: .15rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .01em;
+  color: #8f96a3;
+  text-align: center;
+}
+
+.barra-baixo .barra-item.ativa {
+  color: #FFD23F;
+  font-weight: 600;
+}
+
+.barra-baixo .barra-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+.barra-baixo .barra-icone .icone {
+  width: 1.38rem;
+  height: 1.38rem;
+}
+
+.barra-baixo .barra-item .contador-bolinha {
+  top: 0;
+  right: calc(50% - 1.15rem);
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 .25rem;
+  font-size: .62rem;
+  line-height: 1.05rem;
+  box-shadow: 0 0 0 2px #101010;
+}
