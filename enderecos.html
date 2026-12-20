@@ -14,12 +14,14 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
       min-height: 100vh;
       background: #111111;
       color: #F5F5F5;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
 
     body.sem-rolagem {
@@ -27,37 +29,22 @@
     }
 
     /* ==========================================================
-       Topo com grade escura + rota dourada + 2 pins
+       Topo com mapa isometrico escuro + rota dourada + 2 pins
+       Proporcao travada para celular e tablet sem distorcao
        ========================================================== */
     .hero-enderecos {
       position: relative;
       overflow: hidden;
-      background:
-        radial-gradient(ellipse 75% 75% at 50% 42%, rgba(255, 210, 63, 0.14) 0%, rgba(17, 17, 17, 0) 70%),
-        linear-gradient(180deg, #161614 0%, #111111 100%);
-      padding-bottom: 18px;
-    }
-
-    .hero-grade-bg {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      user-select: none;
-      opacity: 0.9;
-    }
-
-    .hero-grade-bg svg {
-      width: 100%;
-      height: 100%;
-      display: block;
+      background: #111111;
+      padding-bottom: 14px;
     }
 
     .topo-secundaria {
       position: relative;
-      z-index: 10;
+      z-index: 20;
       display: flex;
       align-items: center;
-      padding: max(14px, env(safe-area-inset-top)) 16px 0;
+      padding: max(12px, env(safe-area-inset-top)) 16px 0;
       max-width: 560px;
       margin: 0 auto;
     }
@@ -69,8 +56,8 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: rgba(30, 30, 32, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(34, 34, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       color: #F5F5F5;
       text-decoration: none;
       flex-shrink: 0;
@@ -80,40 +67,62 @@
     }
 
     .botao-voltar:active {
-      background: rgba(46, 46, 50, 0.95);
-      transform: scale(0.95);
+      background: rgba(52, 52, 58, 0.96);
+      transform: scale(0.94);
+    }
+
+    /* Palco dedicado da ilustracao com proporcao controlada */
+    .hero-mapa-stage {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      aspect-ratio: 400 / 172;
+      max-height: 196px;
+      margin: -30px auto -6px;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .hero-mapa-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .hero-cabecalho {
       position: relative;
       z-index: 10;
       max-width: 560px;
-      margin: 78px auto 0;
+      margin: 0 auto;
       padding: 0 24px;
       text-align: center;
     }
 
     .hero-cabecalho h1 {
       margin: 0 0 8px;
-      font-size: 1.52rem;
+      font-size: 1.5rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: #FFFFFF;
+      line-height: 1.18;
     }
 
     .subtitulo-pagina {
       margin: 0 auto;
       max-width: 340px;
-      font-size: 0.9rem;
-      color: #B0B0B6;
+      font-size: 0.88rem;
+      color: #A9A9B0;
       line-height: 1.42;
     }
 
-    /* Conteudo principal */
+    /* ==========================================================
+       Conteudo principal e secoes
+       ========================================================== */
     .conteudo {
       max-width: 560px;
       margin: 0 auto;
-      padding: 8px 16px calc(98px + env(safe-area-inset-bottom));
+      padding: 10px 16px calc(104px + env(safe-area-inset-bottom));
     }
 
     .secao-titulo {
@@ -126,15 +135,16 @@
     }
 
     .secao-titulo:first-of-type {
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .lista-enderecos {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
     }
 
+    /* Card de endereco */
     .card-endereco {
       position: relative;
       display: flex;
@@ -143,7 +153,7 @@
       background: #171719;
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 18px;
-      padding: 14px 14px 14px 16px;
+      padding: 14px 14px 14px 17px;
       overflow: hidden;
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
@@ -152,8 +162,8 @@
       content: "";
       position: absolute;
       left: 0;
-      top: 12px;
-      bottom: 12px;
+      top: 10px;
+      bottom: 10px;
       width: 3.5px;
       border-radius: 0 4px 4px 0;
       background: #FFD23F;
@@ -172,9 +182,9 @@
     .icone-tipo {
       width: 44px;
       height: 44px;
-      border-radius: 14px;
-      background: rgba(255, 210, 63, 0.12);
-      border: 1px solid rgba(255, 210, 63, 0.24);
+      border-radius: 13px;
+      background: rgba(255, 210, 63, 0.13);
+      border: 1px solid rgba(255, 210, 63, 0.22);
       color: #FFD23F;
       display: inline-flex;
       align-items: center;
@@ -183,9 +193,9 @@
     }
 
     .icone-tipo.vazio {
-      background: #222226;
-      border-color: rgba(255, 255, 255, 0.10);
-      color: #9A9A9E;
+      background: #232327;
+      border-color: rgba(255, 255, 255, 0.08);
+      color: #A5A5AC;
     }
 
     .info-endereco {
@@ -194,10 +204,10 @@
     }
 
     .nome-endereco {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: #F5F5F5;
-      line-height: 1.22;
+      line-height: 1.24;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -205,9 +215,9 @@
 
     .detalhe-endereco {
       margin-top: 3px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: #A0A0A6;
-      line-height: 1.3;
+      line-height: 1.32;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -216,9 +226,9 @@
 
     .detalhe-referencia {
       margin-top: 3px;
-      font-size: 0.78rem;
+      font-size: 0.79rem;
       color: #FFD23F;
-      opacity: 0.92;
+      opacity: 0.94;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -227,7 +237,7 @@
     .acoes-endereco {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       flex-shrink: 0;
     }
 
@@ -236,24 +246,29 @@
       height: 34px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.10);
-      background: rgba(255, 255, 255, 0.04);
-      color: #C7C7CC;
+      background: rgba(255, 255, 255, 0.05);
+      color: #D1D1D6;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      padding: 0;
       transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
 
     .btn-icone:active {
-      transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.12);
+      transform: scale(0.91);
+      background: rgba(255, 255, 255, 0.14);
     }
 
     .btn-icone.excluir {
       color: #FF6B6B;
-      border-color: rgba(255, 107, 107, 0.24);
-      background: rgba(255, 107, 107, 0.08);
+      border-color: rgba(255, 107, 107, 0.25);
+      background: rgba(255, 107, 107, 0.10);
+    }
+
+    .btn-icone.excluir:active {
+      background: rgba(255, 107, 107, 0.22);
     }
 
     .chip-definir {
@@ -261,26 +276,41 @@
       background: transparent;
       color: #FFD23F;
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 700;
-      padding: 7px 14px;
+      padding: 7px 16px;
       border-radius: 999px;
       cursor: pointer;
       flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
     }
 
     .chip-definir:active {
-      background: rgba(255, 210, 63, 0.16);
+      background: rgba(255, 210, 63, 0.18);
       transform: scale(0.96);
     }
 
-    /* Botao flutuante inferior */
+    /* Estado vazio */
+    .vazio-outros {
+      padding: 22px 18px;
+      border-radius: 18px;
+      background: #161618;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      text-align: center;
+      color: #9A9A9E;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    /* ==========================================================
+       Botao fixo inferior
+       ========================================================== */
     .barra-inferior {
       position: fixed;
       inset: auto 0 0 0;
       z-index: 30;
-      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 36%, #111111 100%);
+      padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, #111111 100%);
       pointer-events: none;
     }
 
@@ -305,32 +335,23 @@
       justify-content: center;
       gap: 8px;
       cursor: pointer;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
-      transition: transform 0.1s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: transform 0.1s ease, filter 0.15s ease;
     }
 
     .btn-adicionar:active {
       transform: scale(0.985);
+      filter: brightness(0.95);
     }
 
-    /* Estado vazio */
-    .vazio-outros {
-      padding: 20px 16px;
-      border-radius: 18px;
-      background: #151517;
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      text-align: center;
-      color: #8E8E93;
-      font-size: 0.86rem;
-      line-height: 1.4;
-    }
-
-    /* Modal */
+    /* ==========================================================
+       Modais (Adicionar/Editar e Confirmar Exclusao)
+       ========================================================== */
     .modal-overlay {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.66);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       display: flex;
@@ -351,23 +372,42 @@
     }
 
     .modal-card {
-      width: min(380px, 100%);
+      position: relative;
+      overflow: hidden;
+      width: min(390px, 100%);
       max-height: calc(100vh - 32px);
       overflow-y: auto;
       padding: 20px 18px 18px;
       border-radius: 24px;
-      background: rgba(26, 26, 28, 0.96);
+      background: rgba(26, 26, 29, 0.97);
       border: 1px solid rgba(255, 255, 255, 0.11);
-      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.80);
       transform: translateY(20px) scale(0.95);
       opacity: 0;
       transition: transform 220ms cubic-bezier(0.33, 1, 0.68, 1), opacity 220ms ease;
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: -54px;
+      right: -54px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 210, 63, 0.34) 0%, rgba(255, 210, 63, 0) 72%);
+      pointer-events: none;
     }
 
     .modal-overlay.aberto .modal-card {
       transform: translateY(0) scale(1);
       opacity: 1;
       transition: transform 260ms cubic-bezier(0.33, 1, 0.68, 1), opacity 260ms ease;
+    }
+
+    .modal-conteudo {
+      position: relative;
+      z-index: 1;
     }
 
     .modal-topo {
@@ -380,7 +420,7 @@
 
     .modal-titulo {
       margin: 0;
-      font-size: 1.06rem;
+      font-size: 1.08rem;
       font-weight: 700;
       color: #F5F5F5;
     }
@@ -396,6 +436,12 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      padding: 0;
+    }
+
+    .modal-fechar:active {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(0.94);
     }
 
     .campo {
@@ -432,6 +478,17 @@
 
     .campo input::placeholder {
       color: #6B6B72;
+    }
+
+    .erro-campo {
+      margin: 5px 2px 0;
+      font-size: 0.78rem;
+      color: #FF6B6B;
+      display: none;
+    }
+
+    .erro-campo.visivel {
+      display: block;
     }
 
     .tipos-linha {
@@ -473,9 +530,61 @@
       font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
+      transition: transform 0.1s ease;
     }
 
     .btn-salvar:active {
+      transform: scale(0.985);
+    }
+
+    /* Confirmacao de exclusao */
+    .confirm-texto {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+      color: #C7C7CC;
+      line-height: 1.45;
+    }
+
+    .confirm-texto strong {
+      color: #FFFFFF;
+    }
+
+    .confirm-acoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-cancelar-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F5F5F5;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancelar-modal:active {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-excluir-modal {
+      min-height: 46px;
+      border-radius: 999px;
+      border: none;
+      background: #FF5A5F;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-excluir-modal:active {
+      filter: brightness(0.92);
       transform: scale(0.985);
     }
 
@@ -483,17 +592,17 @@
     .toast-aviso {
       position: fixed;
       left: 50%;
-      bottom: max(84px, calc(76px + env(safe-area-inset-bottom)));
+      bottom: max(86px, calc(78px + env(safe-area-inset-bottom)));
       z-index: 250;
       transform: translate(-50%, 14px);
       background: #232327;
-      border: 1px solid rgba(255, 210, 63, 0.35);
+      border: 1px solid rgba(255, 210, 63, 0.40);
       color: #F5F5F5;
       padding: 10px 18px;
       border-radius: 999px;
       font-size: 0.85rem;
       font-weight: 600;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
       opacity: 0;
       pointer-events: none;
       white-space: nowrap;
@@ -515,68 +624,6 @@
 </head>
 <body>
   <section class="hero-enderecos">
-    <!-- Grade escura + rota dourada + dois pins (sem depender de imagem externa) -->
-    <div class="hero-grade-bg" aria-hidden="true">
-      <svg viewBox="0 0 420 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <radialGradient id="glowRota" cx="52%" cy="42%" r="48%">
-            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.24"/>
-            <stop offset="55%" stop-color="#FFB82E" stop-opacity="0.06"/>
-            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="neonGlow" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="4.5" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
-          <linearGradient id="rotaGrad" x1="25" y1="150" x2="320" y2="55" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.05"/>
-            <stop offset="28%" stop-color="#FFD23F" stop-opacity="0.9"/>
-            <stop offset="85%" stop-color="#FFD23F" stop-opacity="1"/>
-            <stop offset="100%" stop-color="#FFF0A8" stop-opacity="0.9"/>
-          </linearGradient>
-          <linearGradient id="fadeTopo" x1="0" y1="0" x2="0" y2="220" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#111111" stop-opacity="0.2"/>
-            <stop offset="55%" stop-color="#111111" stop-opacity="0.35"/>
-            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
-          </linearGradient>
-        </defs>
-
-        <!-- Grade em perspectiva sutil -->
-        <g stroke="#FFFFFF" stroke-opacity="0.075" stroke-width="1">
-          <path d="M-20 45 L180 -20 M-20 88 L260 -20 M-20 132 L340 -20 M-20 176 L420 -20 M40 200 L440 20 M140 200 L440 70 M240 200 L440 120"/>
-          <path d="M10 -20 L210 200 M95 -20 L295 200 M180 -20 L380 200 M265 -20 L440 160 M-40 30 L130 200 M-40 105 L55 200"/>
-        </g>
-
-        <rect width="420" height="220" fill="url(#glowRota)"/>
-
-        <!-- Polilinha da rota com brilho suave -->
-        <path d="M18 156 L104 106 L202 58 L260 88 L296 64" stroke="url(#rotaGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonGlow)"/>
-        <path d="M18 156 L104 106 L202 58 L260 88 L296 64" stroke="#FFF2B8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
-
-        <!-- Pontos na base dos pins -->
-        <circle cx="104" cy="106" r="4" fill="#FFD23F" filter="url(#neonGlow)"/>
-        <circle cx="296" cy="64" r="4" fill="#FFD23F" filter="url(#neonGlow)"/>
-
-        <!-- Pin esquerdo -->
-        <g transform="translate(88, 54)">
-          <path d="M16 2C8.27 2 2 8.27 2 16C2 26.2 16 42 16 42C16 42 30 26.2 30 16C30 8.27 23.73 2 16 2Z" fill="#FFD23F"/>
-          <circle cx="16" cy="16" r="5.5" fill="#141416"/>
-        </g>
-
-        <!-- Pin direito -->
-        <g transform="translate(280, 12)">
-          <path d="M16 2C8.27 2 2 8.27 2 16C2 26.2 16 42 16 42C16 42 30 26.2 30 16C30 8.27 23.73 2 16 2Z" fill="#FFD23F"/>
-          <circle cx="16" cy="16" r="5.5" fill="#141416"/>
-        </g>
-
-        <!-- Degrade de integracao com o fundo #111111 -->
-        <rect width="420" height="220" fill="url(#fadeTopo)"/>
-      </svg>
-    </div>
-
     <header class="topo-secundaria">
       <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -584,6 +631,100 @@
         </svg>
       </a>
     </header>
+
+    <!-- Mapa isometrico com linhas perfeitamente paralelas e rota alinhada -->
+    <div class="hero-mapa-stage" aria-hidden="true">
+      <svg viewBox="0 0 400 172" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="glowCentro" cx="56%" cy="46%" r="44%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.22"/>
+            <stop offset="55%" stop-color="#FFB82E" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glowPin" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.55"/>
+            <stop offset="45%" stop-color="#FFD23F" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#FFD23F" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="rotaGrad" x1="95.0" y1="172.5" x2="271.8" y2="80.7" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0"/>
+            <stop offset="22%" stop-color="#FFD23F" stop-opacity="0.92"/>
+            <stop offset="85%" stop-color="#FFD23F" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#FFE680" stop-opacity="1"/>
+          </linearGradient>
+          <radialGradient id="vinhetaBorda" cx="50%" cy="48%" r="54%">
+            <stop offset="54%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="84%" stop-color="#111111" stop-opacity="0.74"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </radialGradient>
+          <linearGradient id="fadeBase" x1="0" y1="0" x2="0" y2="172" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#111111" stop-opacity="0.4"/>
+            <stop offset="18%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="72%" stop-color="#111111" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#111111" stop-opacity="1"/>
+          </linearGradient>
+          <filter id="neonGlow" x="-30%" y="-40%" width="160%" height="180%">
+            <feGaussianBlur stdDeviation="3.4" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="nodeGlow" x="-120%" y="-120%" width="340%" height="340%">
+            <feGaussianBlur stdDeviation="3.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Grade isometrica 2:1 exata (linhas 100% retas e paralelas) -->
+        <path d="M-466.0 113.0 L214.0 -227.0 M-432.0 130.0 L248.0 -210.0 M-398.0 147.0 L282.0 -193.0 M-364.0 164.0 L316.0 -176.0 M-330.0 181.0 L350.0 -159.0 M-296.0 198.0 L384.0 -142.0 M-262.0 215.0 L418.0 -125.0 M-228.0 232.0 L452.0 -108.0 M-194.0 249.0 L486.0 -91.0 M-160.0 266.0 L520.0 -74.0 M-126.0 283.0 L554.0 -57.0 M-92.0 300.0 L588.0 -40.0 M-58.0 317.0 L622.0 -23.0 M-24.0 334.0 L656.0 -6.0 M10.0 351.0 L690.0 11.0 M44.0 368.0 L724.0 28.0 M78.0 385.0 L758.0 45.0 M112.0 402.0 L792.0 62.0 M146.0 419.0 L826.0 79.0 M-466.0 79.0 L214.0 419.0 M-432.0 62.0 L248.0 402.0 M-398.0 45.0 L282.0 385.0 M-364.0 28.0 L316.0 368.0 M-330.0 11.0 L350.0 351.0 M-296.0 -6.0 L384.0 334.0 M-262.0 -23.0 L418.0 317.0 M-228.0 -40.0 L452.0 300.0 M-194.0 -57.0 L486.0 283.0 M-160.0 -74.0 L520.0 266.0 M-126.0 -91.0 L554.0 249.0 M-92.0 -108.0 L588.0 232.0 M-58.0 -125.0 L622.0 215.0 M-24.0 -142.0 L656.0 198.0 M10.0 -159.0 L690.0 181.0 M44.0 -176.0 L724.0 164.0 M78.0 -193.0 L758.0 147.0 M112.0 -210.0 L792.0 130.0 M146.0 -227.0 L826.0 113.0" stroke="#FFFFFF" stroke-opacity="0.085" stroke-width="1"/>
+
+        <!-- Brilho ambiente sob a rota -->
+        <rect width="400" height="172" fill="url(#glowCentro)"/>
+
+        <!-- Aneis concentricos suaves sob os dois pins -->
+        <g transform="translate(88.2, 124.9)">
+          <ellipse cx="0" cy="0" rx="26" ry="13" fill="url(#glowPin)"/>
+          <ellipse cx="0" cy="0" rx="14" ry="7" stroke="#FFD23F" stroke-opacity="0.45" stroke-width="1"/>
+          <ellipse cx="0" cy="0" rx="24" ry="12" stroke="#FFD23F" stroke-opacity="0.20" stroke-width="0.9"/>
+        </g>
+
+        <g transform="translate(271.8, 80.7)">
+          <ellipse cx="0" cy="0" rx="30" ry="15" fill="url(#glowPin)"/>
+          <ellipse cx="0" cy="0" rx="15" ry="7.5" stroke="#FFD23F" stroke-opacity="0.48" stroke-width="1"/>
+          <ellipse cx="0" cy="0" rx="26" ry="13" stroke="#FFD23F" stroke-opacity="0.22" stroke-width="0.9"/>
+        </g>
+
+        <!-- Rota dourada alinhada exatamente sobre as linhas da grade -->
+        <path d="M95.0 172.5 L180.0 130.0 L112.0 96.0 L163.0 70.5 L186.8 82.4 L231.0 60.3 L271.8 80.7" stroke="url(#rotaGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonGlow)"/>
+        <path d="M180.0 130.0 L112.0 96.0 L163.0 70.5 L186.8 82.4 L231.0 60.3 L271.8 80.7" stroke="#FFF2B2" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+
+        <!-- Nos iluminados nas curvas da rota -->
+        <circle cx="180.0" cy="130.0" r="3.4" fill="#FFE680" filter="url(#nodeGlow)"/>
+        <circle cx="163.0" cy="70.5" r="3.4" fill="#FFE680" filter="url(#nodeGlow)"/>
+        <circle cx="186.8" cy="82.4" r="3.2" fill="#FFE680" filter="url(#nodeGlow)"/>
+        <circle cx="271.8" cy="80.7" r="3.6" fill="#FFE680" filter="url(#nodeGlow)"/>
+
+        <!-- Pin esquerdo -->
+        <g transform="translate(88.2, 124.9)">
+          <path d="M0 -34 C-7.2 -34 -13 -28.2 -13 -21 C-13 -12.4 0 0 0 0 C0 0 13 -12.4 13 -21 C13 -28.2 7.2 -34 0 -34 Z" fill="#FFD23F"/>
+          <circle cx="0" cy="-21" r="4.6" fill="#141416"/>
+        </g>
+
+        <!-- Pin direito (destino na rota) -->
+        <g transform="translate(271.8, 80.7)">
+          <path d="M0 -36 C-7.7 -36 -14 -29.7 -14 -22 C-14 -12.8 0 0 0 0 C0 0 14 -12.8 14 -22 C14 -29.7 7.7 -36 0 -36 Z" fill="#FFD23F"/>
+          <circle cx="0" cy="-22" r="4.9" fill="#141416"/>
+        </g>
+
+        <!-- Integracao suave com as bordas e fundo #111111 -->
+        <rect width="400" height="172" fill="url(#vinhetaBorda)"/>
+        <rect width="400" height="172" fill="url(#fadeBase)"/>
+      </svg>
+    </div>
 
     <div class="hero-cabecalho">
       <h1>Endereços salvos</h1>
@@ -611,166 +752,276 @@
     </div>
   </div>
 
-  <!-- Modal Adicionar / Editar endereço -->
+  <!-- Modal Adicionar / Editar endereco -->
   <div class="modal-overlay" id="modal-endereco" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-titulo">
     <div class="modal-card">
-      <div class="modal-topo">
-        <h2 class="modal-titulo" id="modal-titulo">Adicionar endereço</h2>
-        <button type="button" class="modal-fechar" id="btn-fechar-modal" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="modal-titulo">Adicionar endereço</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-modal" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-endereco" novalidate>
+          <div class="tipos-linha" role="radiogroup" aria-label="Categoria do endereço">
+            <button type="button" class="tipo-pill ativo" data-tipo="casa">Casa</button>
+            <button type="button" class="tipo-pill" data-tipo="trabalho">Trabalho</button>
+            <button type="button" class="tipo-pill" data-tipo="outro">Outro</button>
+          </div>
+
+          <div class="campo" id="campo-apelido">
+            <label for="input-apelido">Nome do local</label>
+            <input type="text" id="input-apelido" placeholder="Ex.: Rodoviária, Praça Central" maxlength="45" autocomplete="off">
+            <div class="erro-campo" id="erro-apelido">Informe um nome para este local.</div>
+          </div>
+
+          <div class="campo">
+            <label for="input-cidade">Cidade</label>
+            <select id="input-cidade">
+              <option value="Ibirapitanga">Ibirapitanga</option>
+              <option value="Itamaraty">Itamaraty</option>
+              <option value="Itabuna">Itabuna</option>
+              <option value="Ilhéus">Ilhéus</option>
+              <option value="Ubaitaba">Ubaitaba</option>
+              <option value="Ubatã">Ubatã</option>
+              <option value="Camamu">Camamu</option>
+              <option value="Gandú">Gandú</option>
+              <option value="Valença">Valença</option>
+              <option value="Maraú">Maraú</option>
+              <option value="__outra__">Outra cidade...</option>
+            </select>
+          </div>
+
+          <div class="campo oculto" id="campo-outra-cidade">
+            <label for="input-outra-cidade">Qual cidade?</label>
+            <input type="text" id="input-outra-cidade" placeholder="Digite o nome da cidade" maxlength="45" autocomplete="off">
+            <div class="erro-campo" id="erro-outra-cidade">Informe o nome da cidade.</div>
+          </div>
+
+          <div class="campo">
+            <label for="input-logradouro">Rua, bairro ou ponto de embarque</label>
+            <input type="text" id="input-logradouro" placeholder="Ex.: Av. Dois de Julho, Centro" maxlength="95" autocomplete="off">
+            <div class="erro-campo" id="erro-logradouro">Informe a rua, bairro ou ponto de embarque.</div>
+          </div>
+
+          <div class="campo">
+            <label for="input-referencia">Ponto de referência (opcional)</label>
+            <input type="text" id="input-referencia" placeholder="Ex.: Em frente à padaria ou praça" maxlength="75" autocomplete="off">
+          </div>
+
+          <button type="submit" class="btn-salvar" id="btn-salvar">Salvar endereço</button>
+        </form>
       </div>
+    </div>
+  </div>
 
-      <form id="form-endereco">
-        <div class="tipos-linha" role="radiogroup" aria-label="Categoria do endereço">
-          <button type="button" class="tipo-pill ativo" data-tipo="casa">Casa</button>
-          <button type="button" class="tipo-pill" data-tipo="trabalho">Trabalho</button>
-          <button type="button" class="tipo-pill" data-tipo="outro">Outro</button>
+  <!-- Modal Confirmar Exclusao -->
+  <div class="modal-overlay" id="modal-excluir" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modal-excluir-titulo">
+    <div class="modal-card">
+      <div class="modal-conteudo">
+        <div class="modal-topo">
+          <h2 class="modal-titulo" id="modal-excluir-titulo">Remover endereço?</h2>
+          <button type="button" class="modal-fechar" id="btn-fechar-excluir" aria-label="Fechar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-
-        <div class="campo" id="campo-apelido">
-          <label for="input-apelido">Nome do local</label>
-          <input type="text" id="input-apelido" placeholder="Ex.: Rodoviária, Praça Central" maxlength="40">
+        <p class="confirm-texto" id="confirm-texto">Tem certeza que deseja excluir este endereço salvo?</p>
+        <div class="confirm-acoes">
+          <button type="button" class="btn-cancelar-modal" id="btn-cancelar-excluir">Cancelar</button>
+          <button type="button" class="btn-excluir-modal" id="btn-confirmar-excluir">Excluir</button>
         </div>
-
-        <div class="campo">
-          <label for="input-cidade">Cidade</label>
-          <select id="input-cidade" required>
-            <option value="Itamaraty">Itamaraty</option>
-            <option value="Ibirapitanga">Ibirapitanga</option>
-            <option value="Itabuna">Itabuna</option>
-            <option value="Ilhéus">Ilhéus</option>
-            <option value="Ubaitaba">Ubaitaba</option>
-            <option value="Camamu">Camamu</option>
-            <option value="Gandú">Gandú</option>
-            <option value="Valença">Valença</option>
-            <option value="Outra cidade">Outra cidade</option>
-          </select>
-        </div>
-
-        <div class="campo">
-          <label for="input-logradouro">Rua, bairro ou ponto de embarque</label>
-          <input type="text" id="input-logradouro" placeholder="Ex.: Av. Principal, Centro" maxlength="90" required>
-        </div>
-
-        <div class="campo">
-          <label for="input-referencia">Ponto de referência (opcional)</label>
-          <input type="text" id="input-referencia" placeholder="Ex.: Em frente ao posto ou praça" maxlength="70">
-        </div>
-
-        <button type="submit" class="btn-salvar" id="btn-salvar">Salvar endereço</button>
-      </form>
+      </div>
     </div>
   </div>
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
   <script>
-    const CHAVE_ENDERECOS = "lite_enderecos_salvos";
-
-    const $ = (id) => document.getElementById(id);
-    const listaPrincipais = $("lista-principais");
-    const listaOutros = $("lista-outros");
-    const btnNovo = $("btn-novo-endereco");
-    const modal = $("modal-endereco");
-    const modalTitulo = $("modal-titulo");
-    const btnFechar = $("btn-fechar-modal");
-    const form = $("form-endereco");
-    const inputApelido = $("input-apelido");
-    const campoApelido = $("campo-apelido");
-    const inputCidade = $("input-cidade");
-    const inputLogradouro = $("input-logradouro");
-    const inputReferencia = $("input-referencia");
-    const toastAviso = $("toast-aviso");
-
-    let enderecos = [];
-    let tipoSelecionado = "casa";
-    let editandoId = null;
-    let timerToast = null;
-
-    function exemplosIniciais() {
-      return [
-        {
-          id: "end-casa",
-          tipo: "casa",
-          apelido: "Casa",
-          cidade: "Ibirapitanga",
-          logradouro: "Av. Dois de Julho, Centro",
-          referencia: "Casa principal"
-        },
-        {
-          id: "end-1",
-          tipo: "outro",
-          apelido: "Rodoviária de Ibirapitanga",
-          cidade: "Ibirapitanga",
-          logradouro: "Av. Dois de Julho, Centro",
-          referencia: "Ponto de embarque principal"
-        },
-        {
-          id: "end-2",
-          tipo: "outro",
-          apelido: "Praça de Itamaraty",
-          cidade: "Itamaraty",
-          logradouro: "Praça Central",
-          referencia: "Em frente à padaria"
-        }
+    (function () {
+      var CHAVE_ENDERECOS = "lite_enderecos_salvos";
+      var CIDADES_PADRAO = [
+        "Ibirapitanga",
+        "Itamaraty",
+        "Itabuna",
+        "Ilhéus",
+        "Ubaitaba",
+        "Ubatã",
+        "Camamu",
+        "Gandú",
+        "Valença",
+        "Maraú"
       ];
-    }
 
-    function mostrarToast(texto) {
-      toastAviso.textContent = texto;
-      toastAviso.classList.add("visivel");
-      clearTimeout(timerToast);
-      timerToast = setTimeout(() => toastAviso.classList.remove("visivel"), 2400);
-    }
+      function $(id) {
+        return document.getElementById(id);
+      }
 
-    function escaparHTML(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+      var listaPrincipais = $("lista-principais");
+      var listaOutros = $("lista-outros");
+      var btnNovo = $("btn-novo-endereco");
 
-    function salvar() {
-      try {
-        localStorage.setItem(CHAVE_ENDERECOS, JSON.stringify(enderecos));
-      } catch (e) {}
-    }
+      var modal = $("modal-endereco");
+      var modalTitulo = $("modal-titulo");
+      var btnFechar = $("btn-fechar-modal");
+      var form = $("form-endereco");
+      var campoApelido = $("campo-apelido");
+      var inputApelido = $("input-apelido");
+      var erroApelido = $("erro-apelido");
+      var inputCidade = $("input-cidade");
+      var campoOutraCidade = $("campo-outra-cidade");
+      var inputOutraCidade = $("input-outra-cidade");
+      var erroOutraCidade = $("erro-outra-cidade");
+      var inputLogradouro = $("input-logradouro");
+      var erroLogradouro = $("erro-logradouro");
+      var inputReferencia = $("input-referencia");
+      var btnSalvar = $("btn-salvar");
 
-    function carregar() {
-      try {
-        const bruto = localStorage.getItem(CHAVE_ENDERECOS);
-        if (bruto === null) {
+      var modalExcluir = $("modal-excluir");
+      var btnFecharExcluir = $("btn-fechar-excluir");
+      var btnCancelarExcluir = $("btn-cancelar-excluir");
+      var btnConfirmarExcluir = $("btn-confirmar-excluir");
+      var confirmTexto = $("confirm-texto");
+
+      var toastAviso = $("toast-aviso");
+
+      var enderecos = [];
+      var tipoSelecionado = "outro";
+      var editandoId = null;
+      var excluindoId = null;
+      var timerToast = null;
+
+      function exemplosIniciais() {
+        return [
+          {
+            id: "end-casa",
+            tipo: "casa",
+            apelido: "Casa",
+            cidade: "Ibirapitanga",
+            logradouro: "Av. Dois de Julho, Centro",
+            referencia: "Casa principal"
+          },
+          {
+            id: "end-1",
+            tipo: "outro",
+            apelido: "Rodoviária de Ibirapitanga",
+            cidade: "Ibirapitanga",
+            logradouro: "Av. Dois de Julho, Centro",
+            referencia: "Ponto de embarque principal"
+          },
+          {
+            id: "end-2",
+            tipo: "outro",
+            apelido: "Praça de Itamaraty",
+            cidade: "Itamaraty",
+            logradouro: "Praça Central",
+            referencia: "Em frente à padaria"
+          }
+        ];
+      }
+
+      function mostrarToast(texto) {
+        toastAviso.textContent = texto;
+        toastAviso.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () {
+          toastAviso.classList.remove("visivel");
+        }, 2500);
+      }
+
+      function escaparHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function salvar() {
+        try {
+          localStorage.setItem(CHAVE_ENDERECOS, JSON.stringify(enderecos));
+        } catch (e) {}
+      }
+
+      function carregar() {
+        try {
+          var bruto = localStorage.getItem(CHAVE_ENDERECOS);
+          if (bruto === null) {
+            enderecos = exemplosIniciais();
+            salvar();
+          } else {
+            var parsed = JSON.parse(bruto);
+            enderecos = Array.isArray(parsed) ? parsed : exemplosIniciais();
+          }
+        } catch (e) {
           enderecos = exemplosIniciais();
-          salvar();
-        } else {
-          const parsed = JSON.parse(bruto);
-          enderecos = Array.isArray(parsed) ? parsed : [];
         }
-      } catch (e) {
-        enderecos = exemplosIniciais();
       }
-    }
 
-    function iconeSVG(tipo) {
-      if (tipo === "casa") {
-        return '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3L3 10.5h2.5V20a1 1 0 0 0 1 1H10v-5.5h4V21h3.5a1 1 0 0 0 1-1v-9.5H21L12 3z"/></svg>';
+      function iconeSVG(tipo) {
+        if (tipo === "casa") {
+          return '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3L3 10.5h2.5V20a1 1 0 0 0 1 1H10v-5.5h4V21h3.5a1 1 0 0 0 1-1v-9.5H21L12 3z"/></svg>';
+        }
+        if (tipo === "trabalho") {
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 4a2 2 0 0 0-2 2v1H4a2 2 0 0 0-2 2v3h20V9a2 2 0 0 0-2-2h-3V6a2 2 0 0 0-2-2H9zm0 2h6v1H9V6zm-7 8v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5h-7v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V14H2z"/></svg>';
+        }
+        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.9 12 22 12 22C12 22 19.5 14.9 19.5 9.5C19.5 5.36 16.14 2 12 2ZM12 12.2C10.51 12.2 9.3 10.99 9.3 9.5C9.3 8.01 10.51 6.8 12 6.8C13.49 6.8 14.7 8.01 14.7 9.5C14.7 10.99 13.49 12.2 12 12.2Z"/></svg>';
       }
-      if (tipo === "trabalho") {
-        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
+      function criarCardSalvo(item, tituloForcado) {
+        var card = document.createElement("div");
+        card.className = "card-endereco destaque";
+        var titulo = tituloForcado || item.apelido || item.cidade;
+
+        card.innerHTML =
+          '<div class="icone-tipo">' + iconeSVG(item.tipo) + '</div>' +
+          '<div class="info-endereco">' +
+            '<div class="nome-endereco">' + escaparHTML(titulo) + '</div>' +
+            '<div class="detalhe-endereco">' + escaparHTML(item.logradouro) + ' · ' + escaparHTML(item.cidade) + '</div>' +
+            (item.referencia ? '<div class="detalhe-referencia">Ref.: ' + escaparHTML(item.referencia) + '</div>' : '') +
+          '</div>' +
+          '<div class="acoes-endereco">' +
+            '<button type="button" class="btn-icone" data-editar="' + escaparHTML(item.id) + '" aria-label="Editar ' + escaparHTML(titulo) + '">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>' +
+            '</button>' +
+            '<button type="button" class="btn-icone excluir" data-excluir="' + escaparHTML(item.id) + '" aria-label="Excluir ' + escaparHTML(titulo) + '">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>' +
+            '</button>' +
+          '</div>';
+
+        card.querySelector("[data-editar]").addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          abrirModal(item.tipo, item);
+        });
+
+        card.querySelector("[data-excluir]").addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          pedirConfirmacaoExclusao(item, titulo);
+        });
+
+        return card;
       }
-      return '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.9 12 22 12 22C12 22 19.5 14.9 19.5 9.5C19.5 5.36 16.14 2 12 2ZM12 12.2C10.51 12.2 9.3 10.99 9.3 9.5C9.3 8.01 10.51 6.8 12 6.8C13.49 6.8 14.7 8.01 14.7 9.5C14.7 10.99 13.49 12.2 12 12.2Z"/></svg>';
-    }
 
-    function renderizarSlotPrincipal(tipo, titulo) {
-      const item = enderecos.find((e) => e.tipo === tipo);
-      const card = document.createElement("div");
+      function renderizarSlotPrincipal(tipo, titulo) {
+        var item = null;
+        for (var i = 0; i < enderecos.length; i++) {
+          if (enderecos[i].tipo === tipo) {
+            item = enderecos[i];
+            break;
+          }
+        }
 
-      if (!item) {
+        if (item) {
+          return criarCardSalvo(item, titulo);
+        }
+
+        var card = document.createElement("div");
         card.className = "card-endereco clicavel";
         card.innerHTML =
           '<div class="icone-tipo vazio">' + iconeSVG(tipo) + '</div>' +
@@ -779,168 +1030,245 @@
             '<div class="detalhe-endereco">Definir endereço de ' + titulo.toLowerCase() + '</div>' +
           '</div>' +
           '<button type="button" class="chip-definir">Definir</button>';
-        card.addEventListener("click", () => abrirModal(tipo, null));
+
+        card.addEventListener("click", function () {
+          abrirModal(tipo, null);
+        });
         return card;
       }
 
-      card.className = "card-endereco destaque";
-      card.innerHTML =
-        '<div class="icone-tipo">' + iconeSVG(tipo) + '</div>' +
-        '<div class="info-endereco">' +
-          '<div class="nome-endereco">' + titulo + '</div>' +
-          '<div class="detalhe-endereco">' + escaparHTML(item.logradouro) + ' · ' + escaparHTML(item.cidade) + '</div>' +
-          (item.referencia ? '<div class="detalhe-referencia">Ref.: ' + escaparHTML(item.referencia) + '</div>' : '') +
-        '</div>' +
-        '<div class="acoes-endereco">' +
-          '<button type="button" class="btn-icone" data-editar="' + item.id + '" aria-label="Editar ' + titulo + '">' +
-            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>' +
-          '</button>' +
-          '<button type="button" class="btn-icone excluir" data-excluir="' + item.id + '" aria-label="Remover ' + titulo + '">' +
-            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>' +
-          '</button>' +
-        '</div>';
+      function renderizar() {
+        listaPrincipais.innerHTML = "";
+        listaPrincipais.appendChild(renderizarSlotPrincipal("casa", "Casa"));
+        listaPrincipais.appendChild(renderizarSlotPrincipal("trabalho", "Trabalho"));
 
-      card.querySelector("[data-editar]").addEventListener("click", () => abrirModal(tipo, item));
-      card.querySelector("[data-excluir]").addEventListener("click", () => removerEndereco(item.id));
-      return card;
-    }
+        listaOutros.innerHTML = "";
+        var outros = enderecos.filter(function (e) {
+          return e.tipo === "outro";
+        });
 
-    function renderizar() {
-      listaPrincipais.innerHTML = "";
-      listaPrincipais.appendChild(renderizarSlotPrincipal("casa", "Casa"));
-      listaPrincipais.appendChild(renderizarSlotPrincipal("trabalho", "Trabalho"));
-
-      listaOutros.innerHTML = "";
-      const outros = enderecos.filter((e) => e.tipo === "outro");
-
-      if (!outros.length) {
-        const vazio = document.createElement("div");
-        vazio.className = "vazio-outros";
-        vazio.textContent = "Nenhum outro ponto salvo ainda. Toque em "Adicionar endereço" para salvar rodoviárias, praças ou pontos frequentes.";
-        listaOutros.appendChild(vazio);
-        return;
-      }
-
-      outros.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "card-endereco";
-        card.innerHTML =
-          '<div class="icone-tipo">' + iconeSVG("outro") + '</div>' +
-          '<div class="info-endereco">' +
-            '<div class="nome-endereco">' + escaparHTML(item.apelido || item.cidade) + '</div>' +
-            '<div class="detalhe-endereco">' + escaparHTML(item.logradouro) + ' · ' + escaparHTML(item.cidade) + '</div>' +
-            (item.referencia ? '<div class="detalhe-referencia">Ref.: ' + escaparHTML(item.referencia) + '</div>' : '') +
-          '</div>' +
-          '<div class="acoes-endereco">' +
-            '<button type="button" class="btn-icone" data-editar="' + item.id + '" aria-label="Editar endereço">' +
-              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>' +
-            '</button>' +
-            '<button type="button" class="btn-icone excluir" data-excluir="' + item.id + '" aria-label="Excluir endereço">' +
-              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>' +
-            '</button>' +
-          '</div>';
-
-        card.querySelector("[data-editar]").addEventListener("click", () => abrirModal("outro", item));
-        card.querySelector("[data-excluir]").addEventListener("click", () => removerEndereco(item.id));
-        listaOutros.appendChild(card);
-      });
-    }
-
-    function atualizarTiposUI() {
-      document.querySelectorAll(".tipo-pill").forEach((pill) => {
-        pill.classList.toggle("ativo", pill.dataset.tipo === tipoSelecionado);
-      });
-      campoApelido.classList.toggle("oculto", tipoSelecionado !== "outro");
-      inputApelido.required = tipoSelecionado === "outro";
-    }
-
-    function abrirModal(tipo, item) {
-      tipoSelecionado = tipo || "outro";
-      editandoId = item ? item.id : null;
-      modalTitulo.textContent = item ? "Editar endereço" : "Adicionar endereço";
-
-      inputApelido.value = item ? (item.apelido || "") : "";
-      inputCidade.value = item ? (item.cidade || "Itamaraty") : "Itamaraty";
-      inputLogradouro.value = item ? (item.logradouro || "") : "";
-      inputReferencia.value = item ? (item.referencia || "") : "";
-
-      atualizarTiposUI();
-      document.body.classList.add("sem-rolagem");
-      modal.classList.add("aberto");
-      modal.setAttribute("aria-hidden", "false");
-    }
-
-    function fecharModal() {
-      modal.classList.remove("aberto");
-      modal.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("sem-rolagem");
-      editandoId = null;
-    }
-
-    function removerEndereco(id) {
-      enderecos = enderecos.filter((e) => e.id !== id);
-      salvar();
-      renderizar();
-      mostrarToast("Endereço removido.");
-    }
-
-    document.querySelectorAll(".tipo-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        tipoSelecionado = pill.dataset.tipo;
-        atualizarTiposUI();
-      });
-    });
-
-    btnNovo.addEventListener("click", () => abrirModal("outro", null));
-    btnFechar.addEventListener("click", fecharModal);
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) fecharModal();
-    });
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const cidade = inputCidade.value.trim();
-      const logradouro = inputLogradouro.value.trim();
-      const referencia = inputReferencia.value.trim();
-      const apelido = tipoSelecionado === "casa"
-        ? "Casa"
-        : tipoSelecionado === "trabalho"
-          ? "Trabalho"
-          : (inputApelido.value.trim() || cidade);
-
-      if (!logradouro) return;
-
-      if (editandoId) {
-        const idx = enderecos.findIndex((item) => item.id === editandoId);
-        if (idx >= 0) {
-          enderecos[idx] = { id: editandoId, tipo: tipoSelecionado, apelido, cidade, logradouro, referencia };
+        if (!outros.length) {
+          var vazio = document.createElement("div");
+          vazio.className = "vazio-outros";
+          vazio.textContent = "Nenhum outro ponto salvo ainda. Toque em '+ Adicionar endereço' para cadastrar rodoviárias, praças ou locais frequentes.";
+          listaOutros.appendChild(vazio);
+          return;
         }
-      } else {
-        if (tipoSelecionado === "casa" || tipoSelecionado === "trabalho") {
-          enderecos = enderecos.filter((item) => item.tipo !== tipoSelecionado);
-        }
-        enderecos.unshift({
-          id: "end-" + Date.now(),
-          tipo: tipoSelecionado,
-          apelido,
-          cidade,
-          logradouro,
-          referencia
+
+        outros.forEach(function (item) {
+          listaOutros.appendChild(criarCardSalvo(item, null));
         });
       }
 
-      salvar();
+      function limparErros() {
+        erroApelido.classList.remove("visivel");
+        erroOutraCidade.classList.remove("visivel");
+        erroLogradouro.classList.remove("visivel");
+      }
+
+      function atualizarTiposUI() {
+        var pills = document.querySelectorAll(".tipo-pill");
+        for (var i = 0; i < pills.length; i++) {
+          pills[i].classList.toggle("ativo", pills[i].getAttribute("data-tipo") === tipoSelecionado);
+        }
+        campoApelido.classList.toggle("oculto", tipoSelecionado !== "outro");
+        limparErros();
+      }
+
+      function atualizarCampoOutraCidade() {
+        var ehOutra = inputCidade.value === "__outra__";
+        campoOutraCidade.classList.toggle("oculto", !ehOutra);
+        if (!ehOutra) {
+          erroOutraCidade.classList.remove("visivel");
+        }
+      }
+
+      function abrirModal(tipo, item) {
+        tipoSelecionado = tipo || "outro";
+        editandoId = item ? item.id : null;
+        modalTitulo.textContent = item ? "Editar endereço" : "Adicionar endereço";
+        btnSalvar.textContent = item ? "Salvar alterações" : "Salvar endereço";
+
+        inputApelido.value = item ? (item.apelido || "") : "";
+        inputLogradouro.value = item ? (item.logradouro || "") : "";
+        inputReferencia.value = item ? (item.referencia || "") : "";
+
+        var cidadeAtual = item ? (item.cidade || "Ibirapitanga") : "Ibirapitanga";
+        if (CIDADES_PADRAO.indexOf(cidadeAtual) !== -1) {
+          inputCidade.value = cidadeAtual;
+          inputOutraCidade.value = "";
+        } else {
+          inputCidade.value = "__outra__";
+          inputOutraCidade.value = cidadeAtual;
+        }
+
+        atualizarTiposUI();
+        atualizarCampoOutraCidade();
+        limparErros();
+
+        document.body.classList.add("sem-rolagem");
+        modal.classList.add("aberto");
+        modal.setAttribute("aria-hidden", "false");
+
+        setTimeout(function () {
+          if (tipoSelecionado === "outro") {
+            inputApelido.focus();
+          } else {
+            inputLogradouro.focus();
+          }
+        }, 120);
+      }
+
+      function fecharModal() {
+        modal.classList.remove("aberto");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+        editandoId = null;
+      }
+
+      function pedirConfirmacaoExclusao(item, titulo) {
+        excluindoId = item.id;
+        confirmTexto.innerHTML = 'Deseja excluir <strong>' + escaparHTML(titulo) + '</strong> dos seus endereços salvos?';
+        document.body.classList.add("sem-rolagem");
+        modalExcluir.classList.add("aberto");
+        modalExcluir.setAttribute("aria-hidden", "false");
+      }
+
+      function fecharModalExcluir() {
+        modalExcluir.classList.remove("aberto");
+        modalExcluir.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sem-rolagem");
+        excluindoId = null;
+      }
+
+      function confirmarExclusao() {
+        if (!excluindoId) return;
+        enderecos = enderecos.filter(function (e) {
+          return e.id !== excluindoId;
+        });
+        salvar();
+        renderizar();
+        fecharModalExcluir();
+        mostrarToast("Endereço excluído.");
+      }
+
+      var pills = document.querySelectorAll(".tipo-pill");
+      for (var p = 0; p < pills.length; p++) {
+        (function (pill) {
+          pill.addEventListener("click", function () {
+            tipoSelecionado = pill.getAttribute("data-tipo");
+            atualizarTiposUI();
+          });
+        })(pills[p]);
+      }
+
+      inputCidade.addEventListener("change", atualizarCampoOutraCidade);
+      inputApelido.addEventListener("input", function () { erroApelido.classList.remove("visivel"); });
+      inputOutraCidade.addEventListener("input", function () { erroOutraCidade.classList.remove("visivel"); });
+      inputLogradouro.addEventListener("input", function () { erroLogradouro.classList.remove("visivel"); });
+
+      btnNovo.addEventListener("click", function () {
+        abrirModal("outro", null);
+      });
+
+      btnFechar.addEventListener("click", fecharModal);
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) fecharModal();
+      });
+
+      btnFecharExcluir.addEventListener("click", fecharModalExcluir);
+      btnCancelarExcluir.addEventListener("click", fecharModalExcluir);
+      btnConfirmarExcluir.addEventListener("click", confirmarExclusao);
+      modalExcluir.addEventListener("click", function (e) {
+        if (e.target === modalExcluir) fecharModalExcluir();
+      });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        limparErros();
+
+        var valido = true;
+        var cidade = inputCidade.value === "__outra__"
+          ? inputOutraCidade.value.trim()
+          : inputCidade.value.trim();
+        var logradouro = inputLogradouro.value.trim();
+        var referencia = inputReferencia.value.trim();
+        var apelidoInput = inputApelido.value.trim();
+
+        if (tipoSelecionado === "outro" && !apelidoInput) {
+          erroApelido.classList.add("visivel");
+          valido = false;
+        }
+        if (inputCidade.value === "__outra__" && !cidade) {
+          erroOutraCidade.classList.add("visivel");
+          valido = false;
+        }
+        if (!logradouro) {
+          erroLogradouro.classList.add("visivel");
+          valido = false;
+        }
+
+        if (!valido) return;
+
+        var apelido = tipoSelecionado === "casa"
+          ? "Casa"
+          : tipoSelecionado === "trabalho"
+            ? "Trabalho"
+            : apelidoInput;
+
+        var eraEdicao = Boolean(editandoId);
+
+        if (editandoId) {
+          if (tipoSelecionado === "casa" || tipoSelecionado === "trabalho") {
+            enderecos = enderecos.filter(function (item) {
+              return item.id === editandoId || item.tipo !== tipoSelecionado;
+            });
+          }
+          for (var i = 0; i < enderecos.length; i++) {
+            if (enderecos[i].id === editandoId) {
+              enderecos[i] = {
+                id: editandoId,
+                tipo: tipoSelecionado,
+                apelido: apelido,
+                cidade: cidade,
+                logradouro: logradouro,
+                referencia: referencia
+              };
+              break;
+            }
+          }
+        } else {
+          if (tipoSelecionado === "casa" || tipoSelecionado === "trabalho") {
+            enderecos = enderecos.filter(function (item) {
+              return item.tipo !== tipoSelecionado;
+            });
+          }
+          enderecos.unshift({
+            id: "end-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+            tipo: tipoSelecionado,
+            apelido: apelido,
+            cidade: cidade,
+            logradouro: logradouro,
+            referencia: referencia
+          });
+        }
+
+        salvar();
+        renderizar();
+        fecharModal();
+        mostrarToast(eraEdicao ? "Endereço atualizado!" : "Endereço salvo!");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          if (modal.classList.contains("aberto")) fecharModal();
+          if (modalExcluir.classList.contains("aberto")) fecharModalExcluir();
+        }
+      });
+
+      carregar();
       renderizar();
-      fecharModal();
-      mostrarToast(editandoId ? "Endereço atualizado!" : "Endereço salvo!");
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && modal.classList.contains("aberto")) fecharModal();
-    });
-
-    carregar();
-    renderizar();
+    })();
   </script>
 </body>
 </html>
