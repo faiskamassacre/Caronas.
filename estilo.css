@@ -1622,34 +1622,38 @@ body.tela-viva:has(.mapa-fundo) {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 /* Destrava o toque e o zoom no mapa */
-.mapa-regiao,
-#mapa-vivo {
+.mapa-regiao.mapa-fundo {
+  z-index: 0 !important;
   pointer-events: auto !important;
-  touch-action: none !important;
-  z-index: 2;
 }
 
-.mapa-regiao::before,
-.mapa-regiao::after,
-.topo-inicio::before,
-.topo-inicio::after {
+.mapa-quadro {
   pointer-events: none !important;
 }
-/* Destrava o toque e o zoom no mapa */
-.topo-inicio {
+
+#mapa-vivo,
+#mapa-vivo * {
+  pointer-events: auto !important;
+  touch-action: none !important;
+}
+
+.topo-inicio,
+main.inicio,
+.saindo-hoje {
+  position: relative;
+  z-index: 2;
   pointer-events: none !important;
 }
 
 .topo-inicio a,
 .topo-inicio button,
-.topo-inicio input,
-.topo-inicio form,
-.topo-inicio .mapa-regiao,
-#mapa-vivo,
-#mapa-vivo * {
+main.inicio a,
+main.inicio button,
+main.inicio input,
+main.inicio .convite-push,
+.saindo-hoje a,
+.saindo-hoje button,
+.botao-onde-estou,
+.mapa-creditos {
   pointer-events: auto !important;
-}
-
-#mapa-vivo {
-  touch-action: none !important;
 }
