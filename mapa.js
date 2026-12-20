@@ -20,11 +20,28 @@ const TRECHO_ITAMARATY_IBIRAPITANGA = [[-14.00337,-39.44761],[-14.0047,-39.44744
     worldCopyJump: true,
     scrollWheelZoom: false
   });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, className: 'mapa-escuro'
+  // Mapa de satélite realista (grátis, sem chave de API)
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 18,
+    className: 'mapa-satelite'
   }).addTo(mapa);
 
-  // A linha amarela do trecho foi tirada; os pontos só servem para enquadrar o mapa
+  // Rota realista na BR-101 com efeito neon amarelo
+  L.polyline(TRECHO_ITAMARATY_IBIRAPITANGA, {
+    color: '#FFD23F',
+    weight: 10,
+    opacity: 0.25,
+    lineCap: 'round',
+    interactive: false
+  }).addTo(mapa);
+
+  L.polyline(TRECHO_ITAMARATY_IBIRAPITANGA, {
+    color: '#FFD23F',
+    weight: 3.5,
+    opacity: 0.95,
+    lineCap: 'round',
+    interactive: false
+  }).addTo(mapa);
   const trecho = L.latLngBounds(TRECHO_ITAMARATY_IBIRAPITANGA);
   // Mostra o trecho com folga em cima (o título fica por cima do mapa)
   mapa.fitBounds(trecho, { paddingTopLeft: [30, 90], paddingBottomRight: [30, 100] });
