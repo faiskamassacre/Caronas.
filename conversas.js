@@ -375,6 +375,15 @@ async function conferirSePodeEnviar() {
   $('chat-fechada').classList.toggle('oculto', !fechada);
   $('form-enviar').classList.toggle('oculto', fechada);
   document.querySelector('.chips-rapidos').classList.toggle('oculto', fechada);
+  // Bloqueio com viagem confirmada: conversa aberta só para o essencial
+  const restrita = $('chat-restrita');
+  restrita.textContent = '';
+  restrita.classList.add('oculto');
+  if (fechada) return;
+  const aviso = await banco.rpc('aviso_da_conversa', { p_reserva: aberta.reserva.id });
+  if (aviso.error) { console.log(aviso.error); return; }
+  restrita.textContent = aviso.data || '';
+  restrita.classList.toggle('oculto', !aviso.data);
 }
 
 async function marcarAvisosComoLidos() {
