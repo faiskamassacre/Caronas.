@@ -45,10 +45,59 @@ let niveis = {};
     $('data').value = parametros.get('data') || '';  // sem dia escolhido: mostra todos os próximos dias
     carregar();
   } catch (erro) {
-    $('carregando').textContent = 'Não consegui carregar.';
-    mostrarErro(erro);
+    console.log(erro);
+    mostrarEstado('erro');
   }
 })();
+
+// ---------- Estados do mural: carregando, vazio, sem resultado, erro, sem internet ----------
+function mostrarCarregando(sim) {
+  $('esqueleto').hidden = !sim;
+  $('carregando').textContent = sim ? 'Carregando...' : '';
+}
+
+function mostrarEstado(qual, filtro) {
+  mostrarCarregando(false);
+  const caixa = $('vazio');
+  const botao = $('estado-botao');
+  let texto = '';
+  let acao = null;
+  if (qual === 'sem-internet') {
+    texto = 'Sem internet agora. Quando o sinal voltar, o mural carrega sozinho.';
+    acao = ['Tentar de novo', carregar];
+  } else if (qual === 'erro') {
+    texto = 'Não consegui carregar o mural agora.';
+    acao = ['Tentar de novo', function () { location.reload(); }];
+    if (lugares.length) acao[1] = carregar;
+  } else if (qual === 'sem-resultado') {
+    texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
+      : TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
+    acao = ['Limpar filtros', limparFiltros];
+  } else {
+    texto = TIPO === 'viagens' ? 'Ainda não tem viagem marcada nos próximos dias.'
+      : TIPO === 'pedidos' ? 'Ninguém pediu carona nos próximos dias.' : 'Ninguém quer mandar coisa nos próximos dias.';
+  }
+  $('estado-texto').textContent = texto;
+  botao.hidden = !acao;
+  if (acao) { botao.textContent = acao[0]; botao.onclick = acao[1]; }
+  caixa.dataset.estado = qual;
+  caixa.hidden = false;
+}
+
+function temFiltro(filtro) { return !!(filtro.origem || filtro.destino || filtro.dia); }
+
+function limparFiltros() {
+  $('origem').value = '';
+  $('destino').value = '';
+  $('data').value = '';
+  carregar();
+}
+
+// Sinal voltou: carrega de novo se o mural estava parado por falta de internet ou erro
+window.addEventListener('online', function () {
+  const estado = $('vazio').dataset.estado;
+  if (!$('vazio').hidden && (estado === 'sem-internet' || estado === 'erro') && lugares.length) carregar();
+});
 
 ['origem', 'destino', 'data'].forEach(function (id) { $(id).addEventListener('change', carregar); });
 
@@ -96,31 +145,27 @@ async function carregar() {
 
   $('todos-os-dias').hidden = !!filtro.dia;
   $('qualquer-dia').hidden = !filtro.dia;
-  $('carregando').hidden = false;
+  mostrarCarregando(true);
   $('vazio').hidden = true;
   $('lista').innerHTML = '';
+  if (!navigator.onLine) { mostrarEstado('sem-internet'); return; }
   try {
     const itens = TIPO === 'viagens' ? await buscarViagens(filtro)
       : TIPO === 'pedidos' ? await buscarPedidos(filtro) : await buscarCoisas(filtro);
     if (minha !== carregamento) return;
     niveis = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
     if (minha !== carregamento) return;
-    $('carregando').hidden = true;
+    mostrarCarregando(false);
     itens.forEach(function (item) {
       $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, filtro)
         : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
     });
-    if (!itens.length) {
-      $('vazio').textContent = TIPO === 'viagens' ? 'Nenhuma viagem encontrada para essa busca.'
-        : TIPO === 'pedidos' ? 'Nenhum pedido encontrado para essa busca.'
-        : 'Nenhuma coisa para levar nessa busca.';
-      $('vazio').hidden = false;
-    }
+    if (!itens.length) mostrarEstado(temFiltro(filtro) ? 'sem-resultado' : 'vazio', filtro);
     mostrarBotaoDoFim(filtro);
   } catch (erro) {
     if (minha !== carregamento) return;
-    $('carregando').textContent = 'Não consegui carregar o mural.';
-    mostrarErro(erro);
+    console.log(erro);
+    mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet');
   }
 }
 
@@ -180,15 +225,15 @@ $('criar-alerta').addEventListener('click', async function () {
     return;
   }
   const situacao = await situacaoDosAvisosNoCelular();
-  const texto = textoDoAlerta(filtro) + '.\nQuando sair uma viagem assim, aparece um aviso no 🔔 do app.';
+  const texto = textoDoAlerta(filtro) + '.\nQuando sair uma viagem assim, aparece uma notificação no 🔔 do app.';
   if (situacao === 'desligado') {
-    const ligar = await mostrarAviso('Alerta criado', texto + '\nQuer receber o aviso também com o app fechado?', [
-      { texto: 'Ligar avisos no celular', valor: true, principal: true },
+    const ligar = await mostrarAviso('Alerta criado', texto + '\nQuer receber a notificação também com o app fechado?', [
+      { texto: 'Ligar notificações no celular', valor: true, principal: true },
       { texto: 'Agora não', valor: false }
     ]);
-    if (ligar && await ligarAvisosNoCelular()) await mostrarAviso('Pronto', 'Os avisos no celular estão ligados.');
+    if (ligar && await ligarAvisosNoCelular()) await mostrarAviso('Pronto', 'As notificações no celular estão ligadas.');
   } else {
-    await mostrarAviso('Alerta criado', texto + (situacao === 'ligado' ? '\nO aviso chega também com o app fechado.' : ''));
+    await mostrarAviso('Alerta criado', texto + (situacao === 'ligado' ? '\nA notificação chega também com o app fechado.' : ''));
   }
 });
 

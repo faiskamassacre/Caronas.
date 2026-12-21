@@ -128,7 +128,7 @@ async function chamarNoWhatsApp(c, quem) {
 }
 
 async function entreguei(c) {
-  const certeza = await mostrarAviso('Entregou?', 'Confirme só depois de entregar "' + c.descricao + '" para ' + c.quem_recebe + '.\nQuem mandou vai receber um aviso.',
+  const certeza = await mostrarAviso('Entregou?', 'Confirme só depois de entregar "' + c.descricao + '" para ' + c.quem_recebe + '.\nQuem mandou vai receber uma notificação.',
     [{ texto: 'Sim, entreguei', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
   if (!certeza) return;
   chamar('entreguei_coisa', { p_encomenda: c.id }, 'Obrigado! Quem mandou já foi avisado. Agora vocês podem se avaliar.');

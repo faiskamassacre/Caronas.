@@ -549,7 +549,7 @@ async function cancelarReserva(r, confirmada) {
 async function cancelarViagem(v, comPassageiros) {
   const certeza = await mostrarAviso('Cancelar a viagem?',
     comPassageiros
-      ? 'Todas as reservas desta viagem serão canceladas e os passageiros vão ver o aviso.\nConta como um cancelamento no seu nível.'
+      ? 'Todas as reservas desta viagem serão canceladas e os passageiros vão receber uma notificação.\nConta como um cancelamento no seu nível.'
       : 'A viagem sai do mural.',
     [{ texto: 'Sim, cancelar a viagem', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
   if (!certeza) return;

@@ -46,7 +46,7 @@ async function prepararConviteDoPush() {
   document.getElementById('convite-push-sim').onclick = async function () {
     if (await ligarAvisosNoCelular()) {
       convite.hidden = true;
-      await mostrarAviso('Avisos ligados! 🔔', 'Pronto! Os avisos vão aparecer no celular mesmo com o app fechado.\nPara desligar, vá em Perfil.');
+      await mostrarAviso('Notificações ligadas! 🔔', 'Pronto! As notificações vão aparecer no celular mesmo com o app fechado.\nPara desligar, vá em Perfil.');
     } else if (Notification.permission === 'denied') {
       convite.hidden = true;
     }

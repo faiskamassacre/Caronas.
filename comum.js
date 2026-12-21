@@ -172,12 +172,14 @@ function comIcone(elemento, nome, texto) {
 const iconesBarra = {
     inicio: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.3 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.7"/></svg>',
     viagens: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.3A2 2 0 0 1 8.4 5.3h7.2a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6.8" rx="2"/><path d="M6 17.8v2M18 17.8v2"/><circle cx="7.5" cy="14.4" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14.4" r="1" fill="currentColor" stroke="none"/></svg>',
+    mural: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
     conversas: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     perfil: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>'
   };
   const itens = [
     ['inicio', './', 'Início', ''],
     ['viagens', 'minhas-viagens.html', 'Viagens', 'contador-reservas'],
+    ['mural', 'mural.html', 'Mural', ''],
     ['conversas', 'conversas.html', 'Mensagens', ''],
     ['perfil', 'perfil.html', 'Perfil', 'contador-perfil']
   ];
@@ -194,7 +196,7 @@ const iconesBarra = {
 })();
 
 // Bolinhas com número: no ícone do Perfil (avisos não lidos) e,
-// dentro do Perfil, nos botões Conversas e Avisos.
+// dentro do Perfil, nos botões Conversas e Notificações.
 async function atualizarBolinhas() {
   try {
     const usuario = await usuarioLogado();
@@ -205,8 +207,8 @@ async function atualizarBolinhas() {
     const conversas = r.error ? 0 : (r.count || 0);
     const reservas = await reservasEsperandoMinhaResposta(usuario);
     preencherBolinha('contador-reservas', reservas, ' esperando por você');
-    preencherBolinha('contador-perfil', avisos, avisos === 1 ? ' aviso novo' : ' avisos novos');
-    preencherBolinha('contador-avisos', avisos, avisos === 1 ? ' aviso novo' : ' avisos novos');
+    preencherBolinha('contador-perfil', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
+    preencherBolinha('contador-avisos', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
     preencherBolinha('contador-conversas', conversas, conversas === 1 ? ' conversa com mensagem nova' : ' conversas com mensagem nova');
   } catch (erro) { console.log(erro); }
 }
@@ -1223,7 +1225,7 @@ function mostrarFaixaDeAviso(aviso) {
   faixa.className = 'faixa-aviso-novo';
   faixa.setAttribute('role', 'status');
   faixa.href = 'avisos.html';
-  comIcone(faixa, 'bell', aviso.texto || 'Você tem um aviso novo.');
+  comIcone(faixa, 'bell', aviso.texto || 'Você tem uma notificação nova.');
   document.body.appendChild(faixa);
   setTimeout(function () { faixa.remove(); }, 8000);
 }
@@ -1278,20 +1280,20 @@ async function chaveDeEnvio() {
 async function ligarAvisosNoCelular(silencioso) {
   if (!avisosNoCelularFuncionam()) {
     if (!silencioso) await mostrarAviso('Não dá neste aparelho',
-      'Este navegador não mostra avisos com o app fechado.\nNo Android, abra o app pelo Google Chrome.');
+      'Este navegador não mostra notificações com o app fechado.\nNo Android, abra o app pelo Google Chrome.');
     return false;
   }
   if (!navigator.onLine) {
-    if (!silencioso) await mostrarAviso('Sem internet', 'Precisa de internet para ligar os avisos. Tente de novo quando tiver sinal.');
+    if (!silencioso) await mostrarAviso('Sem internet', 'Precisa de internet para ligar as notificações. Tente de novo quando tiver sinal.');
     return false;
   }
   let permissao = Notification.permission;
   if (permissao === 'default' && !silencioso) permissao = await Notification.requestPermission();
   if (permissao !== 'granted') {
-    if (!silencioso) await mostrarAviso('Avisos bloqueados',
-      'O navegador está bloqueando os avisos deste app.\n' +
+    if (!silencioso) await mostrarAviso('Notificações bloqueadas',
+      'O navegador está bloqueando as notificações deste app.\n' +
       'Para liberar: toque no desenho ao lado do endereço do site (no alto da tela), depois em "Permissões" ou "Notificações", e escolha "Permitir".\n' +
-      'Depois toque de novo em "Ligar avisos no celular".');
+      'Depois toque de novo em "Ligar notificações no celular".');
     return false;
   }
   try {
