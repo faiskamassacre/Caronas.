@@ -1450,3 +1450,27 @@ function viagemServe(v, origem, destino) {
   if (origem) return pega < caminho.length - 1;   // não serve pegar no destino final
   return deixa > 0;                              // não serve deixar na saída
 }
+
+// ---------- Favoritos (guardados neste aparelho) ----------
+// A mesma lista é usada em favoritos.html e no botão "Guardar nos favoritos" do perfil.
+const CHAVE_FAVORITOS = 'lite_favoritos_salvos';
+function lerFavoritos() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_FAVORITOS) || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+function gravarFavoritos(lista) {
+  try { localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(lista)); } catch (e) { console.log(e); }
+}
+function ehFavorito(perfilId) {
+  return lerFavoritos().some(function (f) { return f.tipo === 'motorista' && f.perfilId === perfilId; });
+}
+function guardarFavorito(pessoa) {
+  const lista = lerFavoritos().filter(function (f) { return f.perfilId !== pessoa.perfilId; });
+  lista.unshift(Object.assign({ id: 'fav-' + Date.now(), tipo: 'motorista' }, pessoa));
+  gravarFavoritos(lista);
+}
+function tirarFavorito(perfilId) {
+  gravarFavoritos(lerFavoritos().filter(function (f) { return f.perfilId !== perfilId; }));
+}

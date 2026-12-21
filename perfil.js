@@ -5,7 +5,6 @@ const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete'
 let eu = null;          // { usuario, perfil }
 let meuVeiculo = null;  // linha da tabela veiculo, ou null (o veículo agora é escolhido em "Vou viajar")
 let meuTelefone = '';
-let arquivoDaFoto = null;
 
 const $ = function (id) { return document.getElementById(id); };
 
@@ -40,12 +39,18 @@ const $ = function (id) { return document.getElementById(id); };
     $('ver-nota').textContent = textoDaPessoa(niveis[perfil.id]);
     $('meus-botoes').hidden = !ehMeu;
     if (ehMeu) {
-      $('link-moderador').hidden = !eu.perfil.eh_moderador;
+      $('item-moderador').hidden = !eu.perfil.eh_moderador;
       mostrarSituacaoDoPush();
       mostrarQuantasViagens();
       await mostrarBloqueados();
     } else {
       await prepararBotoesDeOutraPessoa(perfil);
+    }
+    if (!ehMeu) {
+      // Perfil de outra pessoa: o voltar volta para a tela de antes
+      $('botao-voltar').addEventListener('click', function (e) {
+        if (history.length > 1) { e.preventDefault(); history.back(); }
+      });
     }
     $('carregando').hidden = true;
   } catch (erro) {
@@ -104,113 +109,16 @@ async function mostrarQuantasViagens() {
   } catch (erro) { console.log(erro); }
 }
 
-// ---------- Editar ----------
-
-function abrirEdicao() {
-  $('foto').src = enderecoDaFoto(eu.perfil.foto);
-  $('nome').value = eu.perfil.nome;
-  $('telefone').value = telefoneBonito(meuTelefone);
-  arquivoDaFoto = null;
-  $('erro').textContent = '';
-
-  $('cartao').hidden = true;
-  $('meus-botoes').hidden = true;
-  $('secao-bloqueados').hidden = true;
-  $('formulario').hidden = false;
-  $('nome').focus();
-}
-
-function fecharEdicao() {
-  $('formulario').hidden = true;
-  $('cartao').hidden = false;
-  $('meus-botoes').hidden = false;
-  $('secao-bloqueados').hidden = !$('lista-bloqueados').children.length;
-}
-
-$('botao-editar').addEventListener('click', abrirEdicao);
-$('cancelar-edicao').addEventListener('click', fecharEdicao);
-
-$('arquivo-foto').addEventListener('change', function (e) {
-  const escolhida = e.target.files[0];
-  e.target.value = ''; // deixa escolher a mesma foto de novo
-  if (!escolhida) return;
-  recortarFoto(escolhida).then(function (recortada) {
-    if (!recortada) return;
-    arquivoDaFoto = recortada;
-    $('foto').src = URL.createObjectURL(recortada);
-  });
-});
-
-$('telefone').addEventListener('input', function () {
-  const n = soNumeros(this.value).slice(0, 11);
-  this.value = n.length > 2 ? telefoneBonito(n) || n : n;
-});
-
-$('formulario').addEventListener('submit', async function (e) {
-  e.preventDefault();
-  $('erro').textContent = '';
-
-  const nome = $('nome').value.trim();
-  const telefone = soNumeros($('telefone').value);
-  if (nome.length < 2) { $('erro').textContent = 'Escreva seu nome.'; return; }
-  if (telefone.length < 10 || telefone.length > 11) {
-    $('erro').textContent = 'Escreva o telefone com DDD, por exemplo (73) 99999-0000.';
-    return;
-  }
-
-  const botao = this.querySelector('[type=submit]');
-  botao.disabled = true;
-  botao.textContent = 'Salvando...';
-  try {
-    const id = eu.usuario.id;
-    const foto = arquivoDaFoto ? await enviarFoto(eu.usuario, arquivoDaFoto) : eu.perfil.foto;
-
-    const r1 = await banco.from('perfil').update({ nome: nome, foto: foto }).eq('id', id);
-    if (r1.error) throw r1.error;
-
-    const r2 = await banco.from('contato').upsert({ perfil: id, telefone_whatsapp: telefone });
-    if (r2.error) throw r2.error;
-
-    await mostrarAviso('Pronto', 'Seu perfil foi salvo.');
-    location.reload();
-  } catch (erro) {
-    botao.disabled = false;
-    botao.textContent = 'Salvar';
-    mostrarErro(erro);
-  }
-});
-
 // ---------- Sair e excluir ----------
 
 $('botao-sair').addEventListener('click', sair);
 
-// ---------- Avisos no celular (com o app fechado) ----------
+// ---------- Avisos no celular (a chave fica em "Avisos no celular") ----------
 async function mostrarSituacaoDoPush() {
   const situacao = await situacaoDosAvisosNoCelular();
-  const textos = {
-    'ligado': 'Ligados. Toque para desligar.',
-    'desligado': 'Desligados. Toque para ligar.',
-    'bloqueado': 'Bloqueados pelo navegador. Toque para ver como liberar.',
-    'nao-funciona': 'Este navegador não mostra. No Android, use o Chrome.'
-  };
-  $('push-situacao').textContent = textos[situacao];
-  const botao = $('botao-push');
-  botao.disabled = situacao === 'nao-funciona';
-  botao.dataset.situacao = situacao;
+  const textos = { 'ligado': 'Ligados', 'desligado': 'Desligados', 'bloqueado': 'Bloqueados', 'nao-funciona': 'Não funcionam aqui' };
+  $('push-situacao').textContent = '· ' + textos[situacao];
 }
-$('botao-push').addEventListener('click', async function () {
-  const botao = $('botao-push');
-  botao.disabled = true;
-  if (botao.dataset.situacao === 'ligado') {
-    await desligarAvisosNoCelular();
-    localStorage.setItem('caronas-push-depois', String(Date.now()));
-    await mostrarAviso('Avisos desligados', 'Você não vai mais receber avisos com o app fechado neste aparelho. Os avisos continuam aparecendo dentro do app.');
-  } else if (await ligarAvisosNoCelular()) {
-    await mostrarAviso('Avisos ligados! 🔔', 'Pronto! Quando alguém pedir vaga, responder ou cancelar, o aviso aparece no celular, mesmo com o app fechado.');
-  }
-  botao.disabled = false;
-  mostrarSituacaoDoPush();
-});
 
 $('botao-excluir').addEventListener('click', async function () {
   const certeza = await mostrarAviso('Excluir minha conta?',
@@ -272,12 +180,38 @@ async function prepararBotoesDeOutraPessoa(perfil) {
       mostrarErro(erro);
     }
   };
+  prepararFavorito(perfil);
   $('outros-botoes').hidden = false;
+}
+
+// ---------- Favoritos (guardados neste aparelho, a mesma lista de favoritos.html) ----------
+
+function prepararFavorito(perfil) {
+  function mostrar() {
+    const ja = ehFavorito(perfil.id);
+    $('texto-favorito').textContent = ja ? 'Tirar dos favoritos' : 'Guardar nos favoritos';
+    $('botao-favorito').classList.toggle('favorito-ligado', ja);
+  }
+  $('botao-favorito').onclick = function () {
+    if (ehFavorito(perfil.id)) {
+      tirarFavorito(perfil.id);
+    } else {
+      guardarFavorito({
+        perfilId: perfil.id,
+        nome: perfil.nome,
+        foto: perfil.foto || '',
+        veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
+        nota: $('ver-nota').textContent
+      });
+    }
+    mostrar();
+  };
+  mostrar();
 }
 
 function mostrarBloqueio(bloqueado) {
   $('botao-bloquear').dataset.bloqueado = bloqueado ? 'sim' : 'nao';
-  if (bloqueado) $('botao-bloquear').textContent = 'Desbloquear'; else comIcone($('botao-bloquear'), 'ban', 'Bloquear');
+  $('texto-bloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
   $('aviso-bloqueado').hidden = !bloqueado;
 }
 
