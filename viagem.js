@@ -5,7 +5,7 @@ const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete'
 
 let eu = null;
 let viagem = null;
-let teto = null;
+let rotaConhecida = false;   // rota da tabela: o valor é obrigatório
 let vagas = 1;
 
 (async function comecar() {
@@ -95,8 +95,8 @@ let vagas = 1;
       $('pedir-vaga').disabled = true;
       $('pedir-vaga').textContent = v.cancelada_em ? 'Viagem cancelada' : (v.vagas_livres < 1 ? 'Sem vagas' : 'Essa viagem já saiu');
     } else {
-      const rp = await banco.rpc('teto_da_viagem', { p_viagem: v.id });
-      teto = rp.error ? null : rp.data;
+      const rp = await banco.rpc('rota_conhecida_da_viagem', { p_viagem: v.id });
+      rotaConhecida = !rp.error && rp.data === true;
     }
 
     $('carregando').hidden = true;
@@ -124,7 +124,7 @@ $('pedir-vaga').addEventListener('click', function () {
   atualizarVagas();
   $('valor').value = valorNoCampo(viagem.preco_vaga);
   $('valor-ajuda').textContent = 'Preço do motorista: ' + (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') +
-    '. Você pode oferecer outro valor' + (teto != null ? ' (máximo ' + dinheiro(teto) + ').' : '. ' + TEXTO_A_COMBINAR);
+    '. Você pode oferecer outro valor, maior ou menor.' + (rotaConhecida ? '' : ' ' + TEXTO_A_COMBINAR);
   $('conteudo').hidden = true;
   $('formulario').hidden = false;
   window.scrollTo(0, 0);
@@ -140,8 +140,7 @@ $('formulario').addEventListener('submit', async function (e) {
   const erro = this.querySelector('.erro-texto');
   erro.textContent = '';
   const valor = lerValor($('valor'));
-  if (Number.isNaN(valor) || (valor === null && teto != null)) { erro.textContent = 'Escreva o valor por vaga.'; return; }
-  if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para essa viagem é ' + dinheiro(teto) + '.'; return; }
+  if (Number.isNaN(valor) || (valor === null && rotaConhecida)) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   if (!navigator.onLine) { erro.textContent = 'Precisa de internet para pedir vaga.'; return; }
 
   const botao = this.querySelector('[type=submit]');

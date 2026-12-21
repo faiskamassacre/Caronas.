@@ -5,7 +5,7 @@ const MAX_VAGAS = 4;
 
 let eu = null;
 let lugares = [];
-let preco = null;   // { distancia_km, sugerido, teto } ou null
+let preco = null;   // { distancia_km, sugerido, rota_conhecida } ou null
 let valorMexido = false;   // a pessoa já mudou o valor? então não troca sozinho
 const pedido = { vagas: 1 };
 
@@ -82,10 +82,10 @@ async function atualizarPreco() {
   } catch (erro) {
     console.log(erro);
   }
-  if (preco && preco.teto != null) {
+  if (preco && preco.rota_conhecida) {
     if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
     $('valor-ajuda').textContent = 'Preço sugerido para essa rota: ' + dinheiro(preco.sugerido) +
-      ' (' + Number(preco.distancia_km) + ' km).';
+      ' (' + Number(preco.distancia_km) + ' km). É só uma referência: vocês podem combinar outro valor.';
   } else if (preco) {
     if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
     $('valor-ajuda').textContent = 'Sugestão pela cidade mais perto: ' + dinheiro(preco.sugerido) +
@@ -114,7 +114,7 @@ $('passo-1').addEventListener('submit', function (e) {
   if ($('data').value < dataLocal(new Date())) { erro.textContent = 'Esse dia já passou.'; return; }
 
   const valor = lerValor($('valor'));
-  if (Number.isNaN(valor) || (valor === null && preco && preco.teto != null)) {
+  if (Number.isNaN(valor) || (valor === null && preco && preco.rota_conhecida)) {
     erro.textContent = 'Escreva quanto quer pagar por vaga.'; return;
   }
 

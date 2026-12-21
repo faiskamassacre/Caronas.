@@ -4,7 +4,7 @@ const $ = function (id) { return document.getElementById(id); };
 let eu = null;
 let pedido = null;
 let lugares = [];
-let tetos = {};   // teto de preço de cada viagem minha
+let rotasConhecidas = {};   // viagem minha -> true se o valor é obrigatório (rota da tabela)
 
 function nomeDoLugar(id) {
   const l = lugares.find(function (x) { return x.id === id; });
@@ -53,12 +53,10 @@ function nomeDoLugar(id) {
       return;
     }
 
-    // O máximo é o do trecho do passageiro (se a rota existir), senão o da viagem
-    const precoDoTrecho = await buscarPreco(pedido.origem, pedido.destino).catch(function () { return null; });
+    // Valor obrigatório se o trecho do passageiro ou a rota da viagem estão na tabela
     await Promise.all(servem.map(async function (v) {
-      if (precoDoTrecho && precoDoTrecho.teto != null) { tetos[v.id] = precoDoTrecho.teto; return; }
-      const r = await banco.rpc('teto_da_viagem', { p_viagem: v.id });
-      tetos[v.id] = r.error ? null : r.data;
+      const r = await banco.rpc('rota_conhecida_do_trecho', { p_viagem: v.id, p_pedido: pedido.id });
+      rotasConhecidas[v.id] = !r.error && r.data === true;
     }));
 
     servem.forEach(function (v, i) {
@@ -89,10 +87,10 @@ function viagemEscolhida() {
 }
 
 function atualizarAjuda() {
-  const teto = tetos[viagemEscolhida()];
+  const rotaConhecida = rotasConhecidas[viagemEscolhida()];
   $('valor-ajuda').textContent = 'O passageiro ofereceu ' +
     (pedido.valor_oferecido != null ? dinheiro(pedido.valor_oferecido) : 'um valor a combinar') + '.' +
-    (teto != null ? ' Máximo para esse trecho: ' + dinheiro(teto) + '.' : ' ' + TEXTO_A_COMBINAR);
+    ' Você pode propor outro valor, maior ou menor.' + (rotaConhecida ? '' : ' ' + TEXTO_A_COMBINAR);
 }
 
 function mostrarPedido() {
@@ -132,9 +130,7 @@ $('formulario').addEventListener('submit', async function (e) {
   const viagemId = viagemEscolhida();
   const valor = lerValor($('valor'));
   if (!viagemId) { erro.textContent = 'Escolha a viagem.'; return; }
-  const teto = tetos[viagemId];
-  if (Number.isNaN(valor) || (valor === null && teto != null)) { erro.textContent = 'Escreva o valor por vaga.'; return; }
-  if (teto != null && valor > Number(teto)) { erro.textContent = 'O máximo para esse trecho é ' + dinheiro(teto) + '.'; return; }
+  if (Number.isNaN(valor) || (valor === null && rotasConhecidas[viagemId])) { erro.textContent = 'Escreva o valor por vaga.'; return; }
   if (!navigator.onLine) { erro.textContent = 'Precisa de internet para oferecer vaga.'; return; }
 
   const botao = this.querySelector('[type=submit]');

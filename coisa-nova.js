@@ -5,7 +5,7 @@ const $ = function (id) { return document.getElementById(id); };
 
 let eu = null;
 let lugares = [];
-let preco = null;          // { sugerido, teto } ou null
+let preco = null;          // { sugerido, rota_conhecida } ou null
 let valorMexido = false;   // a pessoa já mudou o valor? então não troca sozinho
 let fotoEscolhida = null;  // arquivo da foto (opcional)
 
@@ -89,7 +89,7 @@ async function atualizarPreco() {
   if (preco && preco.sugerido != null) {
     if (!valorMexido) $('valor').value = valorNoCampo(preco.sugerido);
     $('valor-ajuda').textContent = 'Valor sugerido: ' + dinheiro(preco.sugerido) +
-      (preco.teto != null ? ' (no máximo ' + dinheiro(preco.teto) + ').' : '. ' + TEXTO_A_COMBINAR);
+      '. ' + (preco.rota_conhecida ? 'É só uma referência: vocês podem combinar outro valor.' : TEXTO_A_COMBINAR);
   } else {
     if (!valorMexido) $('valor').value = '';
     $('valor-ajuda').textContent = 'Essa rota não tem valor sugerido. ' + TEXTO_A_COMBINAR;
@@ -136,9 +136,6 @@ $('formulario').addEventListener('submit', async function (e) {
   if (quemRecebe.length < 2) return falta('Escreva o nome de quem vai receber.', $('quem-recebe'));
   if (telefone.length < 10 || telefone.length > 11) return falta('Escreva o telefone de quem recebe, com DDD. Ex.: (73) 99999-0000.', $('telefone'));
   if (Number.isNaN(valor)) return falta('O valor está errado. Ex.: 10 ou 7,50.', $('valor'));
-  if (valor != null && preco && preco.teto != null && valor > Number(preco.teto)) {
-    return falta('O valor passou do máximo de ' + dinheiro(preco.teto) + '.', $('valor'));
-  }
   if (!$('regras').checked) return falta('Confirme que não é nada proibido (a caixinha no fim).');
   if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para publicar.'); return; }
 
