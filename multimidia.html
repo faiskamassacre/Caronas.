@@ -836,6 +836,9 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
     (function () {
       var CHAVE_MULTIMIDIA = "lite_multimidia_config";
@@ -974,6 +977,8 @@
         try {
           localStorage.setItem(CHAVE_MULTIMIDIA, JSON.stringify(config));
         } catch (e) {}
+        // O clima sonoro aparece no seu perfil
+        guardarPreferenciasNoPerfil({ som_no_carro: config.climaSonoro });
       }
 
       function carregar() {
@@ -1032,9 +1037,6 @@
           }
         } catch (e) {}
 
-        try {
-          sessionStorage.clear();
-        } catch (e) {}
 
         // Limpa caches de midia do Cache Storage do PWA, se existirem
         var finalizar = function () {
@@ -1046,13 +1048,14 @@
           mostrarToast("Cache de mídia limpo!");
         };
 
-        if (typeof window.caches !== "undefined" && caches.keys) {
-          caches.keys().then(function (nomes) {
-            var midias = nomes.filter(function (n) {
-              var low = n.toLowerCase();
-              return low.indexOf("media") !== -1 || low.indexOf("midia") !== -1 || low.indexOf("img") !== -1 || low.indexOf("image") !== -1;
+        // Tira do aparelho as fotos guardadas (perfil, coisas, conversa); os dados das telas ficam
+        if (typeof window.caches !== "undefined" && caches.open) {
+          caches.open("caronas-dados").then(function (cache) {
+            return cache.keys().then(function (pedidos) {
+              return Promise.all(pedidos.filter(function (p) {
+                return /\/storage\/|\.(jpe?g|png|webp)(\?|$)/i.test(p.url);
+              }).map(function (p) { return cache.delete(p); }));
             });
-            return Promise.all(midias.map(function (n) { return caches.delete(n); }));
           }).then(finalizar).catch(finalizar);
         } else {
           finalizar();

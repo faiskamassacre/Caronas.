@@ -1265,13 +1265,18 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
   <script>
     (function () {
       /* ==========================================================
          Troque pelo numero oficial do suporte (DDI + DDD + numero)
          Exemplo: "5573999999999" (vazio abre o seletor do WhatsApp)
          ========================================================== */
-      var WHATSAPP_SUPORTE = "";
+      // WhatsApp do responsável (o mesmo do config.js, usado em Privacidade)
+      var WHATSAPP_SUPORTE = (function () {
+        var n = typeof CONTATO_DO_RESPONSAVEL === "string" ? CONTATO_DO_RESPONSAVEL.replace(/\D/g, "") : "";
+        return n.length >= 10 && n.length <= 11 ? "55" + n : n;
+      })();
       var CHAVE_CHAMADOS = "lite_suporte_chamados";
       var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";
 

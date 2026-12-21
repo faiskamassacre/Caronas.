@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo-avisos.css">
   <style>
     * {
       box-sizing: border-box;
@@ -622,7 +623,7 @@
     }
   </style>
 </head>
-<body>
+<body class="tela-viva">
   <section class="hero-enderecos">
     <header class="topo-secundaria">
       <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
@@ -781,19 +782,7 @@
 
           <div class="campo">
             <label for="input-cidade">Cidade</label>
-            <select id="input-cidade">
-              <option value="Ibirapitanga">Ibirapitanga</option>
-              <option value="Itamaraty">Itamaraty</option>
-              <option value="Itabuna">Itabuna</option>
-              <option value="Ilhéus">Ilhéus</option>
-              <option value="Ubaitaba">Ubaitaba</option>
-              <option value="Ubatã">Ubatã</option>
-              <option value="Camamu">Camamu</option>
-              <option value="Gandú">Gandú</option>
-              <option value="Valença">Valença</option>
-              <option value="Maraú">Maraú</option>
-              <option value="__outra__">Outra cidade...</option>
-            </select>
+            <select id="input-cidade"><option value="Itamaraty">Itamaraty</option></select>
           </div>
 
           <div class="campo oculto" id="campo-outra-cidade">
@@ -843,6 +832,9 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
     (function () {
       var CHAVE_ENDERECOS = "lite_enderecos_salvos";
@@ -898,32 +890,7 @@
       var timerToast = null;
 
       function exemplosIniciais() {
-        return [
-          {
-            id: "end-casa",
-            tipo: "casa",
-            apelido: "Casa",
-            cidade: "Ibirapitanga",
-            logradouro: "Av. Dois de Julho, Centro",
-            referencia: "Casa principal"
-          },
-          {
-            id: "end-1",
-            tipo: "outro",
-            apelido: "Rodoviária de Ibirapitanga",
-            cidade: "Ibirapitanga",
-            logradouro: "Av. Dois de Julho, Centro",
-            referencia: "Ponto de embarque principal"
-          },
-          {
-            id: "end-2",
-            tipo: "outro",
-            apelido: "Praça de Itamaraty",
-            cidade: "Itamaraty",
-            logradouro: "Praça Central",
-            referencia: "Em frente à padaria"
-          }
-        ];
+        return [];
       }
 
       function mostrarToast(texto) {
@@ -1093,14 +1060,10 @@
         inputLogradouro.value = item ? (item.logradouro || "") : "";
         inputReferencia.value = item ? (item.referencia || "") : "";
 
-        var cidadeAtual = item ? (item.cidade || "Ibirapitanga") : "Ibirapitanga";
-        if (CIDADES_PADRAO.indexOf(cidadeAtual) !== -1) {
-          inputCidade.value = cidadeAtual;
-          inputOutraCidade.value = "";
-        } else {
-          inputCidade.value = "__outra__";
-          inputOutraCidade.value = cidadeAtual;
-        }
+        var cidadeAtual = item ? (item.cidade || "Itamaraty") : "Itamaraty";
+        inputCidade.value = cidadeAtual;
+        if (inputCidade.value !== cidadeAtual) inputCidade.selectedIndex = 0;
+        inputOutraCidade.value = "";
 
         atualizarTiposUI();
         atualizarCampoOutraCidade();
@@ -1268,6 +1231,22 @@
 
       carregar();
       renderizar();
+
+      (async function () {
+        try {
+          if (!(await exigirCadastro())) return;
+          var lugares = await carregarLugares();
+          var atual = inputCidade.value;
+          inputCidade.innerHTML = "";
+          lugares.forEach(function (l) {
+            var op = document.createElement("option");
+            op.value = l.nome;
+            op.textContent = nomeComCidade(l, lugares);
+            inputCidade.appendChild(op);
+          });
+          inputCidade.value = atual || "Itamaraty";
+        } catch (erro) { mostrarErro(erro); }
+      })();
     })();
   </script>
 </body>

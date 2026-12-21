@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documentos legais - Lite Caronas</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="tela-viva">
+<header class="topo-secundaria">
+  <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+    <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#arrow-left"></use></svg>
+  </a>
+  <h1>Documentos legais</h1>
+</header>
+
+<main class="menu-perfil">
+  <section class="bloco-perfil">
+    <h2 class="bloco-titulo">Regras do app</h2>
+    <ul class="lista-opcoes">
+      <li>
+        <a class="item-menu" href="termos.html">
+          <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#clipboard-list"></use></svg>
+          <span>Termos de uso</span>
+          <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+        </a>
+      </li>
+      <li>
+        <a class="item-menu" href="privacidade.html">
+          <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#lock"></use></svg>
+          <span>Privacidade (LGPD)</span>
+          <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <p class="nota" style="padding: 0 .4rem">Dúvidas sobre seus dados? Fale com o responsável pelo <a href="suporte.html">Suporte</a>.</p>
+</main>
+
+<nav id="barra-baixo" data-ativa="perfil"></nav>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="comum.js"></script>
+</body>
+</html>

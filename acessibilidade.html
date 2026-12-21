@@ -929,6 +929,9 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
     (function () {
       var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";
@@ -1071,6 +1074,9 @@
         try {
           localStorage.setItem(CHAVE_ACESSIBILIDADE, JSON.stringify(config));
         } catch (e) {}
+        // O apoio na viagem aparece no seu perfil para o motorista ou passageiro
+        var apoio = config.apoioViagem ? Object.keys(config.apoios).filter(function (k) { return config.apoios[k]; }) : [];
+        guardarPreferenciasNoPerfil({ apoio: apoio });
       }
 
       function carregar() {

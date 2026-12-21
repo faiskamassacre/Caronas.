@@ -16,7 +16,7 @@
 
 
 <header class="topo-secundaria">
-<a href="./" class="botao-voltar" aria-label="Voltar para o início">
+<a href="./" id="botao-voltar" class="botao-voltar" aria-label="Voltar para o início">
 <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#arrow-left"></use></svg>
 </a>
 <h1>Perfil</h1>
@@ -24,13 +24,42 @@
 
 
 <main class="menu-perfil">
+<p id="carregando" class="destaque">Carregando...</p>
+
+<!-- Cabeçalho do perfil (meu ou de outra pessoa) -->
+<section id="cartao" class="perfil-cabeca" hidden>
+  <img id="ver-foto" class="perfil-foto" src="icons/sem-foto.svg" alt="" width="120" height="120">
+  <span id="ver-inicial" class="perfil-foto perfil-inicial" aria-hidden="true" hidden></span>
+  <h2 id="ver-nome"></h2>
+  <p id="ver-nota" class="nota">Novo no app</p>
+  <p id="ver-bio" class="perfil-bio" hidden></p>
+  <ul id="ver-preferencias" class="perfil-preferencias" hidden></ul>
+  <p id="ver-veiculo" class="veiculo-texto" hidden></p>
+  <p id="ver-telefone" class="veiculo-texto" hidden></p>
+  <div id="ver-numeros" class="perfil-numeros" hidden>
+    <p><strong id="ver-viagens">0</strong> <span>Viagens</span></p>
+  </div>
+</section>
+
+<!-- Só no perfil de outra pessoa -->
+<section id="outros-botoes" class="bloco-perfil" hidden>
+  <p id="aviso-bloqueado" class="destaque" hidden>Você bloqueou essa pessoa. Vocês não aparecem um para o outro nos murais.</p>
+  <ul class="lista-opcoes">
+    <li><button type="button" class="item-menu" id="botao-favorito"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#star"></use></svg><span id="texto-favorito">Guardar nos favoritos</span></button></li>
+    <li><button type="button" class="item-menu" id="botao-bloquear"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#ban"></use></svg><span id="texto-bloquear">Bloquear</span></button></li>
+    <li><button type="button" class="item-menu botao-perigo" id="botao-denunciar"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#flag"></use></svg><span>Denunciar</span></button></li>
+  </ul>
+</section>
+
+<!-- Só no meu perfil -->
+<div id="meus-botoes" hidden>
 <!-- BLOCO 1: PERFIL E CONTA -->
 <section class="bloco-perfil" aria-labelledby="titulo-bloco1">
 <h2 id="titulo-bloco1" class="bloco-titulo">Perfil e conta</h2>
 <ul class="lista-opcoes">
 <li>
 <a class="item-menu" href="editar-perfil.html">
-<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#user-edit"></use></svg>
+<svg class="icone" aria-hidden="true"><use href="icons/icones.svg#user-pen"></use></svg>
 <span>Editar meu perfil</span>
 <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
 </a>
@@ -60,7 +89,7 @@
    <li>
      <a class="item-menu" href="avisos-config.html">
        <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#bell-ring"></use></svg>
-       <span>Avisos no celular</span>
+       <span>Avisos no celular <small id="push-situacao" class="item-detalhe"></small></span>
        <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
      </a>
    </li>
@@ -87,7 +116,7 @@
    </li>
    <li>
      <a class="item-menu" href="multimidia.html">
-       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#volume"></use></svg>
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#volume-2"></use></svg>
        <span>Multimídia</span>
        <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
      </a>
@@ -98,22 +127,6 @@
        <span>Idioma</span>
        <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
      </a>
-   </li>
-   <li>
-     <a class="item-menu" href="unidade.html">
-       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#ruler"></use></svg>
-       <span>Unidade de distância</span>
-       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
-     </a>
-   </li>
-   <li>
-     <div class="item-menu-chave">
-       <div class="item-menu-texto">
-         <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#eye"></use></svg>
-         <span>Mostrar localização pro motorista</span>
-       </div>
-       <input type="checkbox" id="chave-localizacao" class="botao-chave" checked>
-     </div>
    </li>
  </ul>
 </section>
@@ -136,6 +149,13 @@
        <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
      </a>
    </li>
+   <li id="item-moderador" hidden>
+     <a class="item-menu" href="moderador.html" id="link-moderador">
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#shield"></use></svg>
+       <span>Painel do moderador</span>
+       <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+     </a>
+   </li>
    <li>
      <button type="button" class="item-menu botao-sair" id="botao-sair">
        <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#log-out"></use></svg>
@@ -144,17 +164,22 @@
    </li>
    <li>
      <button type="button" class="item-menu botao-perigo" id="botao-excluir">
-       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#trash"></use></svg>
+       <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#trash-2"></use></svg>
        <span>Excluir conta</span>
      </button>
    </li>
  </ul>
 </section>
 
+<section id="secao-bloqueados" class="bloco-perfil" hidden>
+  <h2 class="bloco-titulo">Pessoas que você bloqueou</h2>
+  <ul id="lista-bloqueados" class="lista-cartoes"></ul>
+</section>
+
 <footer class="rodape-perfil">
  <a href="sobre.html" class="link-sobre">Sobre o Lite Caronas · v1.0</a>
 </footer>
-
+</div>
 
 </main>
 

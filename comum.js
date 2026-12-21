@@ -1450,3 +1450,143 @@ function viagemServe(v, origem, destino) {
   if (origem) return pega < caminho.length - 1;   // não serve pegar no destino final
   return deixa > 0;                              // não serve deixar na saída
 }
+
+// ---------- Favoritos (guardados neste aparelho) ----------
+// A mesma lista é usada em favoritos.html e no botão "Guardar nos favoritos" do perfil.
+const CHAVE_FAVORITOS = 'lite_favoritos_salvos';
+function lerFavoritos() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE_FAVORITOS) || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+function gravarFavoritos(lista) {
+  try { localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(lista)); } catch (e) { console.log(e); }
+}
+function ehFavorito(perfilId) {
+  return lerFavoritos().some(function (f) { return f.tipo === 'motorista' && f.perfilId === perfilId; });
+}
+function guardarFavorito(pessoa) {
+  const lista = lerFavoritos().filter(function (f) { return f.perfilId !== pessoa.perfilId; });
+  lista.unshift(Object.assign({ id: 'fav-' + Date.now(), tipo: 'motorista' }, pessoa));
+  gravarFavoritos(lista);
+}
+function tirarFavorito(perfilId) {
+  gravarFavoritos(lerFavoritos().filter(function (f) { return f.perfilId !== perfilId; }));
+}
+
+// ---------- Preferências do aparelho (Acessibilidade, Multimídia, Idioma) ----------
+// As telas de Preferências guardam as escolhas neste aparelho; aqui elas valem para o app todo.
+const CHAVES_PREFERENCIA = {
+  acessibilidade: 'lite_acessibilidade_config',
+  multimidia: 'lite_multimidia_config',
+  idioma: 'lite_idioma_config'
+};
+function preferenciaDoApp(qual) {
+  try { return JSON.parse(localStorage.getItem(CHAVES_PREFERENCIA[qual]) || '{}') || {}; } catch (e) { return {}; }
+}
+function aplicarAcessibilidade() {
+  const ac = preferenciaDoApp('acessibilidade');
+  const raiz = document.documentElement;
+  raiz.classList.toggle('fonte-grande', ac.tamanhoTexto === 'grande');
+  raiz.classList.toggle('fonte-extra', ac.tamanhoTexto === 'extra');
+  raiz.classList.toggle('alto-contraste', !!ac.altoContraste);
+  raiz.classList.toggle('reduzir-animacoes', !!ac.reduzirAnimacoes);
+  raiz.classList.toggle('botoes-ampliados', !!ac.botoesAmpliados);
+}
+aplicarAcessibilidade();
+window.addEventListener('storage', function (e) { if (e.key === CHAVES_PREFERENCIA.acessibilidade) aplicarAcessibilidade(); });
+
+// "Modo estrada": em sinal fraco, o mapa do Início usa a imagem parada (bem mais leve)
+function modoEstradaLigado() {
+  const mm = preferenciaDoApp('multimidia');
+  return mm.modoEstrada !== false && !!(navigator.connection && (navigator.connection.saveData ||
+    /(^|-)2g$|^3g$/.test(navigator.connection.effectiveType || '')));
+}
+// "Baixar mídia no 4G" desligado: fora do Wi-Fi, fotos da conversa só abrem quando a pessoa toca
+function podeBaixarFotoAgora() {
+  const mm = preferenciaDoApp('multimidia');
+  if (mm.baixarMidia4G !== false) return true;
+  const c = navigator.connection;
+  return !(c && (c.type === 'cellular' || c.saveData));
+}
+
+// Hora no formato escolhido em Idioma (24h ou 12h)
+function horaDoApp(data) {
+  const d = new Date(data);
+  if (preferenciaDoApp('idioma').formatoHora === '12h') {
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Som curto (mensagem enviada/chegou), se "Sons e vibração" estiver ligado
+function tocarSom(tipo) {
+  const mm = preferenciaDoApp('multimidia');
+  if (mm.sonsVibracao === false) return;
+  try {
+    if (navigator.vibrate && tipo === 'chegou') navigator.vibrate(60);
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+    if (!Contexto) return;
+    const ctx = new Contexto();
+    const osc = ctx.createOscillator();
+    const volume = ctx.createGain();
+    const [de, para] = tipo === 'chegou' ? [760, 620] : [540, 740];
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(de, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(para, ctx.currentTime + 0.08);
+    volume.gain.setValueAtTime(0.001, ctx.currentTime);
+    volume.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.015);
+    volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    osc.connect(volume);
+    volume.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.13);
+    setTimeout(function () { if (ctx.close) ctx.close(); }, 250);
+  } catch (e) { console.log(e); }
+}
+
+// ---------- Endereços salvos (Perfil > Endereços salvos, neste aparelho) ----------
+function enderecosSalvos() {
+  try {
+    const lista = JSON.parse(localStorage.getItem('lite_enderecos_salvos') || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+// Mostra os endereços salvos como botões embaixo de um campo de texto; tocar preenche o campo
+function atalhosDeEnderecos(campo) {
+  const lista = enderecosSalvos();
+  if (!campo || !lista.length) return;
+  const caixa = document.createElement('div');
+  caixa.className = 'atalhos-endereco';
+  caixa.setAttribute('aria-label', 'Endereços salvos');
+  lista.slice(0, 6).forEach(function (e) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'atalho-endereco';
+    b.textContent = e.apelido || e.logradouro;
+    b.addEventListener('click', function () {
+      campo.value = [e.logradouro, e.referencia].filter(Boolean).join(', ').slice(0, Number(campo.maxLength) > 0 ? campo.maxLength : 120);
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      campo.focus();
+    });
+    caixa.appendChild(b);
+  });
+  campo.insertAdjacentElement('afterend', caixa);
+}
+
+// Guarda no perfil (para os outros verem) o apoio na viagem e o som no carro
+let timerPreferenciasNoPerfil = null;
+function guardarPreferenciasNoPerfil(mudancas) {
+  clearTimeout(timerPreferenciasNoPerfil);
+  timerPreferenciasNoPerfil = setTimeout(async function () {
+    try {
+      const usuario = await usuarioLogado();
+      if (!usuario || !navigator.onLine) return;
+      const { error } = await banco.from('perfil').update(mudancas).eq('id', usuario.id);
+      if (error) console.log(error);
+    } catch (e) { console.log(e); }
+  }, 500);
+}
+const NOMES_APOIO = { chatTexto: 'Prefere conversar por texto', ajudaEmbarque: 'Precisa de ajuda no embarque', cadeiraDobravel: 'Leva cadeira de rodas / andador' };
+const NOMES_SOM = { musica: '🎵 Gosta de música no carro', som_baixo: '🔉 Prefere som baixo', silencio: '🤫 Prefere silêncio' };

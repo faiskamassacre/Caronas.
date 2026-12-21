@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo-avisos.css">
   <style>
     * {
       box-sizing: border-box;
@@ -687,6 +688,9 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
     (function () {
       var CHAVE_AVISOS = "lite_avisos_config";
@@ -772,11 +776,50 @@
         };
       }
 
+      var eu = null;
+      var timerSalvar = null;
       function salvarNoStorage() {
         config = lerDaTela();
         try {
           localStorage.setItem(CHAVE_AVISOS, JSON.stringify(config));
         } catch (e) {}
+        clearTimeout(timerSalvar);
+        timerSalvar = setTimeout(salvarNoBanco, 400);
+      }
+      // As escolhas ficam no banco: é lá que se decide se o aviso toca no celular
+      async function salvarNoBanco(avisarSeDeuCerto) {
+        if (!eu) return false;
+        var r = await banco.from("aviso_preferencia").upsert({
+          pessoa: eu.usuario.id,
+          novas_caronas: config.novasCaronas,
+          atualizacoes: config.atualizacoesViagem,
+          encomendas: config.encomendas,
+          mensagens: config.mensagensChat,
+          silencio_ligado: config.modoSilencioso,
+          silencio_inicio: config.silenciosoInicio,
+          silencio_fim: config.silenciosoFim,
+          mudado_em: new Date().toISOString()
+        });
+        if (r.error) { mostrarErro(r.error); return false; }
+        if (avisarSeDeuCerto) mostrarToast("Preferências salvas!");
+        return true;
+      }
+      async function carregarDoBanco() {
+        eu = await exigirCadastro();
+        if (!eu) return;
+        var r = await banco.from("aviso_preferencia").select("*").eq("pessoa", eu.usuario.id).maybeSingle();
+        if (r.error) { console.log(r.error); return; }
+        if (!r.data) return;
+        var p = r.data;
+        toggles.novasCaronas.checked = p.novas_caronas;
+        toggles.atualizacoesViagem.checked = p.atualizacoes;
+        toggles.encomendas.checked = p.encomendas;
+        toggles.mensagensChat.checked = p.mensagens;
+        toggles.modoSilencioso.checked = p.silencio_ligado;
+        horaInicio.value = String(p.silencio_inicio).slice(0, 5);
+        horaFim.value = String(p.silencio_fim).slice(0, 5);
+        config = lerDaTela();
+        atualizarVisualCards();
       }
 
       function carregar() {
@@ -811,73 +854,37 @@
         atualizarVisualCards();
       }
 
-      function atualizarStatusPermissao() {
-        if (typeof window.Notification === "undefined") {
-          statusPermissao.textContent = "Preferências salvas localmente neste aparelho.";
-          btnTestar.textContent = "Testar";
-          return;
-        }
-        var perm = Notification.permission;
-        if (perm === "granted") {
-          statusPermissao.textContent = "Alertas liberados neste dispositivo.";
-          btnTestar.textContent = "Testar aviso";
-        } else if (perm === "denied") {
-          statusPermissao.textContent = "Bloqueado nas configurações do navegador.";
-          btnTestar.textContent = "Como liberar";
-        } else {
-          statusPermissao.textContent = "Toque para liberar alertas neste celular.";
-          btnTestar.textContent = "Ativar avisos";
-        }
+      var situacaoPush = "desligado";
+      async function atualizarStatusPermissao() {
+        situacaoPush = await situacaoDosAvisosNoCelular();
+        var textos = {
+          "ligado": ["Avisos ligados neste celular, mesmo com o app fechado.", "Desligar"],
+          "desligado": ["Avisos desligados neste celular. Toque para ligar.", "Ligar avisos"],
+          "bloqueado": ["Bloqueados nas configurações do navegador.", "Como liberar"],
+          "nao-funciona": ["Este navegador não mostra avisos. No Android, use o Chrome.", "Entendi"]
+        };
+        statusPermissao.textContent = textos[situacaoPush][0];
+        btnTestar.textContent = textos[situacaoPush][1];
       }
 
-      function dispararNotificacaoTeste() {
+      async function ligarOuDesligar() {
+        btnTestar.disabled = true;
         try {
-          new Notification("Lite Caronas", {
-            body: "Avisos ativados! Você receberá alertas de caronas e mensagens por aqui.",
-            icon: "icons/icone-192.png"
-          });
-          mostrarToast("Aviso de teste enviado!");
-        } catch (e) {
-          mostrarToast("Alertas liberados neste aparelho!");
-        }
-      }
-
-      function solicitarOuTestarPermissao(mostrarAvisoSucesso) {
-        if (typeof window.Notification === "undefined") {
-          if (mostrarAvisoSucesso) {
-            mostrarToast("Este navegador não suporta alertas push, mas suas escolhas foram salvas.");
+          if (situacaoPush === "ligado") {
+            await desligarAvisosNoCelular();
+            localStorage.setItem("caronas-push-depois", String(Date.now()));
+            mostrarToast("Avisos desligados neste celular.");
+          } else if (situacaoPush === "bloqueado") {
+            await mostrarAviso("Como liberar os avisos", "No Chrome: toque nos 3 pontinhos > Configurações > Configurações do site > Notificações > Lite Caronas > Permitir.\nDepois volte aqui e toque em Ligar avisos.");
+          } else if (situacaoPush === "nao-funciona") {
+            await mostrarAviso("Avisos no celular", "Este navegador não mostra avisos com o app fechado. No Android, abra o app pelo Chrome. Os avisos continuam aparecendo dentro do app.");
+          } else if (await ligarAvisosNoCelular()) {
+            mostrarToast("Avisos ligados! 🔔");
           }
-          return;
-        }
-
-        if (Notification.permission === "granted") {
-          if (mostrarAvisoSucesso) {
-            dispararNotificacaoTeste();
-          }
-          return;
-        }
-
-        if (Notification.permission === "denied") {
-          if (mostrarAvisoSucesso) {
-            mostrarToast("Libere as notificações nas configurações do navegador.");
-          }
-          return;
-        }
-
-        Notification.requestPermission().then(function (resultado) {
+        } finally {
+          btnTestar.disabled = false;
           atualizarStatusPermissao();
-          if (resultado === "granted") {
-            if (mostrarAvisoSucesso) {
-              dispararNotificacaoTeste();
-            } else {
-              mostrarToast("Preferências salvas e alertas ativados!");
-            }
-          } else if (mostrarAvisoSucesso) {
-            mostrarToast("Permissão não concedida no navegador.");
-          }
-        }).catch(function () {
-          atualizarStatusPermissao();
-        });
+        }
       }
 
       var chaves = Object.keys(toggles);
@@ -900,22 +907,25 @@
         salvarNoStorage();
       });
 
-      btnTestar.addEventListener("click", function () {
-        solicitarOuTestarPermissao(true);
-      });
+      btnTestar.addEventListener("click", ligarOuDesligar);
 
-      btnSalvar.addEventListener("click", function () {
-        salvarNoStorage();
+      btnSalvar.addEventListener("click", async function () {
+        config = lerDaTela();
+        try { localStorage.setItem(CHAVE_AVISOS, JSON.stringify(config)); } catch (e) {}
+        btnSalvar.disabled = true;
+        var foi = await salvarNoBanco(true);
+        btnSalvar.disabled = false;
         var algumAtivo = config.novasCaronas || config.atualizacoesViagem || config.encomendas || config.mensagensChat;
-        if (algumAtivo && typeof window.Notification !== "undefined" && Notification.permission === "default") {
-          solicitarOuTestarPermissao(false);
-        } else {
-          mostrarToast("Preferências salvas!");
+        if (foi && algumAtivo && situacaoPush === "desligado") {
+          var ligar = await mostrarAviso("Ligar avisos no celular?", "Suas escolhas foram salvas. Quer receber esses avisos mesmo com o app fechado?",
+            [{ texto: "Sim, ligar", valor: true, principal: true }, { texto: "Agora não", valor: false }]);
+          if (ligar) ligarOuDesligar();
         }
       });
 
       carregar();
       atualizarStatusPermissao();
+      carregarDoBanco().catch(function (e) { mostrarErro(e); });
     })();
   </script>
 </body>

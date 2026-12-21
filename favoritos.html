@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo-avisos.css">
   <style>
     * {
       box-sizing: border-box;
@@ -475,6 +476,8 @@
       margin-bottom: 14px;
     }
 
+    .dica-favorito { margin: 0 0 14px; color: #b8b8be; font-size: 14px; line-height: 1.45; }
+    .dica-favorito strong { color: #FFD23F; }
     .tipo-pill {
       min-height: 42px;
       border-radius: 12px;
@@ -720,7 +723,7 @@
     }
   </style>
 </head>
-<body>
+<body class="tela-viva">
   <section class="hero-favoritos">
     <header class="topo-secundaria">
       <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
@@ -882,7 +885,8 @@
         </div>
 
         <form id="form-favorito" novalidate>
-          <div class="tipos-linha" role="radiogroup" aria-label="Tipo de favorito">
+          <p class="dica-favorito" id="dica-favorito">Para guardar um motorista, abra o perfil da pessoa e toque em <strong>Guardar nos favoritos</strong>. Aqui você salva as rotas que mais faz.</p>
+          <div class="tipos-linha" role="radiogroup" aria-label="Tipo de favorito" style="display:none">
             <button type="button" class="tipo-pill ativo" data-tipo="motorista">Motorista</button>
             <button type="button" class="tipo-pill" data-tipo="rota">Rota</button>
           </div>
@@ -917,35 +921,11 @@
           <div class="campo-duplo">
             <div class="campo">
               <label for="input-origem">Origem</label>
-              <select id="input-origem">
-                <option value="Ibirapitanga">Ibirapitanga</option>
-                <option value="Itamaraty">Itamaraty</option>
-                <option value="Itabuna">Itabuna</option>
-                <option value="Ilhéus">Ilhéus</option>
-                <option value="Ubaitaba">Ubaitaba</option>
-                <option value="Ubatã">Ubatã</option>
-                <option value="Camamu">Camamu</option>
-                <option value="Gandú">Gandú</option>
-                <option value="Valença">Valença</option>
-                <option value="Maraú">Maraú</option>
-                <option value="__outra__">Outra...</option>
-              </select>
+              <select id="input-origem"></select>
             </div>
             <div class="campo">
               <label for="input-destino">Destino</label>
-              <select id="input-destino">
-                <option value="Itabuna">Itabuna</option>
-                <option value="Ibirapitanga">Ibirapitanga</option>
-                <option value="Itamaraty">Itamaraty</option>
-                <option value="Ilhéus">Ilhéus</option>
-                <option value="Ubaitaba">Ubaitaba</option>
-                <option value="Ubatã">Ubatã</option>
-                <option value="Camamu">Camamu</option>
-                <option value="Gandú">Gandú</option>
-                <option value="Valença">Valença</option>
-                <option value="Maraú">Maraú</option>
-                <option value="__outra__">Outra...</option>
-              </select>
+              <select id="input-destino"></select>
             </div>
           </div>
 
@@ -1014,10 +994,14 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
     (function () {
       var CHAVE_FAVORITOS = "lite_favoritos_salvos";
-      var CIDADES_PADRAO = [
+      var lugaresDoApp = [];
+      var CIDADES_PADRAO_ANTIGAS = [
         "Ibirapitanga",
         "Itamaraty",
         "Itabuna",
@@ -1090,46 +1074,17 @@
       var timerToast = null;
 
       function exemplosIniciais() {
-        return [
-          {
-            id: "fav-m1",
-            tipo: "motorista",
-            nome: "Carlos Silva",
-            veiculo: "Onix Prata",
-            nota: "4,9",
-            origem: "Ibirapitanga",
-            destino: "Itabuna",
-            obs: "Saídas frequentes pela manhã"
-          },
-          {
-            id: "fav-m2",
-            tipo: "motorista",
-            nome: "Mariana Souza",
-            veiculo: "HB20 Branco",
-            nota: "5,0",
-            origem: "Itamaraty",
-            destino: "Ilhéus",
-            obs: "Carro com ar-condicionado"
-          },
-          {
-            id: "fav-r1",
-            tipo: "rota",
-            origem: "Ibirapitanga",
-            destino: "Itabuna",
-            frequencia: "Saídas frequentes",
-            preco: "25",
-            obs: "Embarque na rodoviária ou praça"
-          },
-          {
-            id: "fav-r2",
-            tipo: "rota",
-            origem: "Itamaraty",
-            destino: "Ibirapitanga",
-            frequencia: "Saídas diárias",
-            preco: "10",
-            obs: "Trajeto rápido entre distritos"
-          }
-        ];
+        return [];
+      }
+
+      function idDoLugar(nome) {
+        var l = lugaresDoApp.find(function (x) { return x.nome === nome; });
+        return l ? l.id : "";
+      }
+
+      function avatarDe(item) {
+        if (item.foto) return '<div class="avatar-motorista" style="padding:0;overflow:hidden"><img src="' + escaparHTML(item.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>';
+        return '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>';
       }
 
       function mostrarToast(texto) {
@@ -1199,7 +1154,7 @@
         if (item.origem && item.destino) detalhes.push(item.origem + " ↔ " + item.destino);
 
         card.innerHTML =
-          '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>' +
+          avatarDe(item) +
           '<div class="info-favorito">' +
             '<div class="titulo-favorito">' + escaparHTML(item.nome) + '</div>' +
             '<div class="sub-favorito">' +
@@ -1280,13 +1235,13 @@
         if (nadaVisivel) {
           if (filtroAtual === "motorista") {
             vazioTitulo.textContent = "Nenhum motorista favorito";
-            vazioTexto.textContent = "Adicione motoristas de confiança para encontrá-los rapidamente nas próximas viagens.";
+            vazioTexto.textContent = "Abra o perfil de um motorista de confiança e toque em Guardar nos favoritos.";
           } else if (filtroAtual === "rota") {
             vazioTitulo.textContent = "Nenhuma rota favorita";
             vazioTexto.textContent = "Salve os trechos que você mais faz para consultar caronas em um toque.";
           } else {
             vazioTitulo.textContent = "Nenhum favorito salvo";
-            vazioTexto.textContent = "Toque em '+ Adicionar favorito' para guardar seus motoristas de confiança ou rotas frequentes.";
+            vazioTexto.textContent = "Guarde rotas aqui no botão abaixo. Motoristas: abra o perfil da pessoa e toque em Guardar nos favoritos.";
           }
         }
       }
@@ -1295,13 +1250,14 @@
         detalheAtual = item;
         var ehMot = item.tipo === "motorista";
         detalheModalTitulo.textContent = ehMot ? "Motorista favorito" : "Rota favorita";
-        btnUsarFavorito.textContent = ehMot ? "Ver caronas deste motorista" : "Buscar caronas nesta rota";
+        btnUsarFavorito.textContent = ehMot ? "Ver perfil" : "Buscar caronas nesta rota";
+        btnEditarDetalhe.style.display = ehMot ? "none" : "";
 
         var html = '<div class="detalhe-cabeca">';
         if (ehMot) {
-          html += '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>';
+          html += avatarDe(item);
           html += '<div><div class="detalhe-nome">' + escaparHTML(item.nome) + '</div>';
-          html += '<div class="detalhe-tag">★ ' + escaparHTML(item.nota || "5,0") + ' · Motorista de confiança</div></div>';
+          html += '<div class="detalhe-tag">' + escaparHTML(item.nota || "Novo no app") + '</div></div>';
         } else {
           html += '<div class="icone-rota">' + svgPinRota() + '</div>';
           html += '<div><div class="detalhe-nome">' + escaparHTML(item.origem) + ' → ' + escaparHTML(item.destino) + '</div>';
@@ -1310,7 +1266,7 @@
         html += '</div>';
 
         if (ehMot) {
-          html += '<div class="detalhe-linha"><span class="detalhe-chave">Trecho habitual</span><span class="detalhe-valor">' + escaparHTML(item.origem) + ' ↔ ' + escaparHTML(item.destino) + '</span></div>';
+          if (item.origem && item.destino) html += '<div class="detalhe-linha"><span class="detalhe-chave">Trecho habitual</span><span class="detalhe-valor">' + escaparHTML(item.origem) + ' ↔ ' + escaparHTML(item.destino) + '</span></div>';
           if (item.veiculo) {
             html += '<div class="detalhe-linha"><span class="detalhe-chave">Veículo</span><span class="detalhe-valor">' + escaparHTML(item.veiculo) + '</span></div>';
           }
@@ -1355,7 +1311,7 @@
       }
 
       function preencherCidadeSelect(selectEl, outraInputEl, valor) {
-        if (CIDADES_PADRAO.indexOf(valor) !== -1) {
+        if (idDoLugar(valor)) {
           selectEl.value = valor;
           outraInputEl.value = "";
         } else {
@@ -1365,7 +1321,7 @@
       }
 
       function abrirForm(tipoInicial, item) {
-        tipoForm = item ? item.tipo : (tipoInicial || (filtroAtual === "rota" ? "rota" : "motorista"));
+        tipoForm = item ? item.tipo : "rota";
         editandoId = item ? item.id : null;
         formModalTitulo.textContent = item ? "Editar favorito" : "Adicionar favorito";
         btnSalvarForm.textContent = item ? "Salvar alterações" : "Salvar favorito";
@@ -1377,8 +1333,8 @@
         inputPreco.value = item && item.preco ? item.preco : "";
         inputObs.value = item && item.obs ? item.obs : "";
 
-        preencherCidadeSelect(inputOrigem, inputOutraOrigem, item && item.origem ? item.origem : "Ibirapitanga");
-        preencherCidadeSelect(inputDestino, inputOutraDestino, item && item.destino ? item.destino : "Itabuna");
+        preencherCidadeSelect(inputOrigem, inputOutraOrigem, item && item.origem ? item.origem : "Itamaraty");
+        preencherCidadeSelect(inputDestino, inputOutraDestino, item && item.destino ? item.destino : "Ibirapitanga");
 
         atualizarTipoFormUI();
         atualizarOutrasCidades();
@@ -1480,15 +1436,15 @@
 
       btnUsarFavorito.addEventListener("click", function () {
         if (!detalheAtual) return;
-        try {
-          localStorage.setItem("lite_busca_rapida", JSON.stringify({
-            origem: detalheAtual.origem,
-            destino: detalheAtual.destino,
-            motorista: detalheAtual.tipo === "motorista" ? detalheAtual.nome : ""
-          }));
-        } catch (e) {}
+        var alvo = detalheAtual;
         fecharDetalhes();
-        mostrarToast("Rota " + detalheAtual.origem + " → " + detalheAtual.destino + " pronta na busca!");
+        if (alvo.tipo === "motorista") {
+          if (alvo.perfilId) location.href = "perfil.html?id=" + encodeURIComponent(alvo.perfilId);
+          else mostrarToast("Esse favorito é antigo. Abra o perfil da pessoa e guarde de novo.");
+          return;
+        }
+        var o = idDoLugar(alvo.origem), d = idDoLugar(alvo.destino);
+        location.href = "mural.html?tipo=viagens" + (o ? "&origem=" + o : "") + (d ? "&destino=" + d : "");
       });
 
       btnEditarDetalhe.addEventListener("click", function () {
@@ -1588,6 +1544,25 @@
 
       carregar();
       renderizar();
+
+      // Lugares de verdade nas listas de origem e destino
+      (async function () {
+        try {
+          if (!(await exigirCadastro())) return;
+          lugaresDoApp = await carregarLugares();
+          [inputOrigem, inputDestino].forEach(function (sel) {
+            sel.innerHTML = "";
+            lugaresDoApp.forEach(function (l) {
+              var op = document.createElement("option");
+              op.value = l.nome;
+              op.textContent = nomeComCidade(l, lugaresDoApp);
+              sel.appendChild(op);
+            });
+          });
+        } catch (erro) {
+          mostrarErro(erro);
+        }
+      })();
     })();
   </script>
 </body>
