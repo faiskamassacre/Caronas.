@@ -73,6 +73,13 @@ function limitesDoDia(dia) {
 let carregamento = 0;  // evita mostrar uma busca antiga por cima de uma nova
 async function carregar() {
   const minha = ++carregamento;
+  // "Leva pra mim?" desligado pelo moderador: o mural de coisas vira o de viagens
+  if (TIPO === 'coisas' && !(await levaPraMimLigado())) {
+    const url = new URL(location.href);
+    url.searchParams.set('tipo', 'viagens');
+    location.replace(url);
+    return;
+  }
   const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
 
   // Guarda o filtro na URL (para o botão voltar e para compartilhar)

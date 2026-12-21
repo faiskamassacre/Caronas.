@@ -27,7 +27,8 @@ let lugares = [];
 
 async function carregarTudo() {
   lugares = await carregarLugares();
-  await Promise.all([carregarDenuncias(), carregarSuspensos(), carregarPreco(), carregarRotas()]);
+  await Promise.all([carregarDenuncias(), carregarSuspensos(), carregarFuncoes(), carregarFaltas(),
+    carregarRegistro(), carregarPreco(), carregarRotas()]);
   mostrarLugares();
 }
 
@@ -84,6 +85,126 @@ async function moderar(pessoa, acao, texto, mensagem) {
   await Promise.all([carregarDenuncias(), carregarSuspensos()]);
 }
 
+// ---------- Pedir o motivo (flags e "Não apareceu" sempre ficam no registro) ----------
+function pedirMotivo(titulo, explicacao) {
+  return new Promise(function (resolver) {
+    const fundo = document.createElement('div');
+    fundo.className = 'aviso';
+    fundo.setAttribute('role', 'dialog');
+    fundo.setAttribute('aria-modal', 'true');
+    fundo.setAttribute('aria-labelledby', 'motivo-titulo');
+    fundo.innerHTML = '<form class="aviso-caixa formulario" novalidate>' +
+      '<h2 id="motivo-titulo"></h2><p data-explicacao></p>' +
+      '<label class="campo"><span>Motivo</span><input id="motivo-texto" type="text" maxlength="300" autocomplete="off"></label>' +
+      '<p class="erro-texto" role="alert"></p>' +
+      '<button type="submit" class="botao-ok">Confirmar</button>' +
+      '<button type="button" class="botao-secundario" data-sair>Voltar</button></form>';
+    fundo.querySelector('h2').textContent = titulo;
+    fundo.querySelector('[data-explicacao]').textContent = explicacao;
+    document.body.appendChild(fundo);
+    const campo = fundo.querySelector('#motivo-texto');
+    campo.focus();
+    fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); resolver(null); });
+    fundo.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const motivo = campo.value.trim();
+      if (motivo.length < 3) { fundo.querySelector('.erro-texto').textContent = 'Escreva o motivo.'; return; }
+      fundo.remove();
+      resolver(motivo);
+    });
+  });
+}
+
+// ---------- Funções do app (flags) ----------
+
+async function carregarFuncoes() {
+  const { data, error } = await banco.from('funcionalidade').select('nome, ligada, descricao, mudada_em').order('nome');
+  const lista = $('lista-funcoes');
+  lista.innerHTML = '';
+  if (error) { console.log(error); return; }   // tabela ainda não existe (SQL 27 não rodou)
+  data.forEach(function (f) {
+    const li = document.createElement('li');
+    li.className = 'cartao';
+    const nome = document.createElement('p');
+    nome.className = 'cartao-rota';
+    nome.textContent = f.descricao;
+    const estado = document.createElement('p');
+    estado.className = 'cartao-info';
+    estado.textContent = (f.ligada ? 'Ligada' : 'Desligada') + ' desde ' + quando(f.mudada_em);
+    li.appendChild(nome);
+    li.appendChild(estado);
+    li.appendChild(botao(f.ligada ? 'Desligar' : 'Ligar', f.ligada ? 'botao-perigo' : 'botao-secundario', async function () {
+      const motivo = await pedirMotivo(f.ligada ? 'Desligar?' : 'Ligar?', f.descricao);
+      if (!motivo) return;
+      const { error: e } = await banco.rpc('mudar_funcionalidade', { p_nome: f.nome, p_ligada: !f.ligada, p_motivo: motivo });
+      if (e) { mostrarErro(e); return; }
+      await mostrarAviso('Pronto', f.ligada ? 'Desligada. Some do app de todo mundo.' : 'Ligada. Aparece no app de todo mundo.');
+      await Promise.all([carregarFuncoes(), carregarRegistro()]);
+    }));
+    lista.appendChild(li);
+  });
+}
+
+// ---------- "Não apareceu" ----------
+
+async function carregarFaltas() {
+  const { data, error } = await banco.rpc('lista_nao_apareceu');
+  const lista = $('lista-faltas');
+  lista.innerHTML = '';
+  if (error) { console.log(error); $('sem-faltas').hidden = false; return; }
+  data.forEach(function (f) {
+    const li = document.createElement('li');
+    li.className = 'cartao';
+    const rota = document.createElement('p');
+    rota.className = 'cartao-rota';
+    rota.textContent = nomeDoLugar(f.origem) + ' → ' + nomeDoLugar(f.destino) + ' · ' + quando(f.data_hora);
+    const quem = document.createElement('p');
+    quem.className = 'cartao-info';
+    quem.textContent = 'Motorista: ' + (f.motorista_nome || 'conta excluída') + ' · Passageiro: ' +
+      (f.passageiro_nome || 'conta excluída') + ' · Marcado que faltou: ' + (f.faltou_nome || '?');
+    li.appendChild(rota);
+    li.appendChild(quem);
+    li.appendChild(botao('Desfazer "Não apareceu"', 'botao-secundario', async function () {
+      const motivo = await pedirMotivo('Desfazer "Não apareceu"?',
+        'A reserva volta a ficar confirmada e não conta mais como falta de ' + (f.faltou_nome || 'ninguém') + '.');
+      if (!motivo) return;
+      const { error: e } = await banco.rpc('desfazer_nao_apareceu', { p_reserva: f.reserva, p_motivo: motivo });
+      if (e) { mostrarErro(e); return; }
+      await mostrarAviso('Pronto', 'Desfeito. Ficou no registro.');
+      await Promise.all([carregarFaltas(), carregarRegistro()]);
+    }));
+    lista.appendChild(li);
+  });
+  $('sem-faltas').hidden = data.length > 0;
+}
+
+// ---------- Registro do moderador (últimas 20 ações) ----------
+
+const NOMES_DAS_ACOES = { mudar_funcionalidade: 'Função do app', desfazer_nao_apareceu: 'Desfez "Não apareceu"' };
+
+async function carregarRegistro() {
+  const { data, error } = await banco.from('registro_moderacao')
+    .select('quando, acao, alvo, antes, depois, motivo').order('quando', { ascending: false }).limit(20);
+  const lista = $('lista-registro');
+  lista.innerHTML = '';
+  if (error) { console.log(error); $('sem-registro').hidden = false; return; }
+  data.forEach(function (r) {
+    const li = document.createElement('li');
+    li.className = 'cartao';
+    const titulo = document.createElement('p');
+    titulo.className = 'cartao-rota';
+    titulo.textContent = (NOMES_DAS_ACOES[r.acao] || r.acao) + ' · ' + new Date(r.quando).toLocaleString('pt-BR',
+      { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const detalhe = document.createElement('p');
+    detalhe.className = 'cartao-info';
+    detalhe.textContent = r.alvo + ': ' + (r.antes || '') + ' → ' + (r.depois || '') + ' · Motivo: ' + r.motivo;
+    li.appendChild(titulo);
+    li.appendChild(detalhe);
+    lista.appendChild(li);
+  });
+  $('sem-registro').hidden = data.length > 0;
+}
+
 // ---------- Denúncias ----------
 
 async function carregarDenuncias() {
@@ -115,7 +236,7 @@ function cartaoDenuncia(pessoa, itens) {
   const quantas = itens.length;
   const pessoasDiferentes = new Set(itens.map(function (d) { return d.quem_denunciou; })).size;
   const li = cartaoDaPessoa(pessoa, quantas + (quantas === 1 ? ' denúncia' : ' denúncias') +
-    (pessoasDiferentes >= 3 ? ' · Escondido dos murais até você decidir' : ''));
+    (pessoasDiferentes >= 3 ? ' · De ' + pessoasDiferentes + ' pessoas diferentes' : ''));
 
   const motivos = document.createElement('ul');
   motivos.className = 'denuncia-motivos';

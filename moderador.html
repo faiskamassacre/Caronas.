@@ -13,7 +13,7 @@
   <header class="topo topo-com-voltar">
     <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Painel do moderador</h1>
-    <p class="subtitulo">Denúncias, lugares, rotas e preço</p>
+    <p class="subtitulo">Denúncias, funções do app, lugares, rotas e preço</p>
   </header>
 
   <main class="pagina">
@@ -29,6 +29,25 @@
       <section id="secao-suspensos" hidden>
         <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#user-x"></use></svg> Contas suspensas</h2>
         <ul id="lista-suspensos" class="lista-cartoes"></ul>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield-check"></use></svg> Funções do app</h2>
+        <p class="cartao-info">Ligar ou desligar pede um motivo. Fica tudo no registro lá embaixo.</p>
+        <ul id="lista-funcoes" class="lista-cartoes"></ul>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#calendar-x"></use></svg> "Não apareceu" (últimos 60 dias)</h2>
+        <p class="cartao-info">Se alguém pedir e tiver razão, você pode desfazer. A reserva volta a ficar confirmada.</p>
+        <p id="sem-faltas" class="destaque" hidden>Nenhum "Não apareceu" nos últimos 60 dias.</p>
+        <ul id="lista-faltas" class="lista-cartoes"></ul>
+      </section>
+
+      <section>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#history"></use></svg> Registro do moderador</h2>
+        <p id="sem-registro" class="destaque" hidden>Nada registrado ainda.</p>
+        <ul id="lista-registro" class="lista-cartoes"></ul>
       </section>
 
       <section>

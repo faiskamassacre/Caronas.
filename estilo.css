@@ -1942,3 +1942,8 @@ html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height
 .sobre-logo { display: block; margin: 1.5rem auto .5rem; max-width: 60%; height: auto; }
 .sobre-versao { color: var(--texto-suave) !important; font-size: .9rem; }
 .sobre-app .bloco-perfil { text-align: left; margin-top: 1.5rem; }
+
+/* "Leva pra mim?" desligado pelo moderador: esconde as entradas (flag em comum.js) */
+html:not(.com-leva-pra-mim) .so-leva-pra-mim { display: none !important; }
+/* Sem o "Leva pra mim?", os dois atalhos do Início dividem a linha */
+html:not(.com-leva-pra-mim) .tela-viva .atalhos-inicio { grid-template-columns: repeat(2, minmax(0, 1fr)); }

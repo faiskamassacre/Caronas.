@@ -7,6 +7,37 @@ const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
 // Endereço da pasta do app (funciona no GitHub Pages e no computador)
 const PASTA_DO_APP = new URL('./', location.href).href;
 
+// ---------- Funções que o moderador liga e desliga (flags) ----------
+// Ficam guardadas no aparelho para valer também sem internet.
+// Enquanto não souber, considera DESLIGADA (ex.: "Leva pra mim?").
+const CHAVE_FUNCIONALIDADES = 'lite-funcionalidades';
+function funcionalidadeLigada(nome) {
+  try { return !!JSON.parse(localStorage.getItem(CHAVE_FUNCIONALIDADES) || '{}')[nome]; }
+  catch (erro) { return false; }
+}
+// Elementos com class="so-leva-pra-mim" só aparecem com o "Leva pra mim?" ligado (estilo.css)
+function aplicarFuncionalidades() {
+  document.documentElement.classList.toggle('com-leva-pra-mim', funcionalidadeLigada('leva_pra_mim'));
+}
+aplicarFuncionalidades();
+const funcionalidadesProntas = (async function () {
+  try {
+    const { data, error } = await banco.from('funcionalidade').select('nome, ligada');
+    if (error || !data) return null;
+    const mapa = {};
+    data.forEach(function (f) { mapa[f.nome] = f.ligada; });
+    localStorage.setItem(CHAVE_FUNCIONALIDADES, JSON.stringify(mapa));
+    aplicarFuncionalidades();
+    return mapa;
+  } catch (erro) {
+    return null;
+  }
+})();
+async function levaPraMimLigado() {
+  const mapa = await funcionalidadesProntas;
+  return mapa ? !!mapa.leva_pra_mim : funcionalidadeLigada('leva_pra_mim');
+}
+
 // ---------- Login e perfil ----------
 
 // Devolve o usuário logado, ou null
@@ -1016,28 +1047,18 @@ function podeAvaliar(r, agora) {
   return t >= saida + 24 * 3600000 && t <= saida + 8 * 86400000;
 }
 
-// ---------- Nível de cancelamento ----------
-const TEXTO_NIVEL = {
-  nunca: 'Nunca cancela',
-  raramente: 'Cancela raramente',
-  as_vezes: 'Cancela às vezes',
-  frequentemente: 'Cancela com frequência'
-};
+// ---------- Reputação (estrelas) ----------
+// O nível de cancelamento não aparece mais para os outros (decisão D-04):
+// virou dado interno do moderador. Aqui só vêm as estrelas.
 
-// Devolve { idDaPessoa: { nivel, media, quantidade } }
-//   nivel: 'nunca' | 'raramente' | ... (quem não aparece é "novo")
+// Devolve { idDaPessoa: { media, quantidade } }
 //   media e quantidade: nota em estrelas (só aparece depois da 1ª avaliação)
 async function carregarNiveis(ids) {
   const unicos = Array.from(new Set(ids.filter(Boolean)));
   if (!unicos.length) return {};
-  const [rn, ra] = await Promise.all([
-    banco.from('nivel_cancelamento').select('perfil, nivel').in('perfil', unicos),
-    banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos)
-  ]);
+  const ra = await banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos);
   const mapa = {};
   function pegar(id) { return mapa[id] || (mapa[id] = {}); }
-  if (rn.error) console.log(rn.error);
-  else rn.data.forEach(function (n) { pegar(n.perfil).nivel = n.nivel; });
   if (ra.error) console.log(ra.error);
   else ra.data.forEach(function (n) { pegar(n.perfil).media = Number(n.media); pegar(n.perfil).quantidade = n.quantidade; });
   return mapa;
@@ -1048,12 +1069,10 @@ function textoDaNota(media, quantidade) {
   return '★ ' + media.toFixed(1).replace('.', ',') + ' (' + quantidade + (quantidade === 1 ? ' avaliação)' : ' avaliações)');
 }
 
-// Texto curto para mostrar no cartão: "★ 4,8 (3 avaliações) · Nunca cancela" ou "Novo no app"
+// Texto curto para mostrar no cartão: "★ 4,8 (3 avaliações)" ou "Novo no app"
 function textoDaPessoa(rep) {
   rep = rep || {};
-  const partes = [rep.quantidade ? textoDaNota(rep.media, rep.quantidade) : 'Novo no app'];
-  if (TEXTO_NIVEL[rep.nivel]) partes.push(TEXTO_NIVEL[rep.nivel]);
-  return partes.join(' · ');
+  return rep.quantidade ? textoDaNota(rep.media, rep.quantidade) : 'Novo no app';
 }
 
 // Abre o WhatsApp para escolher um contato (ex.: compartilhar a viagem com a família)
