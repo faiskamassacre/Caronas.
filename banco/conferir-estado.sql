@@ -3,7 +3,7 @@
 -- Cole tudo no SQL Editor do Supabase e toque em "Run".
 -- Aparece uma tabela: cada linha diz se um script (01 a 24) parece ter
 -- rodado ("sim" / "NÃO") e alguns números úteis para as correções.
--- Tire um print da tabela inteira e mande no chat.
+-- Aparece uma coluna só. Tire print de todas as linhas e mande no chat.
 -- =====================================================================
 with
 fn as (
@@ -45,8 +45,9 @@ itens(ordem, item, ok) as (
   (23, '23 distância outro lugar',          exists (select 1 from tem_fn where nome = 'km_em_linha_reta')),
   (24, '24 telas novas',                    exists (select 1 from tem_fn where nome = 'aviso_toca_no_celular'))
 )
-select ordem, item, case when ok then 'sim' else 'NÃO' end as rodou
-from itens
+select item || ':  ' || rodou as resultado from (
+select 0 as ordem, 'Scripts 01 a 24 que NÃO rodaram' as item,
+  coalesce((select string_agg(left(item, 2), ', ' order by ordem) from itens where not ok), 'nenhum, todos rodaram') as rodou
 union all
 select 90, 'Regra "motorista muda viagem" existe (R1)',
   case when exists (select 1 from pol where nome = 'viagem: motorista muda') then 'sim' else 'não' end
@@ -72,4 +73,5 @@ select 94, 'Pessoas / viagens / reservas aceitas',
 union all
 select 95, 'Tabela de registro de scripts existe',
   case when to_regclass('public.banco_versao') is not null then 'sim' else 'não (normal por enquanto)' end
-order by 1;
+) t
+order by ordem;

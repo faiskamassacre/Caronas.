@@ -110,6 +110,10 @@ function mostrarErro(erro) {
   console.error(erro);
   // Regras do banco (ex.: "Só sobraram 2 vagas") já vêm com uma frase pronta
   if (erro && erro.code === 'P0001') return mostrarAviso('Não deu certo', erro.message);
+  // Dois toques ao mesmo tempo no mesmo pedido: o banco guarda só uma reserva
+  if (erro && erro.code === '23505' && String(erro.message).indexOf('reserva_ativa_unica') >= 0) {
+    return mostrarAviso('Não deu certo', 'Já existe uma reserva dessa pessoa nessa viagem. Veja em Minhas viagens.');
+  }
   const semInternet = !navigator.onLine;
   return mostrarAviso('Algo deu errado',
     semInternet ? 'Precisa de internet. Tente de novo quando tiver sinal.'
