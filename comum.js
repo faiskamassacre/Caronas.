@@ -1545,3 +1545,32 @@ function tocarSom(tipo) {
     setTimeout(function () { if (ctx.close) ctx.close(); }, 250);
   } catch (e) { console.log(e); }
 }
+
+// ---------- Endereços salvos (Perfil > Endereços salvos, neste aparelho) ----------
+function enderecosSalvos() {
+  try {
+    const lista = JSON.parse(localStorage.getItem('lite_enderecos_salvos') || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+// Mostra os endereços salvos como botões embaixo de um campo de texto; tocar preenche o campo
+function atalhosDeEnderecos(campo) {
+  const lista = enderecosSalvos();
+  if (!campo || !lista.length) return;
+  const caixa = document.createElement('div');
+  caixa.className = 'atalhos-endereco';
+  caixa.setAttribute('aria-label', 'Endereços salvos');
+  lista.slice(0, 6).forEach(function (e) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'atalho-endereco';
+    b.textContent = e.apelido || e.logradouro;
+    b.addEventListener('click', function () {
+      campo.value = [e.logradouro, e.referencia].filter(Boolean).join(', ').slice(0, Number(campo.maxLength) > 0 ? campo.maxLength : 120);
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      campo.focus();
+    });
+    caixa.appendChild(b);
+  });
+  campo.insertAdjacentElement('afterend', caixa);
+}

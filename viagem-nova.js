@@ -344,3 +344,6 @@ $('publicar').addEventListener('click', async function () {
     mostrarErro(erro);
   }
 });
+
+// Endereços salvos (Perfil > Endereços salvos) como atalho no ponto de encontro
+atalhosDeEnderecos(document.getElementById('ponto'));

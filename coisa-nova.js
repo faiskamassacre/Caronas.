@@ -179,3 +179,6 @@ $('formulario').addEventListener('submit', async function (e) {
     if (erroAoPublicar) mostrarErro(erroAoPublicar);
   }
 });
+
+// Endereços salvos (Perfil > Endereços salvos) como atalho em "Onde entregar"
+atalhosDeEnderecos(document.getElementById('onde'));

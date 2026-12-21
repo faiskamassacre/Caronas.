@@ -1933,3 +1933,7 @@ html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height
 .perfil-cabeca .perfil-preferencias li { padding: .3rem .75rem; border-radius: 999px; background: #1c1c1c; border: 1px solid #333; font-size: .85rem; color: #ddd; }
 .menu-perfil .item-detalhe { color: var(--texto-suave); font-size: .85rem; font-weight: 500; }
 .menu-perfil .favorito-ligado .icone { color: var(--destaque); fill: var(--destaque); }
+.atalhos-endereco { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.atalho-endereco { border: 1px solid var(--borda); background: transparent; color: inherit; border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.tela-viva .atalho-endereco { border-color: #3a3a3a; color: #f2f2f2; }
+.atalho-endereco::before { content: '📍 '; }
