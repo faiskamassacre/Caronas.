@@ -1912,3 +1912,24 @@ transition: color 0.15s ease, background 0.15s ease;
 color: #F5F5F5;
 background: rgba(255, 255, 255, 0.06);
 }
+
+/* ---------- Preferências de acessibilidade (Perfil > Acessibilidade) ---------- */
+html.fonte-grande { font-size: calc(var(--tamanho-letra) * 1.15); }
+html.fonte-extra { font-size: calc(var(--tamanho-letra) * 1.3); }
+html.alto-contraste { --texto-suave: #f0f0f0; --borda: #9a9a9a; }
+html.alto-contraste .tela-viva .cartao, html.alto-contraste .tela-viva .menu-lista, html.alto-contraste .menu-perfil .lista-opcoes { border: 1px solid #8a8a8a; }
+html.alto-contraste body.tela-viva { background: #000; }
+html.reduzir-animacoes *, html.reduzir-animacoes *::before, html.reduzir-animacoes *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+html.reduzir-animacoes::view-transition-group(*) { animation: none !important; }
+html.botoes-ampliados button, html.botoes-ampliados .botao-ok, html.botoes-ampliados .botao-secundario,
+html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height: 3.4rem; }
+
+/* Perfil: bio, preferências de viagem e favorito */
+.perfil-cabeca .perfil-bio { margin: .6rem auto 0; max-width: 28rem; color: #e8e8e8; }
+.perfil-cabeca .perfil-preferencias { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.perfil-cabeca .perfil-preferencias li { padding: .3rem .75rem; border-radius: 999px; background: #1c1c1c; border: 1px solid #333; font-size: .85rem; color: #ddd; }
+.menu-perfil .item-detalhe { color: var(--texto-suave); font-size: .85rem; font-weight: 500; }
+.menu-perfil .favorito-ligado .icone { color: var(--destaque); fill: var(--destaque); }
