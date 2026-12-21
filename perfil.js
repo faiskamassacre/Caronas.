@@ -203,7 +203,7 @@ function prepararFavorito(perfil) {
         nome: perfil.nome,
         foto: perfil.foto || '',
         veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
-        nota: $('ver-nota').textContent
+        nota: $('ver-nota').textContent.replace(/^★\s*/, '')
       });
     }
     mostrar();
