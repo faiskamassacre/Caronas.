@@ -831,7 +831,8 @@ function ligarOutroLugar(select, pegarLugares, aoCriar) {
   });
 }
 
-// Preço sugerido e teto de uma rota: { distancia_km, sugerido, teto } ou null
+// Preço sugerido de uma rota: { distancia_km, sugerido, rota_conhecida } ou null
+// (sugestão apenas; rota_conhecida = valor obrigatório, senão pode ser "a combinar")
 async function buscarPreco(origem, destino) {
   const { data, error } = await banco.rpc('preco_sugerido', { p_origem: origem, p_destino: destino });
   if (error) throw error;

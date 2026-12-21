@@ -217,11 +217,10 @@ async function carregarSuspensos() {
 // ---------- Preço ----------
 
 async function carregarPreco() {
-  const { data, error } = await banco.from('configuracao').select('valor_por_km, teto_multiplicador').eq('id', 1).maybeSingle();
+  const { data, error } = await banco.from('configuracao').select('valor_por_km').eq('id', 1).maybeSingle();
   if (error) throw error;
   if (data) {
     $('valor-km').value = valorNoCampo(data.valor_por_km);
-    $('teto').value = valorNoCampo(data.teto_multiplicador);
   }
 }
 
@@ -230,10 +229,8 @@ function numero(campo) { return Number(String(campo.value).replace(',', '.')); }
 $('form-preco').addEventListener('submit', async function (e) {
   e.preventDefault();
   const valor = numero($('valor-km'));
-  const teto = numero($('teto'));
   if (!(valor > 0)) { mostrarAviso('Confira o valor', 'O valor por km precisa ser maior que zero.'); return; }
-  if (!(teto >= 1)) { mostrarAviso('Confira o teto', 'O teto precisa ser 1 ou mais.'); return; }
-  const { error } = await banco.from('configuracao').update({ valor_por_km: valor, teto_multiplicador: teto }).eq('id', 1);
+  const { error } = await banco.from('configuracao').update({ valor_por_km: valor }).eq('id', 1);
   if (error) { mostrarErro(error); return; }
   mostrarAviso('Pronto', 'Preço salvo. Vale para as próximas viagens e pedidos.');
 });

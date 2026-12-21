@@ -9,7 +9,7 @@ let eu = null;
 let veiculo = null;
 let lugares = [];          // [{ id, nome, tipo }]
 let distancias = {};       // 'a-b' -> km entre duas cidades (tabela rota)
-let preco = null;          // { distancia_km, sugerido, teto } ou null
+let preco = null;          // { distancia_km, sugerido, rota_conhecida } ou null
 let passoAtual = 1;
 const viagem = { paradas: [], vagas: 1 };
 
@@ -229,10 +229,10 @@ function prepararPasso2() {
   }
   atualizarVagas();
 
-  if (preco && preco.teto != null) {
+  if (preco && preco.rota_conhecida) {
     if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
     $('preco-ajuda').textContent = 'Sugerido: ' + dinheiro(preco.sugerido) +
-      ' (' + Number(preco.distancia_km) + ' km). Máximo: ' + dinheiro(preco.teto) + '.';
+      ' (' + Number(preco.distancia_km) + ' km). É só uma referência: vocês podem combinar outro valor.';
   } else if (preco) {
     // Zona rural / lugar escrito: só uma sugestão pela cidade de perto
     if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
@@ -262,12 +262,8 @@ $('passo-2').addEventListener('submit', function (e) {
 
   if (!tipoEscolhido()) { erro.textContent = 'Escolha o veículo da viagem.'; return; }
   const valor = lerValor($('preco'));
-  const temMaximo = preco && preco.teto != null;
-  if (Number.isNaN(valor) || (valor === null && temMaximo)) { erro.textContent = 'Escreva o preço por vaga.'; return; }
-  if (temMaximo && valor > Number(preco.teto)) {
-    erro.textContent = 'O preço máximo para essa rota é ' + dinheiro(preco.teto) + '.';
-    return;
-  }
+  const valorObrigatorio = preco && preco.rota_conhecida;
+  if (Number.isNaN(valor) || (valor === null && valorObrigatorio)) { erro.textContent = 'Escreva o preço por vaga.'; return; }
 
   viagem.veiculo = { tipo: tipoEscolhido(), modelo: $('modelo').value.trim() || null, cor: $('cor').value.trim() || null };
   viagem.preco = valor;
