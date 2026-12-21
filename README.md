@@ -150,3 +150,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Usar minha localização em "Saindo de" (rode `banco/16-localizacao.sql`)
 - [x] Alerta de viagem: "Me avise quando tiver viagem" no mural (rode `banco/17-alerta.sql`)
 - [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`); tela "💬 Conversas" na tela inicial
+- [x] Paradas na ordem do caminho e um motorista por pedido (rode `banco/31-paradas-e-ofertas.sql`)
