@@ -18,7 +18,7 @@ const $ = function (id) { return document.getElementById(id); };
 
     let perfil = eu.perfil;
     if (!ehMeu) {
-      const r = await banco.from('perfil').select('id, nome, foto').eq('id', idPedido).maybeSingle();
+      const r = await banco.from('perfil').select('*').eq('id', idPedido).maybeSingle();
       if (r.error) throw r.error;
       if (!r.data) { $('carregando').textContent = 'Perfil não encontrado.'; return; }
       perfil = r.data;
@@ -69,6 +69,8 @@ function mostrarCartao(perfil, veiculo, telefone) {
     $('ver-foto').alt = 'Foto de ' + perfil.nome;
   }
   $('ver-nome').textContent = perfil.nome;
+  $('ver-bio').textContent = perfil.bio || '';
+  $('ver-bio').hidden = !perfil.bio;
 
   if (veiculo) {
     const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);

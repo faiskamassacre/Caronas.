@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo.css">
   <style>
     * {
       box-sizing: border-box;
@@ -782,7 +783,7 @@
     }
   </style>
 </head>
-<body>
+<body class="tela-viva">
   <header class="topo-secundaria">
     <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -812,27 +813,22 @@
 
     <form class="form-editar" id="form-editar-perfil">
       <div class="campo-box">
-        <label for="campo-nome">Nome Completo</label>
-        <input type="text" id="campo-nome" name="nome" placeholder="Seu nome completo" required>
+        <label for="campo-nome">Nome (aparece para os outros)</label>
+        <input type="text" id="campo-nome" name="nome" placeholder="Seu nome" autocomplete="name" maxlength="60" required>
       </div>
 
       <div class="campo-box">
-        <label for="campo-telefone">Telefone</label>
-        <input type="tel" id="campo-telefone" name="telefone" placeholder="(00) 00000-0000">
+        <label for="campo-telefone">WhatsApp com DDD (só aparece com reserva aceita)</label>
+        <input type="tel" id="campo-telefone" name="telefone" placeholder="(73) 99999-0000" inputmode="numeric" autocomplete="tel-national" required>
       </div>
 
       <div class="campo-box">
-        <label for="campo-email">E-mail</label>
-        <input type="email" id="campo-email" name="email" placeholder="seuemail@exemplo.com">
+        <label for="campo-email">E-mail da sua conta Google (não muda aqui)</label>
+        <input type="email" id="campo-email" name="email" readonly>
       </div>
 
       <div class="campo-box">
-        <label for="campo-nascimento">Data de nascimento (Opcional)</label>
-        <input type="text" id="campo-nascimento" name="nascimento" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
-      </div>
-
-      <div class="campo-box">
-        <label for="campo-bio">Bio (Opcional)</label>
+        <label for="campo-bio">Sobre você (opcional, aparece no seu perfil)</label>
         <textarea id="campo-bio" name="bio" rows="2" maxlength="160" placeholder="Conte um pouco sobre você nas caronas..."></textarea>
       </div>
 
@@ -1002,14 +998,19 @@
     </div>
   </div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
-    const CHAVE_PERFIL = "lite_perfil_usuario";
+  (function () {
+    let eu = null;          // { usuario, perfil }
+    let fotoOriginal = "";  // foto que já está no perfil
+
     const $ = (id) => document.getElementById(id);
 
     const campoNome = $("campo-nome");
     const campoTelefone = $("campo-telefone");
     const campoEmail = $("campo-email");
-    const campoNascimento = $("campo-nascimento");
     const campoBio = $("campo-bio");
     const nomeDestaque = $("nome-destaque");
     const avatarPreview = $("avatar-preview");
@@ -1085,7 +1086,7 @@
 
     function renderizarAvatar(el, nome) {
       el.textContent = "";
-      if (fotoAtual && fotoAtual.startsWith("data:image/")) {
+      if (fotoAtual) {
         const img = document.createElement("img");
         img.src = fotoAtual;
         img.alt = "Foto de perfil";
@@ -1120,7 +1121,7 @@
     }
 
     function abrirMenuFoto() {
-      const temFoto = Boolean(fotoAtual && fotoAtual.startsWith("data:image/"));
+      const temFoto = Boolean(fotoAtual);
       optRemoverFoto.classList.toggle("oculto", !temFoto);
       divisorRemover.classList.toggle("oculto", !temFoto);
       dispararPulsoAvatar();
@@ -1524,19 +1525,27 @@
     // ==========================================================
     // Carregamento e eventos da tela Editar perfil
     // ==========================================================
-    try {
-      const salvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || "{}");
-      if (salvo.nome) campoNome.value = salvo.nome;
-      if (salvo.telefone) campoTelefone.value = salvo.telefone;
-      if (salvo.email) campoEmail.value = salvo.email;
-      if (salvo.nascimento) campoNascimento.value = salvo.nascimento;
-      if (salvo.bio) campoBio.value = salvo.bio;
-      if (salvo.foto) fotoAtual = salvo.foto;
-      nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
-      atualizarAvatares(campoNome.value);
-    } catch (e) {
-      atualizarAvatares("");
+    // Carrega o perfil de verdade (banco)
+    async function carregarPerfil() {
+      try {
+        eu = await exigirCadastro();
+        if (!eu) return;
+        const rc = await banco.from("contato").select("telefone_whatsapp").eq("perfil", eu.usuario.id).maybeSingle();
+        if (rc.error) throw rc.error;
+        campoNome.value = eu.perfil.nome || "";
+        campoTelefone.value = rc.data ? telefoneBonito(rc.data.telefone_whatsapp) : "";
+        campoEmail.value = eu.usuario.email || "";
+        campoBio.value = eu.perfil.bio || "";
+        fotoOriginal = eu.perfil.foto || "";
+        fotoAtual = fotoOriginal;
+        nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
+        atualizarAvatares(campoNome.value);
+      } catch (erro) {
+        atualizarAvatares("");
+        mostrarErro(erro);
+      }
     }
+    carregarPerfil();
 
     btnAbrirMenu.addEventListener("click", abrirMenuFoto);
     btnFecharMenu.addEventListener("click", fecharMenuFoto);
@@ -1585,56 +1594,79 @@
     inputCamera.addEventListener("change", () => carregarArquivoFoto(inputCamera));
     inputGaleria.addEventListener("change", () => carregarArquivoFoto(inputGaleria));
 
+    campoTelefone.addEventListener("input", () => {
+      const n = soNumeros(campoTelefone.value).slice(0, 11);
+      campoTelefone.value = n.length > 2 ? telefoneBonito(n) || n : n;
+    });
+
     campoNome.addEventListener("input", () => {
       nomeDestaque.textContent = campoNome.value.trim() || "Seu nome";
       if (!fotoAtual) atualizarAvatares(campoNome.value);
     });
 
-    campoNascimento.addEventListener("input", () => {
-      let digitos = campoNascimento.value.replace(/\D/g, "").slice(0, 8);
-      if (digitos.length > 4) {
-        digitos = digitos.slice(0, 2) + "/" + digitos.slice(2, 4) + "/" + digitos.slice(4);
-      } else if (digitos.length > 2) {
-        digitos = digitos.slice(0, 2) + "/" + digitos.slice(2);
-      }
-      campoNascimento.value = digitos;
-    });
 
-    form.addEventListener("submit", (e) => {
+    // Foto em "data:" (feita no editor) vira arquivo para enviar
+    function arquivoDaFoto(dataUrl) {
+      const [cabeca, dados] = dataUrl.split(",");
+      const bytes = atob(dados);
+      const lista = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) lista[i] = bytes.charCodeAt(i);
+      return new Blob([lista], { type: (cabeca.match(/data:([^;]+)/) || [])[1] || "image/jpeg" });
+    }
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!eu) return;
       const nome = campoNome.value.trim();
-      if (!nome) {
-        avisoSalvo.textContent = "Preencha seu nome completo.";
+      const telefone = soNumeros(campoTelefone.value);
+      const bio = campoBio.value.trim();
+      if (nome.length < 2) {
+        avisoSalvo.textContent = "Escreva seu nome.";
         campoNome.focus();
+        return;
+      }
+      if (telefone.length < 10 || telefone.length > 11) {
+        avisoSalvo.textContent = "Escreva o WhatsApp com DDD, por exemplo (73) 99999-0000.";
+        campoTelefone.focus();
+        return;
+      }
+      if (!navigator.onLine) {
+        avisoSalvo.textContent = "Sem internet. Tente de novo quando tiver sinal.";
         return;
       }
 
       botaoSalvar.disabled = true;
       botaoSalvar.textContent = "Salvando...";
       avisoSalvo.textContent = "";
-
-      const dados = {
-        nome,
-        telefone: campoTelefone.value.trim(),
-        email: campoEmail.value.trim(),
-        nascimento: campoNascimento.value.trim(),
-        bio: campoBio.value.trim(),
-        foto: fotoAtual
-      };
-
       try {
-        localStorage.setItem(CHAVE_PERFIL, JSON.stringify(dados));
-        setTimeout(() => {
-          botaoSalvar.disabled = false;
-          botaoSalvar.textContent = "Salvar";
-          avisoSalvo.textContent = "Perfil salvo!";
-        }, 280);
-      } catch (err) {
+        const id = eu.usuario.id;
+        let foto = fotoOriginal || null;
+        if (fotoAtual && fotoAtual.startsWith("data:image/")) {
+          foto = await enviarFoto(eu.usuario, arquivoDaFoto(fotoAtual));
+        } else if (!fotoAtual && fotoOriginal) {
+          await banco.storage.from("fotos").remove([id + ".jpg"]);
+          foto = null;
+        }
+        const r1 = await banco.from("perfil").update({ nome: nome, foto: foto, bio: bio || null }).eq("id", id);
+        if (r1.error) throw r1.error;
+        const r2 = await banco.from("contato").upsert({ perfil: id, telefone_whatsapp: telefone });
+        if (r2.error) throw r2.error;
+        fotoOriginal = foto || "";
+        fotoAtual = fotoOriginal;
+        eu.perfil.nome = nome;
+        eu.perfil.foto = foto;
+        eu.perfil.bio = bio;
+        avisoSalvo.textContent = "Perfil salvo!";
+        await mostrarAviso("Pronto", "Seu perfil foi salvo.");
+        location.href = "perfil.html";
+      } catch (erro) {
+        mostrarErro(erro);
+      } finally {
         botaoSalvar.disabled = false;
         botaoSalvar.textContent = "Salvar";
-        avisoSalvo.textContent = "Não foi possível salvar neste aparelho (armazenamento cheio).";
       }
     });
+  })();
   </script>
 </body>
 </html>
