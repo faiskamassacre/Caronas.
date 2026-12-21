@@ -93,7 +93,7 @@ async function carregarLista() {
   const ha60dias = new Date(Date.now() - 60 * 86400000);
   const [rr, rm, ra] = await Promise.all([
     banco.from('reserva')
-      .select('id, situacao, passageiro, vagas, valor_proposto, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
+      .select('*, pedido:pedido_mural(origem, destino), passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), ' +
               'viagem(id, motorista, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, perfil(id, nome, foto))')
       .order('criada_em', { ascending: false })
       .limit(150),
@@ -116,13 +116,15 @@ async function carregarLista() {
   }).map(function (r) {
     const souMotorista = r.viagem.motorista === eu.usuario.id;
     const outra = (souMotorista ? r.passageiro_perfil : r.viagem.perfil) || { id: null, nome: 'Conta excluída', foto: null };
+    const trecho = trechoDaReserva(r);
     return {
       reserva: r,
+      trecho: trecho,
       viagem: r.viagem,
       outra: outra,
       souMotorista: souMotorista,
       papel: souMotorista ? 'Passageiro' : 'Motorista',
-      rota: nomeDoLugar(r.viagem.origem) + ' → ' + nomeDoLugar(r.viagem.destino),
+      rota: nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino),
       ultima: ultima[r.id] || null,
       nova: naoLidas.has('conversa.html?reserva=' + r.id)
     };
@@ -502,10 +504,13 @@ $('btn-mais-opcoes').addEventListener('click', function () { abrirModal('modal-m
 $('acao-ponto-encontro').addEventListener('click', async function () {
   fecharModal('modal-mais');
   if (!aberta) return;
-  const ponto = (aberta.viagem.ponto_encontro || '').trim();
+  const noCaminho = aberta.trecho.embarcaNoCaminho;
+  const ponto = noCaminho ? '' : (aberta.viagem.ponto_encontro || '').trim();
   if (!ponto) {
-    await mostrarAviso('Sem ponto de encontro', 'Essa viagem não tem ponto de encontro marcado. Escreva na conversa onde vocês vão se encontrar.');
-    $('input-mensagem').value = '📍 Ponto de encontro: ';
+    await mostrarAviso('Sem ponto de encontro', noCaminho
+      ? 'O embarque é em ' + nomeDoLugar(aberta.trecho.origem) + ', no meio do caminho. Escreva na conversa o lugar e a hora.'
+      : 'Essa viagem não tem ponto de encontro marcado. Escreva na conversa onde vocês vão se encontrar.');
+    $('input-mensagem').value = '📍 Ponto de encontro' + (noCaminho ? ' em ' + nomeDoLugar(aberta.trecho.origem) : '') + ': ';
     $('input-mensagem').focus();
     return;
   }
