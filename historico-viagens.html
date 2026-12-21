@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilo.css">
   <style>
     * {
       box-sizing: border-box;
@@ -991,7 +992,7 @@
     }
   </style>
 </head>
-<body>
+<body class="tela-viva">
   <section class="hero-historico">
     <header class="topo-secundaria">
       <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
@@ -1251,7 +1252,7 @@
           </button>
         </div>
 
-        <div class="tags-elogio" id="tags-elogio">
+        <div class="tags-elogio" id="tags-elogio" style="display:none">
           <button type="button" class="tag-elogio" data-tag="Pontual">Pontual</button>
           <button type="button" class="tag-elogio" data-tag="Carro limpo">Carro limpo</button>
           <button type="button" class="tag-elogio" data-tag="Direção segura">Direção segura</button>
@@ -1265,8 +1266,12 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="config.js"></script>
+  <script src="lib/supabase.js"></script>
+  <script src="comum.js"></script>
   <script>
-    const CHAVE_HISTORICO = "lite_historico_viagens";
+  (function () {
+    const CHAVE_OCULTAS = "lite_historico_ocultas";
     const CHAVE_REPETIR = "lite_repetir_rota";
     const DIAS_RETENCAO_CONCLUIDAS = 90;
     const DIAS_RETENCAO_CANCELADAS = 30;
@@ -1330,84 +1335,6 @@
       return d.toISOString();
     }
 
-    // Exemplos iniciais para demonstracao enquanto o usuario ainda nao tem viagens reais gravadas
-    function criarExemplosIniciais() {
-      return [
-        {
-          id: "v-demo-1",
-          tipo: "carona",
-          status: "concluida",
-          dataISO: diasAtrasISO(2, 7, 30),
-          origem: "Ibirapitanga",
-          pontoOrigem: "Centro",
-          destino: "Itamaraty",
-          pontoDestino: "Rodoviária",
-          motorista: "Carlos Silva",
-          notaMotorista: 4.9,
-          avaliada: true,
-          minhaNota: 5,
-          veiculo: "Onix Prata · ABC-1D23",
-          pagamento: "Pix",
-          valor: 15.00,
-          oculta: false
-        },
-        {
-          id: "v-demo-2",
-          tipo: "carona",
-          status: "concluida",
-          dataISO: diasAtrasISO(6, 16, 15),
-          origem: "Itamaraty",
-          pontoOrigem: "Praça Central",
-          destino: "Itabuna",
-          pontoDestino: "Terminal Rodoviário",
-          motorista: "Marcos Rocha",
-          notaMotorista: 4.8,
-          avaliada: false,
-          minhaNota: null,
-          veiculo: "HB20 Branco · QWE-4F56",
-          pagamento: "Dinheiro",
-          valor: 35.00,
-          oculta: false
-        },
-        {
-          id: "v-demo-3",
-          tipo: "carona",
-          status: "cancelada",
-          dataISO: diasAtrasISO(11, 8, 0),
-          origem: "Ibirapitanga",
-          pontoOrigem: "Saída da BR",
-          destino: "Ilhéus",
-          pontoDestino: "Centro",
-          motorista: "Ana Paula",
-          notaMotorista: 4.9,
-          avaliada: false,
-          minhaNota: null,
-          veiculo: "Argo Cinza · RTY-8G90",
-          pagamento: "Sem cobrança",
-          valor: 0,
-          oculta: false
-        },
-        {
-          id: "v-demo-4",
-          tipo: "encomenda",
-          status: "concluida",
-          dataISO: diasAtrasISO(26, 13, 40),
-          origem: "Itamaraty",
-          pontoOrigem: "Comércio Central",
-          destino: "Ibirapitanga",
-          pontoDestino: "Praça da Matriz",
-          motorista: "João Ferreira",
-          notaMotorista: 5.0,
-          avaliada: true,
-          minhaNota: 5,
-          veiculo: "Strada Branca · JKL-2H11",
-          pagamento: "Pix",
-          valor: 12.00,
-          oculta: false
-        }
-      ];
-    }
-
     function mostrarToast(texto) {
       toastAviso.textContent = texto;
       toastAviso.classList.add("visivel");
@@ -1423,6 +1350,7 @@
     }
 
     function formatarMoeda(valor) {
+      if (valor == null || valor === "") return "A combinar";
       const num = Number(valor) || 0;
       return "R$ " + num.toFixed(2).replace(".", ",");
     }
@@ -1473,29 +1401,122 @@
       return idadeDias <= DIAS_RETENCAO_CONCLUIDAS;
     }
 
+    let eu = null;
+    let lugaresDoApp = [];
+
+    function ocultas() {
+      try { return JSON.parse(localStorage.getItem(CHAVE_OCULTAS) || "[]"); } catch (e) { return []; }
+    }
     function salvarViagens() {
       try {
-        localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(viagens));
+        localStorage.setItem(CHAVE_OCULTAS, JSON.stringify(viagens.filter((v) => v.oculta).map((v) => v.id)));
       } catch (e) {}
     }
+    function nomeDoLugar(id) {
+      const l = lugaresDoApp.find((x) => x.id === id);
+      return l ? l.nome : "?";
+    }
+    function textoDoVeiculo(ve) {
+      if (!ve) return "";
+      const nomes = { carro: "Carro", moto: "Moto", caminhonete: "Caminhonete" };
+      return [nomes[ve.tipo], ve.modelo, ve.cor].filter(Boolean).join(" · ");
+    }
 
-    function carregarViagens() {
-      try {
-        const bruto = localStorage.getItem(CHAVE_HISTORICO);
-        if (bruto === null) {
-          viagens = criarExemplosIniciais();
-          salvarViagens();
-        } else {
-          const lista = JSON.parse(bruto);
-          viagens = Array.isArray(lista) ? lista : [];
-        }
-      } catch (e) {
-        viagens = criarExemplosIniciais();
-      }
-      // Limpeza automatica do que passou do prazo
-      viagens = viagens
-        .filter((v) => v && v.id && v.dataISO)
-        .sort((a, b) => new Date(b.dataISO) - new Date(a.dataISO));
+    // Junta as viagens de verdade: as que fui de passageiro, as que dirigi e as coisas que mandei ou levei
+    async function carregarViagens() {
+      eu = await exigirCadastro();
+      if (!eu) return false;
+      lugaresDoApp = await carregarLugares();
+      const agora = new Date();
+      const agoraISO = agora.toISOString();
+      const id = eu.usuario.id;
+      const [rp, rd, re, ra] = await Promise.all([
+        banco.from("reserva")
+          .select("id, situacao, vagas, valor_proposto, viagem(id, motorista, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor), perfil(id, nome, foto))")
+          .eq("passageiro", id).in("situacao", ["aceita", "cancelada", "nao_apareceu"]).limit(300),
+        banco.from("viagem")
+          .select("id, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, vagas_total, veiculo(tipo, modelo, cor), reserva(id, situacao, vagas)")
+          .eq("motorista", id).lt("data_hora", agoraISO).order("data_hora", { ascending: false }).limit(300),
+        banco.from("encomenda")
+          .select("id, remetente, motorista, origem, destino, data, descricao, valor, situacao, onde_entregar, entregue_em, criada_em, remetente_perfil:perfil!encomenda_remetente_fkey(id, nome, foto), motorista_perfil:perfil!encomenda_motorista_fkey(id, nome, foto)")
+          .or("remetente.eq." + id + ",motorista.eq." + id).in("situacao", ["entregue", "cancelada"]).limit(300),
+        banco.from("avaliacao").select("reserva, encomenda, estrelas").eq("quem_avaliou", id)
+      ]);
+      [rp, rd, re, ra].forEach((r) => { if (r.error) throw r.error; });
+      const minhasNotas = {};
+      ra.data.forEach((a) => { if (a.reserva) minhasNotas["r" + a.reserva] = a.estrelas; if (a.encomenda) minhasNotas["e" + a.encomenda] = a.estrelas; });
+      const escondidas = new Set(ocultas());
+      const lista = [];
+
+      rp.data.forEach((r) => {
+        const v = r.viagem;
+        if (!v) return;
+        const cancelada = r.situacao !== "aceita" || !!v.cancelada_em;
+        if (!cancelada && new Date(v.data_hora) > agora) return; // ainda vai acontecer: fica em Minhas viagens
+        const motorista = v.perfil || { id: null, nome: "Conta excluída" };
+        lista.push({
+          id: "r" + r.id, tipo: "carona", souMotorista: false,
+          status: cancelada ? "cancelada" : "concluida",
+          rotulo: r.situacao === "nao_apareceu" ? "Não apareceu" : null,
+          dataISO: v.data_hora,
+          origem: nomeDoLugar(v.origem), destino: nomeDoLugar(v.destino),
+          origemId: v.origem, destinoId: v.destino,
+          pontoOrigem: v.ponto_encontro || "", pontoDestino: "",
+          motorista: motorista.nome, pessoa: motorista, papel: "Motorista",
+          reservaId: r.id, viagemId: v.id,
+          avaliada: !!minhasNotas["r" + r.id], minhaNota: minhasNotas["r" + r.id] || null,
+          podeAvaliar: !cancelada && podeAvaliar({ situacao: r.situacao, viagem: v }, agora) && !minhasNotas["r" + r.id],
+          veiculo: textoDoVeiculo(v.veiculo),
+          valor: r.valor_proposto != null ? r.valor_proposto : v.preco_vaga,
+          oculta: escondidas.has("r" + r.id)
+        });
+      });
+
+      rd.data.forEach((v) => {
+        const aceitas = (v.reserva || []).filter((r) => r.situacao === "aceita");
+        const passageiros = aceitas.reduce((n, r) => n + (r.vagas || 1), 0);
+        lista.push({
+          id: "v" + v.id, tipo: "carona", souMotorista: true,
+          status: v.cancelada_em ? "cancelada" : "concluida",
+          dataISO: v.data_hora,
+          origem: nomeDoLugar(v.origem), destino: nomeDoLugar(v.destino),
+          origemId: v.origem, destinoId: v.destino,
+          pontoOrigem: v.ponto_encontro || "", pontoDestino: "",
+          motorista: "Você dirigiu · " + passageiros + (passageiros === 1 ? " passageiro" : " passageiros"),
+          pessoa: { id: id, nome: eu.perfil.nome, foto: eu.perfil.foto }, papel: "Você",
+          viagemId: v.id, avaliada: true, podeAvaliar: false,
+          veiculo: textoDoVeiculo(v.veiculo),
+          valor: v.preco_vaga,
+          oculta: escondidas.has("v" + v.id)
+        });
+      });
+
+      re.data.forEach((c) => {
+        const mandei = c.remetente === id;
+        const outra = (mandei ? c.motorista_perfil : c.remetente_perfil) || { id: null, nome: mandei ? "Sem motorista" : "Conta excluída" };
+        lista.push({
+          id: "e" + c.id, tipo: "encomenda", souMotorista: !mandei,
+          status: c.situacao === "entregue" ? "concluida" : "cancelada",
+          dataISO: c.entregue_em || (c.data + "T12:00:00"),
+          origem: nomeDoLugar(c.origem), destino: nomeDoLugar(c.destino),
+          origemId: c.origem, destinoId: c.destino,
+          pontoOrigem: c.descricao, pontoDestino: c.onde_entregar || "",
+          motorista: mandei ? outra.nome : "Você levou · de " + outra.nome, pessoa: outra, papel: mandei ? "Motorista" : "Quem mandou",
+          encomendaId: c.id,
+          avaliada: true, podeAvaliar: false,
+          veiculo: "", valor: c.valor,
+          oculta: escondidas.has("e" + c.id)
+        });
+      });
+
+      viagens = lista.sort((a, b) => new Date(b.dataISO) - new Date(a.dataISO));
+      // Nota de cada pessoa (média das estrelas)
+      const niveis = await carregarNiveis(viagens.map((v) => v.pessoa && v.pessoa.id));
+      viagens.forEach((v) => {
+        const n = v.pessoa && niveis[v.pessoa.id];
+        v.notaMotorista = n && n.media ? n.media : null;
+      });
+      return true;
     }
 
     function obterFiltradas() {
@@ -1516,6 +1537,7 @@
     }
 
     function textoStatus(v) {
+      if (v.rotulo) return v.rotulo;
       if (v.status === "cancelada") return "Cancelada";
       return v.tipo === "encomenda" ? "Entregue" : "Concluída";
     }
@@ -1550,7 +1572,7 @@
           '</div>' +
           '<h2>' + titulo + '</h2>' +
           '<p>' + desc + '</p>' +
-          '<a href="index.html" class="btn-vazio-primario">Buscar carona</a>';
+          '<a href="mural.html?tipo=viagens" class="btn-vazio-primario">Buscar carona</a>';
 
         containerHistorico.appendChild(vazio);
         return;
@@ -1591,19 +1613,13 @@
 
           let blocoNota = "";
           if (v.status === "concluida") {
-            if (v.avaliada) {
-              blocoNota =
-                '<span class="nota-inline">' +
-                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
-                  formatarNota(v.minhaNota || v.notaMotorista) +
-                '</span>';
-            } else {
-              blocoNota =
-                '<span class="nota-inline">' +
-                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
-                  formatarNota(v.notaMotorista) +
-                '</span>' +
-                '<button type="button" class="btn-avaliar-chip" data-avaliar-id="' + v.id + '">★ Avaliar</button>';
+            if (v.minhaNota) {
+              blocoNota = '<span class="nota-inline" title="Sua avaliação"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(v.minhaNota) + '</span>';
+            } else if (v.notaMotorista && !v.souMotorista) {
+              blocoNota = '<span class="nota-inline"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(v.notaMotorista) + '</span>';
+            }
+            if (v.podeAvaliar) {
+              blocoNota += '<button type="button" class="btn-avaliar-chip" data-avaliar-id="' + v.id + '">★ Avaliar</button>';
             }
           }
 
@@ -1632,7 +1648,7 @@
             '</div>' +
             '<div class="card-rodape">' +
               '<div class="motorista-mini">' +
-                '<span class="mini-avatar">' + iniciais(v.motorista) + '</span>' +
+                '<span class="mini-avatar">' + avatarDaPessoa(v) + '</span>' +
                 '<span class="motorista-nome">' + escaparHTML(v.motorista) + '</span>' +
                 blocoNota +
               '</div>' +
@@ -1667,6 +1683,11 @@
       });
     }
 
+    function avatarDaPessoa(v) {
+      if (v.pessoa && v.pessoa.foto) return '<img src="' + escaparHTML(v.pessoa.foto) + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
+      return escaparHTML(iniciais(v.pessoa ? v.pessoa.nome : v.motorista));
+    }
+
     function escaparHTML(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -1691,28 +1712,25 @@
       detalheOrigemPonto.textContent = v.pontoOrigem || "Ponto combinado";
       detalheDestino.textContent = v.destino;
       detalheDestinoPonto.textContent = v.pontoDestino || "Ponto combinado";
-      detalheAvatar.textContent = iniciais(v.motorista);
+      detalheAvatar.innerHTML = avatarDaPessoa(v);
       detalheMotorista.textContent = v.motorista;
-      detalheVeiculo.textContent = v.veiculo || "Veículo informado na carona";
+      detalheVeiculo.textContent = v.tipo === "encomenda" ? (v.papel === "Motorista" ? "Levou sua encomenda" : "Você levou a encomenda") : (v.veiculo || "Veículo não informado");
 
-      if (v.status === "concluida") {
-        const notaMostrar = v.avaliada ? (v.minhaNota || v.notaMotorista) : v.notaMotorista;
-        detalheNota.innerHTML =
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
-          formatarNota(notaMostrar);
+      const notaMostrar = v.minhaNota || v.notaMotorista;
+      if (v.status === "concluida" && notaMostrar && !v.souMotorista) {
+        detalheNota.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(notaMostrar) + (v.minhaNota ? " (sua nota)" : "");
         detalheNota.classList.remove("oculto");
-        detalheBtnAvaliar.classList.toggle("oculto", Boolean(v.avaliada));
       } else {
         detalheNota.classList.add("oculto");
-        detalheBtnAvaliar.classList.add("oculto");
       }
+      detalheBtnAvaliar.classList.toggle("oculto", !v.podeAvaliar);
 
-      detalhePagamento.textContent = "Pagamento: " + (v.pagamento || "Combinado");
+      detalhePagamento.textContent = "Pagamento direto entre vocês" + (v.valor != null ? " (por vaga)" : "");
       detalheValor.textContent = formatarMoeda(v.valor);
       detalheValor.classList.toggle("cancelada", v.status === "cancelada");
 
       // Regra dos 7 dias para Ajuda
-      const ajudaDisponivel = diasDesde(v.dataISO) <= DIAS_JANELA_AJUDA;
+      const ajudaDisponivel = diasDesde(v.dataISO) <= DIAS_JANELA_AJUDA && !v.souMotorista && v.tipo === "carona";
       btnAjuda.classList.toggle("desabilitado", !ajudaDisponivel);
       btnAjuda.dataset.disponivel = ajudaDisponivel ? "1" : "0";
 
@@ -1793,40 +1811,37 @@
     btnRepetirRota.addEventListener("click", () => {
       const v = viagens.find((item) => item.id === viagemSelecionadaId);
       if (!v) return;
-      try {
-        localStorage.setItem(CHAVE_REPETIR, JSON.stringify({
-          origem: v.origem,
-          destino: v.destino,
-          tipo: v.tipo || "carona",
-          salvoEm: Date.now()
-        }));
-      } catch (e) {}
       fecharDetalhes();
-      mostrarToast("Rota preparada: " + v.origem + " → " + v.destino);
-      setTimeout(() => {
-        const params = new URLSearchParams({
-          origem: v.origem,
-          destino: v.destino
-        });
-        window.location.href = "index.html?" + params.toString();
-      }, 420);
+      const params = new URLSearchParams({ origem: v.origemId, destino: v.destinoId });
+      // Dirigiu: publica de novo. Foi de passageiro: procura carona. Coisa: manda de novo.
+      if (v.tipo === "encomenda") location.href = "coisa-nova.html?" + params.toString();
+      else if (v.souMotorista) location.href = "viagem-nova.html?" + params.toString();
+      else location.href = "mural.html?tipo=viagens&" + params.toString();
     });
 
     btnAjuda.addEventListener("click", () => {
       if (btnAjuda.dataset.disponivel !== "1") {
-        mostrarToast("Ajuda disponível até 7 dias após a viagem.");
+        mostrarToast(btnAjuda.dataset.motivoFora || "Ajuda disponível até 7 dias após a viagem.");
         return;
       }
       boxConfirmarOcultar.classList.add("oculto");
       boxAjuda.classList.toggle("oculto");
     });
 
-    ajudaOpcoes.addEventListener("click", (e) => {
+    ajudaOpcoes.addEventListener("click", async (e) => {
       const item = e.target.closest(".btn-ajuda-item");
       if (!item) return;
+      const v = viagens.find((x) => x.id === viagemSelecionadaId);
+      if (!v) return;
       boxAjuda.classList.add("oculto");
       fecharDetalhes();
-      mostrarToast("Solicitação registrada. Nossa equipe vai verificar.");
+      if (item.dataset.motivo === "motorista") {
+        // Relatar problema: vira uma denúncia para o moderador
+        if (v.pessoa && v.pessoa.id) await denunciarPessoa(v.pessoa, v.viagemId);
+        return;
+      }
+      // Objeto esquecido ou dúvida do valor: conversa com o motorista
+      location.href = "conversas.html?reserva=" + v.reservaId;
     });
 
     btnOcultar.addEventListener("click", () => {
@@ -1867,16 +1882,25 @@
       tag.classList.toggle("ativa");
     });
 
-    btnEnviarAvaliacao.addEventListener("click", () => {
+    btnEnviarAvaliacao.addEventListener("click", async () => {
       const v = viagens.find((item) => item.id === viagemAvaliarId);
-      if (v) {
-        v.avaliada = true;
-        v.minhaNota = notaEscolhida;
-        salvarViagens();
-        renderizarLista();
-      }
+      if (!v || !v.reservaId) return;
+      if (!navigator.onLine) { mostrarToast("Sem internet. Tente de novo quando tiver sinal."); return; }
+      btnEnviarAvaliacao.disabled = true;
+      const { error } = await banco.from("avaliacao").insert({
+        reserva: v.reservaId,
+        quem_avaliou: eu.usuario.id,
+        quem_foi_avaliado: v.pessoa.id,
+        estrelas: notaEscolhida
+      });
+      btnEnviarAvaliacao.disabled = false;
+      if (error) { mostrarErro(error); return; }
+      v.avaliada = true;
+      v.minhaNota = notaEscolhida;
+      v.podeAvaliar = false;
+      renderizarLista();
       fecharModalAvaliar();
-      mostrarToast("Avaliação enviada (" + notaEscolhida + ",0 ★)!");
+      mostrarToast("Avaliação enviada (" + notaEscolhida + " ★). Obrigado!");
     });
 
     document.addEventListener("keydown", (e) => {
@@ -1886,36 +1910,12 @@
       }
     });
 
-    // API global opcional para outras telas registrarem viagens concluidas/canceladas
-    window.LiteHistorico = {
-      registrar(novaViagem) {
-        if (!novaViagem) return;
-        const item = Object.assign({
-          id: "v-" + Date.now(),
-          tipo: "carona",
-          status: "concluida",
-          dataISO: new Date().toISOString(),
-          origem: "",
-          pontoOrigem: "",
-          destino: "",
-          pontoDestino: "",
-          motorista: "Motorista Lite",
-          notaMotorista: 5.0,
-          avaliada: false,
-          minhaNota: null,
-          veiculo: "",
-          pagamento: "Pix",
-          valor: 0,
-          oculta: false
-        }, novaViagem);
-        viagens.unshift(item);
-        salvarViagens();
-        renderizarLista();
-      }
-    };
-
-    carregarViagens();
-    renderizarLista();
+    containerHistorico.innerHTML = '<p class="estado-carregando" style="text-align:center;color:#9a9aa0;margin:32px 0">Carregando...</p>';
+    carregarViagens().then((ok) => { if (ok) renderizarLista(); }).catch((erro) => {
+      containerHistorico.innerHTML = '<p style="text-align:center;color:#9a9aa0;margin:32px 0">Não consegui carregar o histórico.</p>';
+      mostrarErro(erro);
+    });
+  })();
   </script>
 </body>
 </html>
