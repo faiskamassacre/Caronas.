@@ -31,6 +31,8 @@ let niveis = {};
   document.querySelectorAll('#abas a').forEach(function (a) {
     if (a.dataset.tipo === TIPO) a.setAttribute('aria-current', 'page');
   });
+  // Busca e ordem valem para viagens e pedidos
+  if (TIPO === 'coisas') document.querySelectorAll('.nao-coisas').forEach(function (el) { el.hidden = true; });
   try {
     eu = await exigirCadastro();
     if (!eu) return;
@@ -43,6 +45,9 @@ let niveis = {};
     $('destino').value = parametros.get('destino') || '';
     $('data').min = dataLocal(new Date());
     $('data').value = parametros.get('data') || '';  // sem dia escolhido: mostra todos os próximos dias
+    $('busca').value = parametros.get('q') || '';
+    ultimaBusca = lerFiltro().texto;
+    $('ordem').value = parametros.get('ordem') === 'recentes' ? 'recentes' : 'proximas';
     carregar();
   } catch (erro) {
     console.log(erro);
@@ -84,12 +89,13 @@ function mostrarEstado(qual, filtro) {
   caixa.hidden = false;
 }
 
-function temFiltro(filtro) { return !!(filtro.origem || filtro.destino || filtro.dia); }
+function temFiltro(filtro) { return !!(filtro.origem || filtro.destino || filtro.dia || filtro.texto); }
 
 function limparFiltros() {
   $('origem').value = '';
   $('destino').value = '';
   $('data').value = '';
+  $('busca').value = '';
   carregar();
 }
 
@@ -100,6 +106,20 @@ window.addEventListener('online', function () {
 });
 
 ['origem', 'destino', 'data'].forEach(function (id) { $(id).addEventListener('change', carregar); });
+$('ordem').addEventListener('change', carregar);
+// Busca: espera a pessoa parar de digitar (350 ms) antes de procurar
+let esperaBusca = null;
+let ultimaBusca = '';
+$('busca').addEventListener('input', function () {
+  clearTimeout(esperaBusca);
+  esperaBusca = setTimeout(function () {
+    const texto = lerFiltro().texto;
+    if (texto === ultimaBusca) return;
+    ultimaBusca = texto;
+    carregar();
+  }, 350);
+});
+$('filtro').addEventListener('submit', function (e) { e.preventDefault(); $('busca').blur(); });
 
 // "Usar minha localização" em "Saindo de" (fica embaixo das duas caixas)
 ligarMinhaLocalizacao($('origem'), function () { return lugares; }, true);
@@ -129,13 +149,15 @@ async function carregar() {
     location.replace(url);
     return;
   }
-  const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
+  const filtro = lerFiltro();
 
   // Guarda o filtro na URL (para o botão voltar e para compartilhar)
   const url = new URL(location.href);
   url.searchParams.set('tipo', TIPO);
   ['origem', 'destino'].forEach(function (k) { filtro[k] ? url.searchParams.set(k, filtro[k]) : url.searchParams.delete(k); });
   url.searchParams.set('data', filtro.dia);
+  filtro.texto ? url.searchParams.set('q', filtro.texto) : url.searchParams.delete('q');
+  filtro.ordem === 'recentes' ? url.searchParams.set('ordem', 'recentes') : url.searchParams.delete('ordem');
   history.replaceState(null, '', url);
   document.querySelectorAll('#abas a').forEach(function (a) {
     const destino = new URL(url);
@@ -145,28 +167,122 @@ async function carregar() {
 
   $('todos-os-dias').hidden = !!filtro.dia;
   $('qualquer-dia').hidden = !filtro.dia;
+  $('ordem-explica').textContent = filtro.ordem === 'recentes'
+    ? 'Primeiro o que foi publicado por último.'
+    : (TIPO === 'viagens' ? 'Primeiro as viagens que saem mais cedo.' : 'Primeiro os pedidos para os dias mais próximos.');
   mostrarCarregando(true);
   $('vazio').hidden = true;
+  $('ver-mais').hidden = true;
   $('lista').innerHTML = '';
+  pagina = { filtro: filtro, cursor: null, acabou: false, vistos: new Set(), mostrados: 0 };
+  niveis = {};
   if (!navigator.onLine) { mostrarEstado('sem-internet'); return; }
   try {
-    const itens = TIPO === 'viagens' ? await buscarViagens(filtro)
-      : TIPO === 'pedidos' ? await buscarPedidos(filtro) : await buscarCoisas(filtro);
-    if (minha !== carregamento) return;
-    niveis = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
+    await carregarMais(minha);
     if (minha !== carregamento) return;
     mostrarCarregando(false);
-    itens.forEach(function (item) {
-      $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, filtro)
-        : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
-    });
-    if (!itens.length) mostrarEstado(temFiltro(filtro) ? 'sem-resultado' : 'vazio', filtro);
+    if (!pagina.mostrados) mostrarEstado(temFiltro(filtro) ? 'sem-resultado' : 'vazio', filtro);
     mostrarBotaoDoFim(filtro);
+    seguirSePerto();
   } catch (erro) {
     if (minha !== carregamento) return;
     console.log(erro);
     mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet');
   }
+}
+
+function lerFiltro() {
+  const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
+  return {
+    origem: Number($('origem').value) || null,
+    destino: Number($('destino').value) || null,
+    dia: $('data').value,
+    texto: texto.length >= 2 ? texto : '',
+    ordem: $('ordem').value === 'recentes' ? 'recentes' : 'proximas'
+  };
+}
+
+// ---------- Mural aos poucos: 20 por vez ----------
+const PAGINA = 20;
+let pagina = null;
+let buscandoMais = false;
+
+// Busca a próxima página e põe os cartões no fim da lista.
+// Nas viagens, o filtro de rota (com paradas) é feito aqui no aparelho: se uma
+// página vier quase toda fora da rota, busca a seguinte (até 5 de uma vez).
+async function carregarMais(minha) {
+  if (!pagina || pagina.acabou || buscandoMais) return;
+  buscandoMais = true;
+  try {
+    let novos = 0;
+    for (let volta = 0; volta < 5 && !pagina.acabou && novos < PAGINA; volta++) {
+      const linhas = await buscarPagina(pagina.filtro, pagina.cursor);
+      if (minha !== carregamento) return;
+      if (linhas.length < PAGINA || TIPO === 'coisas') pagina.acabou = true;  // coisas: vem tudo de uma vez
+      if (linhas.length) pagina.cursor = linhas[linhas.length - 1];
+      const itens = filtrarItens(linhas, pagina.filtro).filter(function (i) {
+        if (pagina.vistos.has(i.id)) return false;
+        pagina.vistos.add(i.id);
+        return true;
+      });
+      if (!itens.length) continue;
+      Object.assign(niveis, await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; })));
+      if (minha !== carregamento) return;
+      itens.forEach(function (item) {
+        $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, pagina.filtro)
+          : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
+      });
+      novos += itens.length;
+      pagina.mostrados += itens.length;
+    }
+    $('ver-mais').hidden = pagina.acabou;
+  } finally {
+    buscandoMais = false;
+  }
+}
+
+function buscarPagina(filtro, cursor) {
+  return TIPO === 'viagens' ? buscarViagens(filtro, cursor)
+    : TIPO === 'pedidos' ? buscarPedidos(filtro, cursor) : buscarCoisas(filtro);
+}
+
+function filtrarItens(linhas, filtro) {
+  if (TIPO !== 'viagens') return linhas;
+  const agora = new Date();
+  return linhas.filter(function (v) {
+    if (new Date(v.data_hora) < agora) return false;
+    if (filtro.origem && filtro.destino && filtro.origem === filtro.destino) return false;
+    return viagemServe(v, filtro.origem, filtro.destino);
+  });
+}
+
+// Ordem e "continuar de onde parou" (cursor): nunca repete nem pula item
+function ordenarEContinuar(consulta, filtro, cursor, campoData, campoCriado) {
+  if (filtro.ordem === 'recentes') {
+    consulta = consulta.order(campoCriado, { ascending: false }).order('id', { ascending: false });
+    if (cursor) consulta = consulta.or(campoCriado + '.lt."' + cursor[campoCriado] + '",and(' +
+      campoCriado + '.eq."' + cursor[campoCriado] + '",id.lt.' + cursor.id + ')');
+  } else {
+    consulta = consulta.order(campoData).order('id');
+    if (cursor) consulta = consulta.or(campoData + '.gt."' + cursor[campoData] + '",and(' +
+      campoData + '.eq."' + cursor[campoData] + '",id.gt.' + cursor.id + ')');
+  }
+  return consulta.limit(PAGINA);
+}
+
+$('ver-mais').addEventListener('click', function () {
+  carregarMais(carregamento).then(seguirSePerto).catch(function (erro) { console.log(erro); mostrarAviso('Não consegui carregar mais', 'Confira a internet e toque de novo em "Ver mais".'); });
+});
+// Se o "Ver mais" continua à vista depois de carregar, busca a próxima também
+function seguirSePerto() {
+  const botao = $('ver-mais');
+  if (!botao.hidden && botao.getBoundingClientRect().top < innerHeight + 300) setTimeout(function () { botao.click(); }, 50);
+}
+// Chegou perto do fim da lista: carrega mais sozinho
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(function (entradas) {
+    if (entradas.some(function (e) { return e.isIntersecting; }) && !$('ver-mais').hidden) $('ver-mais').click();
+  }, { rootMargin: '300px' }).observe($('ver-mais'));
 }
 
 function mostrarBotaoDoFim(filtro) {
@@ -239,29 +355,24 @@ $('criar-alerta').addEventListener('click', async function () {
 
 // ---------- Viagens (mural de motoristas) ----------
 
-async function buscarViagens(filtro) {
+async function buscarViagens(filtro, cursor) {
   const agora = new Date();
-  let consulta = banco.from('viagem')
-    .select('id, motorista, origem, destino, paradas, data_hora, vagas_livres, preco_vaga, leva_carga, perfil(id, nome, foto), veiculo(tipo)')
+  // Com busca, a lista vem da função buscar_viagens (arquivo 30). Toda coluna usada
+  // nos filtros abaixo precisa estar no select (regra do Supabase para funções).
+  let consulta = filtro.texto ? banco.rpc('buscar_viagens', { p_texto: filtro.texto }) : banco.from('viagem');
+  consulta = consulta
+    .select('id, motorista, origem, destino, paradas, data_hora, criada_em, cancelada_em, vagas_livres, preco_vaga, leva_carga, perfil(id, nome, foto), veiculo(tipo)')
     .is('cancelada_em', null)
     .gt('vagas_livres', 0)
     .gte('data_hora', agora.toISOString())
-    .neq('motorista', eu.usuario.id)
-    .order('data_hora')
-    .limit(200);
+    .neq('motorista', eu.usuario.id);
   if (filtro.dia) {
     const dia = limitesDoDia(filtro.dia);
     consulta = consulta.gte('data_hora', (dia.inicio > agora ? dia.inicio : agora).toISOString()).lt('data_hora', dia.fim.toISOString());
   }
-  const { data, error } = await consulta;
+  const { data, error } = await ordenarEContinuar(consulta, filtro, cursor, 'data_hora', 'criada_em');
   if (error) throw error;
-  // Rota: vale a saída/chegada da viagem ou uma parada no caminho
-  // (sem internet, a lista guardada pode ter viagens que já saíram)
-  return data.filter(function (v) {
-    if (new Date(v.data_hora) < agora) return false;
-    if (filtro.origem && filtro.destino && filtro.origem === filtro.destino) return false;
-    return viagemServe(v, filtro.origem, filtro.destino);
-  });
+  return data;
 }
 
 function cartaoViagem(v, filtro) {
@@ -300,19 +411,17 @@ function cartaoViagem(v, filtro) {
 
 // ---------- Pedidos (mural de passageiros) ----------
 
-async function buscarPedidos(filtro) {
-  let consulta = banco.from('pedido_mural')
-    .select('id, passageiro, origem, destino, data, vagas, valor_oferecido, leva_carga, observacoes, perfil(id, nome, foto)')
+async function buscarPedidos(filtro, cursor) {
+  let consulta = filtro.texto ? banco.rpc('buscar_pedidos', { p_texto: filtro.texto }) : banco.from('pedido_mural');
+  consulta = consulta
+    .select('id, passageiro, origem, destino, data, criado_em, situacao, vagas, valor_oferecido, leva_carga, observacoes, perfil(id, nome, foto)')
     .eq('situacao', 'aberto')
     .gte('data', dataLocal(new Date()))
-    .neq('passageiro', eu.usuario.id)
-    .order('data')
-    .order('criado_em')
-    .limit(200);
+    .neq('passageiro', eu.usuario.id);
   if (filtro.dia) consulta = consulta.eq('data', filtro.dia);
   if (filtro.origem) consulta = consulta.eq('origem', filtro.origem);
   if (filtro.destino) consulta = consulta.eq('destino', filtro.destino);
-  const { data, error } = await consulta;
+  const { data, error } = await ordenarEContinuar(consulta, filtro, cursor, 'data', 'criado_em');
   if (error) throw error;
   return data;
 }
