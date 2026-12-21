@@ -71,6 +71,15 @@ function mostrarCartao(perfil, veiculo, telefone) {
   $('ver-nome').textContent = perfil.nome;
   $('ver-bio').textContent = perfil.bio || '';
   $('ver-bio').hidden = !perfil.bio;
+  const preferencias = (perfil.apoio || []).map(function (a) { return NOMES_APOIO[a]; })
+    .concat(perfil.som_no_carro ? [NOMES_SOM[perfil.som_no_carro]] : []).filter(Boolean);
+  $('ver-preferencias').innerHTML = '';
+  preferencias.forEach(function (texto) {
+    const li = document.createElement('li');
+    li.textContent = texto;
+    $('ver-preferencias').appendChild(li);
+  });
+  $('ver-preferencias').hidden = !preferencias.length;
 
   if (veiculo) {
     const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);

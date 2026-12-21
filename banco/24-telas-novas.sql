@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Lite Caronas: o que as telas novas precisam no banco
--- 1. "Sobre você" (bio) no perfil (Editar perfil)
+-- 1. "Sobre você" (bio), apoio na viagem e som no carro, no perfil
 -- 2. Foto na conversa (chat): pasta privada "conversas", só quem está
 --    na reserva vê
 -- 3. Escolhas de "Avisos no celular": quais avisos tocam no celular e
@@ -12,6 +12,11 @@
 -- 1. Bio no perfil (aparece no perfil para os outros)
 -- ---------------------------------------------------------------------
 alter table public.perfil add column if not exists bio text check (char_length(bio) <= 160);
+-- Preferências que aparecem no perfil (Acessibilidade > Apoio na viagem e Multimídia > Clima sonoro)
+alter table public.perfil add column if not exists apoio text[] not null default '{}'
+  check (apoio <@ array['chatTexto', 'ajudaEmbarque', 'cadeiraDobravel']);
+alter table public.perfil add column if not exists som_no_carro text
+  check (som_no_carro in ('musica', 'som_baixo', 'silencio'));
 
 -- ---------------------------------------------------------------------
 -- 2. Foto na conversa

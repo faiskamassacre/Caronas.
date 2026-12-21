@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sobre - Lite Caronas</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="tela-viva">
+<header class="topo-secundaria">
+  <a href="perfil.html" class="botao-voltar" aria-label="Voltar para o perfil">
+    <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#arrow-left"></use></svg>
+  </a>
+  <h1>Sobre o Lite Caronas</h1>
+</header>
+
+<main class="menu-perfil sobre-app">
+  <img class="sobre-logo" src="imagens/logo-lite-caronas.svg" alt="Lite Caronas" width="220">
+  <p class="sobre-versao">Versão 1.0</p>
+  <p>O Lite Caronas junta quem vai viajar com quem precisa de carona ou quer mandar uma coisa, na região de Itamaraty e Ibirapitanga (BA).</p>
+  <p>O app não cobra nada e não guarda dinheiro: o valor é combinado e pago direto entre motorista e passageiro.</p>
+  <p>Só para maiores de 18 anos.</p>
+
+  <section class="bloco-perfil">
+    <ul class="lista-opcoes">
+      <li>
+        <a class="item-menu" href="documentos.html">
+          <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#file-text"></use></svg>
+          <span>Termos e privacidade</span>
+          <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+        </a>
+      </li>
+      <li>
+        <a class="item-menu" href="suporte.html">
+          <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#life-buoy"></use></svg>
+          <span>Suporte</span>
+          <svg class="seta" aria-hidden="true"><use href="icons/icones.svg#chevron-right"></use></svg>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <p class="nota">Mapas: © colaboradores do OpenStreetMap. Créditos completos no fim dos <a href="termos.html">Termos de uso</a>.</p>
+</main>
+
+<nav id="barra-baixo" data-ativa="perfil"></nav>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="comum.js"></script>
+</body>
+</html>

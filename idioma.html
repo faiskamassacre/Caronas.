@@ -646,6 +646,46 @@
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
   <script>
+    // Por enquanto o app inteiro só está em português: inglês e espanhol ficam "Em breve".
+    (function () {
+      try {
+        var salvo = JSON.parse(localStorage.getItem("lite_idioma_config") || "{}");
+        if (salvo.idioma && salvo.idioma !== "pt-BR" || salvo.usarSistema) {
+          salvo.idioma = "pt-BR";
+          salvo.usarSistema = false;
+          localStorage.setItem("lite_idioma_config", JSON.stringify(salvo));
+        }
+      } catch (e) {}
+      document.addEventListener("click", function (e) {
+        var card = e.target.closest('.card-idioma[data-idioma="en"], .card-idioma[data-idioma="es"]');
+        if (!card) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var aviso = document.getElementById("toast-aviso");
+        if (aviso) {
+          aviso.textContent = "Por enquanto o Lite Caronas só fala português.";
+          aviso.classList.add("visivel");
+          setTimeout(function () { aviso.classList.remove("visivel"); }, 2500);
+        }
+      }, true);
+      function marcarEmBreve() {
+        ["en", "es"].forEach(function (idioma) {
+          var card = document.querySelector('.card-idioma[data-idioma="' + idioma + '"]');
+          if (!card) return;
+          card.style.opacity = ".55";
+          card.setAttribute("aria-disabled", "true");
+          var desc = document.getElementById("txt-desc-" + idioma);
+          if (desc) desc.textContent = "Em breve";
+        });
+        var chave = document.getElementById("toggle-usarSistema");
+        var cartao = chave && chave.closest(".card-opcao");
+        if (cartao) cartao.style.display = "none";
+      }
+      document.addEventListener("DOMContentLoaded", marcarEmBreve);
+      document.addEventListener("click", function () { setTimeout(marcarEmBreve, 0); });
+    })();
+  </script>
+  <script>
     (function () {
       var CHAVE_IDIOMA = "lite_idioma_config";
       var CHAVE_ACESSIBILIDADE = "lite_acessibilidade_config";

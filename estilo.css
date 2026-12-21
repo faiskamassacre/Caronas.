@@ -1937,3 +1937,8 @@ html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height
 .atalho-endereco { border: 1px solid var(--borda); background: transparent; color: inherit; border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .9rem; cursor: pointer; }
 .tela-viva .atalho-endereco { border-color: #3a3a3a; color: #f2f2f2; }
 .atalho-endereco::before { content: '📍 '; }
+.sobre-app { text-align: center; }
+.sobre-app > p { color: #e6e6e6; line-height: 1.5; margin: .6rem .4rem; }
+.sobre-logo { display: block; margin: 1.5rem auto .5rem; max-width: 60%; height: auto; }
+.sobre-versao { color: var(--texto-suave) !important; font-size: .9rem; }
+.sobre-app .bloco-perfil { text-align: left; margin-top: 1.5rem; }

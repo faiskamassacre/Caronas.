@@ -1574,3 +1574,19 @@ function atalhosDeEnderecos(campo) {
   });
   campo.insertAdjacentElement('afterend', caixa);
 }
+
+// Guarda no perfil (para os outros verem) o apoio na viagem e o som no carro
+let timerPreferenciasNoPerfil = null;
+function guardarPreferenciasNoPerfil(mudancas) {
+  clearTimeout(timerPreferenciasNoPerfil);
+  timerPreferenciasNoPerfil = setTimeout(async function () {
+    try {
+      const usuario = await usuarioLogado();
+      if (!usuario || !navigator.onLine) return;
+      const { error } = await banco.from('perfil').update(mudancas).eq('id', usuario.id);
+      if (error) console.log(error);
+    } catch (e) { console.log(e); }
+  }, 500);
+}
+const NOMES_APOIO = { chatTexto: 'Prefere conversar por texto', ajudaEmbarque: 'Precisa de ajuda no embarque', cadeiraDobravel: 'Leva cadeira de rodas / andador' };
+const NOMES_SOM = { musica: '🎵 Gosta de música no carro', som_baixo: '🔉 Prefere som baixo', silencio: '🤫 Prefere silêncio' };
