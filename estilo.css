@@ -380,7 +380,7 @@ button:disabled { opacity: .6; }
 .campo { display: flex; flex-direction: column; gap: .35rem; border: none; padding: 0; margin: 0; min-width: 0; }
 .campo > span, .campo > legend { font-weight: 700; }
 .campo small { color: var(--texto-suave); font-size: .85rem; }
-.campo input[type=text], .campo input[type=tel], .campo input[type=number],
+.campo input[type=text], .campo input[type=search], .campo input[type=tel], .campo input[type=number],
 .campo input[type=date], .campo input[type=time], .campo select, .campo textarea {
   font: inherit;
   min-height: 3.2rem;
@@ -813,7 +813,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
 .cartao { border-radius: 1rem; padding: 1.1rem 1.2rem; }
 .cartao-rota { font-size: 1.25rem; }
 .cartao-preco { font-size: 1.25rem; }
-.campo input[type=text], .campo input[type=tel], .campo input[type=number],
+.campo input[type=text], .campo input[type=search], .campo input[type=tel], .campo input[type=number],
 .campo input[type=date], .campo input[type=time], .campo select, .campo textarea { min-height: 3rem; border-radius: .8rem; }
 .busca { border-radius: 999px; }
 .botao-grande { border-radius: 1.2rem; }
@@ -1069,7 +1069,7 @@ body.tela-viva {
 }
 
 /* Telas escuras: campos de escrever escuros com letra clara (antes ficava branco no branco) */
-.tela-viva .campo input[type=text], .tela-viva .campo input[type=tel], .tela-viva .campo input[type=number],
+.tela-viva .campo input[type=text], .tela-viva .campo input[type=search], .tela-viva .campo input[type=tel], .tela-viva .campo input[type=number],
 .tela-viva .campo input[type=date], .tela-viva .campo input[type=time], .tela-viva .campo select, .tela-viva .campo textarea {
   background: #1c1c1c; color: #fff; border-color: #3a3a3a; color-scheme: dark;
 }
