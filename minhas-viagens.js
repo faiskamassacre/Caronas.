@@ -425,7 +425,7 @@ function cartaoMinhaViagem(v, passageiros) {
   comIcone(ver, 'eye', 'Ver quem precisa de carona');
   caixa.appendChild(ver);
   const coisas = document.createElement('a');
-  coisas.className = 'botao-secundario botao-link';
+  coisas.className = 'botao-secundario botao-link so-leva-pra-mim';
   coisas.href = 'mural.html?tipo=coisas&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
   comIcone(coisas, 'package', 'Ver coisas para levar');
   caixa.appendChild(coisas);
@@ -539,7 +539,7 @@ async function cancelarReserva(r, confirmada) {
   const souMotorista = r.viagem.motorista === eu.usuario.id;
   const certeza = await mostrarAviso(confirmada ? 'Cancelar a reserva?' : (souMotorista ? 'Retirar a oferta?' : 'Desistir?'),
     confirmada
-      ? 'A outra pessoa vai ver o cancelamento e a vaga volta para o mural.\nCancelar uma reserva confirmada conta no seu nível de cancelamento.'
+      ? 'A outra pessoa vai ver o cancelamento e a vaga volta para o mural.\nCancelar uma reserva confirmada fica registrado.'
       : 'Sua proposta será retirada. Isso não conta como cancelamento.',
     [{ texto: confirmada ? 'Sim, cancelar' : (souMotorista ? 'Sim, retirar' : 'Sim, desistir'), valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
   if (!certeza) return;

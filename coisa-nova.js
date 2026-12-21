@@ -13,6 +13,11 @@ let fotoEscolhida = null;  // arquivo da foto (opcional)
   try {
     eu = await exigirCadastro();
     if (!eu) return;
+    if (!(await levaPraMimLigado())) {
+      $('carregando').textContent = 'O "Leva pra mim?" está desligado por enquanto. ' +
+        'Quem já combinou uma entrega acompanha em Minhas viagens.';
+      return;
+    }
     lugares = await carregarLugares();
     preencherLugares($('origem'), lugares, true);
     preencherLugares($('destino'), lugares, true);
