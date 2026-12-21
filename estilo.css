@@ -846,8 +846,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
 .barra-item { min-height: 2.75rem; min-width: 2.9rem; }
 .barra-baixo { padding: .3rem .5rem; }
 
-/* Barra de baixo com 3 ícones */
-.barra-baixo { gap: 1rem; padding: .35rem 1.2rem; }
+/* Barra de baixo com 5 ícones (cabe em telas de 320px) */
+.barra-baixo { gap: .55rem; padding: .35rem .9rem; }
+@media (max-width: 340px) { .barra-baixo { gap: .2rem; padding: .3rem .5rem; } }
 
 /* Perfil: cabeça com foto, nome e números; menu em lista */
 .perfil-cabeca { text-align: center; padding: .5rem 0 1rem; }
@@ -1947,3 +1948,17 @@ html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height
 html:not(.com-leva-pra-mim) .so-leva-pra-mim { display: none !important; }
 /* Sem o "Leva pra mim?", os dois atalhos do Início dividem a linha */
 html:not(.com-leva-pra-mim) .tela-viva .atalhos-inicio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Mural: esqueleto enquanto carrega e caixa de estado (vazio, sem resultado, erro, sem internet) */
+.esqueleto-lista { display: grid; gap: .8rem; margin: .5rem 0; }
+.esqueleto-lista[hidden] { display: none; }
+.esqueleto-cartao {
+  height: 6.5rem; border-radius: 1rem;
+  background: linear-gradient(90deg, rgba(128, 128, 128, .14) 25%, rgba(128, 128, 128, .26) 50%, rgba(128, 128, 128, .14) 75%);
+  background-size: 200% 100%; animation: esqueleto-brilho 1.3s linear infinite;
+}
+@keyframes esqueleto-brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto-cartao { animation: none; } }
+.estado-mural { text-align: center; }
+.estado-mural p { margin: 0 0 .8rem; }
+.estado-mural button { width: auto; min-width: 12rem; margin: 0 auto; }

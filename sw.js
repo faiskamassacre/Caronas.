@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v65';
+const VERSAO = 'caronas-v66';
 
 const ARQUIVOS = [
   './',
@@ -174,7 +174,7 @@ self.addEventListener('push', function (evento) {
   catch (e) { dados = { texto: evento.data ? evento.data.text() : '' }; }
   const titulo = dados.titulo || 'Lite Caronas';
   const opcoes = {
-    body: dados.texto || 'Você tem um aviso novo.',
+    body: dados.texto || 'Você tem uma notificação nova.',
     icon: './icons/icone-192.png',
     badge: './icons/aviso-badge.png',
     lang: 'pt-BR',

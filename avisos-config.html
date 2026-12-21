@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Avisos no celular - Lite Caronas</title>
+  <title>Notificações no celular - Lite Caronas</title>
   <meta name="theme-color" content="#111111">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
@@ -537,7 +537,7 @@
     </div>
 
     <div class="hero-cabecalho">
-      <h1>Avisos no celular</h1>
+      <h1>Notificações no celular</h1>
       <p class="subtitulo-pagina">Escolha quais alertas receber para não perder nenhuma carona ou mensagem.</p>
     </div>
   </section>
@@ -676,7 +676,7 @@
         <div class="rodape-teste-titulo">Notificações do navegador</div>
         <div class="rodape-teste-status" id="status-permissao">Verificando permissão do aparelho...</div>
       </div>
-      <button type="button" class="btn-testar" id="btn-testar">Testar aviso</button>
+      <button type="button" class="btn-testar" id="btn-testar">Testar notificação</button>
     </div>
   </main>
 
@@ -858,10 +858,10 @@
       async function atualizarStatusPermissao() {
         situacaoPush = await situacaoDosAvisosNoCelular();
         var textos = {
-          "ligado": ["Avisos ligados neste celular, mesmo com o app fechado.", "Desligar"],
-          "desligado": ["Avisos desligados neste celular. Toque para ligar.", "Ligar avisos"],
+          "ligado": ["Notificações ligadas neste celular, mesmo com o app fechado.", "Desligar"],
+          "desligado": ["Notificações desligadas neste celular. Toque para ligar.", "Ligar notificações"],
           "bloqueado": ["Bloqueados nas configurações do navegador.", "Como liberar"],
-          "nao-funciona": ["Este navegador não mostra avisos. No Android, use o Chrome.", "Entendi"]
+          "nao-funciona": ["Este navegador não mostra notificações. No Android, use o Chrome.", "Entendi"]
         };
         statusPermissao.textContent = textos[situacaoPush][0];
         btnTestar.textContent = textos[situacaoPush][1];
@@ -873,13 +873,13 @@
           if (situacaoPush === "ligado") {
             await desligarAvisosNoCelular();
             localStorage.setItem("caronas-push-depois", String(Date.now()));
-            mostrarToast("Avisos desligados neste celular.");
+            mostrarToast("Notificações desligadas neste celular.");
           } else if (situacaoPush === "bloqueado") {
-            await mostrarAviso("Como liberar os avisos", "No Chrome: toque nos 3 pontinhos > Configurações > Configurações do site > Notificações > Lite Caronas > Permitir.\nDepois volte aqui e toque em Ligar avisos.");
+            await mostrarAviso("Como liberar as notificações", "No Chrome: toque nos 3 pontinhos > Configurações > Configurações do site > Notificações > Lite Caronas > Permitir.\nDepois volte aqui e toque em Ligar notificações.");
           } else if (situacaoPush === "nao-funciona") {
-            await mostrarAviso("Avisos no celular", "Este navegador não mostra avisos com o app fechado. No Android, abra o app pelo Chrome. Os avisos continuam aparecendo dentro do app.");
+            await mostrarAviso("Notificações no celular", "Este navegador não mostra notificações com o app fechado. No Android, abra o app pelo Chrome. As notificações continuam aparecendo dentro do app.");
           } else if (await ligarAvisosNoCelular()) {
-            mostrarToast("Avisos ligados! 🔔");
+            mostrarToast("Notificações ligadas! 🔔");
           }
         } finally {
           btnTestar.disabled = false;
