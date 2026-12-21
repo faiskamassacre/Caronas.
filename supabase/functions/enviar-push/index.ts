@@ -12,6 +12,8 @@
 //   { "aviso": 123 }     -> manda o aviso 123 para os aparelhos da pessoa (o banco usa)
 // Mesmo que alguém de fora chame a função, ela só manda avisos que existem,
 // são recentes e ainda não foram enviados: não dá para inventar notificação.
+// Desde o arquivo 29-segredo-push.sql, o pedido de envio também precisa
+// trazer a senha que o banco guarda (cabeçalho x-lite-segredo).
 // =====================================================================
 
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';
@@ -74,6 +76,23 @@ async function prepararChaves() {
   chavePublica = data.publica;
 }
 
+// ---------- Senha do banco (só o banco sabe) ----------
+function iguais(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let dif = 0;
+  for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return dif === 0;
+}
+
+async function pedidoDoBanco(req: Request): Promise<boolean> {
+  const { data, error } = await banco.from('push_chave').select('segredo_banco').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  const senha = data?.segredo_banco;
+  // Antes de rodar o arquivo 29 não existe senha: continua aceitando
+  if (!senha) return true;
+  return iguais(req.headers.get('x-lite-segredo') || '', senha);
+}
+
 // ---------- Enviar um aviso ----------
 async function enviarAviso(id: number) {
   // "Pega" o aviso uma vez só: marca como enviado e já recebe os dados dele
@@ -129,6 +148,7 @@ Deno.serve(async (req) => {
     // Aceita { aviso: id } (do banco) e também o formato dos "Database Webhooks"
     const id = Number(corpo.aviso ?? corpo.record?.id);
     if (Number.isInteger(id) && id > 0) {
+      if (!(await pedidoDoBanco(req))) return resposta({ erro: 'sem permissão' }, 401);
       return resposta(await enviarAviso(id));
     }
     return resposta({ erro: 'pedido desconhecido' }, 400);
