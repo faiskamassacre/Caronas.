@@ -1477,6 +1477,16 @@ function viagemServe(v, origem, destino) {
   return deixa > 0;                              // não serve deixar na saída
 }
 
+// Trecho da reserva: onde a pessoa embarca e desce. Reservas antigas não têm
+// trecho guardado: vale o do pedido do mural ou, sem ele, a viagem inteira.
+function trechoDaReserva(r) {
+  const v = r.viagem, p = r.pedido || {};
+  const t = { origem: r.origem || p.origem || v.origem, destino: r.destino || p.destino || v.destino };
+  t.parcial = t.origem !== v.origem || t.destino !== v.destino;
+  t.embarcaNoCaminho = t.origem !== v.origem;   // o ponto de encontro da viagem não serve
+  return t;
+}
+
 // ---------- Favoritos (guardados neste aparelho) ----------
 // A mesma lista é usada em favoritos.html e no botão "Guardar nos favoritos" do perfil.
 const CHAVE_FAVORITOS = 'lite_favoritos_salvos';

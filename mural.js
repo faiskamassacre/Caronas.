@@ -403,7 +403,9 @@ function cartaoViagem(v, filtro) {
 
   const botao = document.createElement('a');
   botao.className = 'botao-ok botao-link botao-cartao';
-  botao.href = 'viagem.html?id=' + v.id;
+  // Leva a busca junto, para a tela já abrir com o trecho da pessoa
+  botao.href = 'viagem.html?id=' + v.id + (filtro.origem ? '&origem=' + filtro.origem : '') +
+    (filtro.destino ? '&destino=' + filtro.destino : '');
   botao.textContent = 'Ver detalhes';
   li.appendChild(botao);
   return li;

@@ -1428,7 +1428,7 @@
       const id = eu.usuario.id;
       const [rp, rd, re, ra] = await Promise.all([
         banco.from("reserva")
-          .select("id, situacao, vagas, valor_proposto, viagem(id, motorista, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor), perfil(id, nome, foto))")
+          .select("*, pedido:pedido_mural(origem, destino), viagem(id, motorista, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor), perfil(id, nome, foto))")
           .eq("passageiro", id).in("situacao", ["aceita", "cancelada", "nao_apareceu"]).limit(300),
         banco.from("viagem")
           .select("id, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, vagas_total, veiculo(tipo, modelo, cor), reserva(id, situacao, vagas)")
@@ -1450,14 +1450,15 @@
         const cancelada = r.situacao !== "aceita" || !!v.cancelada_em;
         if (!cancelada && new Date(v.data_hora) > agora) return; // ainda vai acontecer: fica em Minhas viagens
         const motorista = v.perfil || { id: null, nome: "Conta excluída" };
+        const trecho = trechoDaReserva(r);
         lista.push({
           id: "r" + r.id, tipo: "carona", souMotorista: false,
           status: cancelada ? "cancelada" : "concluida",
           rotulo: r.situacao === "nao_apareceu" ? "Não apareceu" : null,
           dataISO: v.data_hora,
-          origem: nomeDoLugar(v.origem), destino: nomeDoLugar(v.destino),
-          origemId: v.origem, destinoId: v.destino,
-          pontoOrigem: v.ponto_encontro || "", pontoDestino: "",
+          origem: nomeDoLugar(trecho.origem), destino: nomeDoLugar(trecho.destino),
+          origemId: trecho.origem, destinoId: trecho.destino,
+          pontoOrigem: trecho.embarcaNoCaminho ? "" : v.ponto_encontro || "", pontoDestino: "",
           motorista: motorista.nome, pessoa: motorista, papel: "Motorista",
           reservaId: r.id, viagemId: v.id,
           avaliada: !!minhasNotas["r" + r.id], minhaNota: minhasNotas["r" + r.id] || null,

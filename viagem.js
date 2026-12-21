@@ -7,13 +7,16 @@ let eu = null;
 let viagem = null;
 let rotaConhecida = false;   // rota da tabela: o valor é obrigatório
 let vagas = 1;
+let lugares = [];
+let caminho = [];            // saída, paradas e destino, na ordem
+let valorMexido = false;     // a pessoa já escreveu o valor? então não troca sozinho
 
 (async function comecar() {
   try {
     eu = await exigirCadastro();
     if (!eu) return;
     const id = new URLSearchParams(location.search).get('id');
-    const [rv, lugares] = await Promise.all([
+    const [rv, ls] = await Promise.all([
       banco.from('viagem')
         .select('*, perfil(id, nome, foto), veiculo(tipo, modelo, cor)')
         .eq('id', id)
@@ -23,6 +26,7 @@ let vagas = 1;
     if (rv.error) throw rv.error;
     const v = rv.data;
     viagem = v;
+    lugares = ls;
     if (!v) { $('carregando').textContent = 'Essa viagem não existe mais.'; return; }
 
     const nomeDoLugar = function (lid) {
@@ -30,6 +34,8 @@ let vagas = 1;
       return l ? l.nome : '?';
     };
     const quando = new Date(v.data_hora);
+    caminho = [v.origem].concat(v.paradas || [], [v.destino]);
+    montarTrecho();
 
     $('foto').src = enderecoDaFoto(v.perfil && v.perfil.foto);
     $('foto').alt = 'Foto de ' + (v.perfil ? v.perfil.nome : 'motorista');
@@ -118,13 +124,70 @@ function atualizarVagas() {
 $('vagas-menos').addEventListener('click', function () { vagas--; atualizarVagas(); });
 $('vagas-mais').addEventListener('click', function () { vagas++; atualizarVagas(); });
 
+// Trecho: onde embarca e onde desce (só se a viagem passa por outros lugares)
+function opcoesDeLugar(select, ids, escolhido) {
+  select.innerHTML = '';
+  ids.forEach(function (id) {
+    const l = lugares.find(function (x) { return x.id === id; });
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = l ? nomeComCidade(l, lugares) : '?';
+    select.appendChild(o);
+  });
+  select.value = ids.includes(escolhido) ? escolhido : ids[0];
+}
+function montarTrecho() {
+  if (caminho.length < 3) return;
+  $('caixa-trecho').hidden = false;
+  const q = new URLSearchParams(location.search);
+  opcoesDeLugar($('embarque'), caminho.slice(0, -1), Number(q.get('origem')));
+  montarDescida(Number(q.get('destino')));
+}
+// Só dá para descer depois de onde embarca
+function montarDescida(escolhido) {
+  const depois = caminho.slice(caminho.indexOf(Number($('embarque').value)) + 1);
+  opcoesDeLugar($('descida'), depois, depois.includes(escolhido) ? escolhido : viagem.destino);
+}
+function trechoEscolhido() {
+  if (caminho.length < 3) return { origem: viagem.origem, destino: viagem.destino, parcial: false };
+  const t = { origem: Number($('embarque').value), destino: Number($('descida').value) };
+  t.parcial = t.origem !== viagem.origem || t.destino !== viagem.destino;
+  return t;
+}
+$('embarque').addEventListener('change', function () { montarDescida(Number($('descida').value)); atualizarValor(); });
+$('descida').addEventListener('change', atualizarValor);
+$('valor').addEventListener('input', function () { valorMexido = true; });
+
+// Valor sugerido: o preço do motorista ou, num trecho menor, a sugestão pela distância
+let contaDoValor = 0;   // evita mostrar a resposta de um trecho que já mudou
+async function atualizarValor() {
+  const minha = ++contaDoValor;
+  const t = trechoEscolhido();
+  const doMotorista = 'Preço do motorista' + (t.parcial ? ' pela viagem inteira' : '') + ': ' +
+    (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') + '. ';
+  const fim = 'Você pode oferecer outro valor, maior ou menor.' + (rotaConhecida ? '' : ' ' + TEXTO_A_COMBINAR);
+  $('trecho-ajuda').textContent = t.origem !== viagem.origem
+    ? 'O horário da viagem é o da saída. Combine o ponto e a hora do seu embarque com o motorista.' : '';
+  if (!valorMexido) $('valor').value = valorNoCampo(viagem.preco_vaga);
+  $('valor-ajuda').textContent = doMotorista + fim;
+  if (!t.parcial) return;
+  let sugerido = null;
+  try {
+    const p = await buscarPreco(t.origem, t.destino);
+    if (p) sugerido = Number(p.sugerido);
+  } catch (erro) { console.log(erro); }   // sem sugestão, fica o preço do motorista
+  if (minha !== contaDoValor || sugerido == null) return;
+  if (viagem.preco_vaga != null) sugerido = Math.min(sugerido, Number(viagem.preco_vaga));
+  if (!valorMexido) $('valor').value = valorNoCampo(sugerido);
+  $('valor-ajuda').textContent = doMotorista + 'Sugerido para o seu trecho: ' + dinheiro(sugerido) + '. ' + fim;
+}
+
 $('pedir-vaga').addEventListener('click', function () {
   if (this.dataset.ir) { location.href = this.dataset.ir; return; }
   vagas = 1;
   atualizarVagas();
-  $('valor').value = valorNoCampo(viagem.preco_vaga);
-  $('valor-ajuda').textContent = 'Preço do motorista: ' + (viagem.preco_vaga != null ? dinheiro(viagem.preco_vaga) : 'a combinar') +
-    '. Você pode oferecer outro valor, maior ou menor.' + (rotaConhecida ? '' : ' ' + TEXTO_A_COMBINAR);
+  valorMexido = false;
+  atualizarValor();
   $('conteudo').hidden = true;
   $('formulario').hidden = false;
   window.scrollTo(0, 0);
@@ -147,9 +210,10 @@ $('formulario').addEventListener('submit', async function (e) {
   botao.disabled = true;
   botao.textContent = 'Enviando...';
   try {
-    const { error } = await banco.rpc('pedir_vaga', {
-      p_viagem: viagem.id, p_vagas: vagas, p_valor: valor, p_observacoes: $('obs').value.trim() || null
-    });
+    const pedido = { p_viagem: viagem.id, p_vagas: vagas, p_valor: valor, p_observacoes: $('obs').value.trim() || null };
+    const t = trechoEscolhido();
+    if (t.parcial) { pedido.p_origem = t.origem; pedido.p_destino = t.destino; }
+    const { error } = await banco.rpc('pedir_vaga', pedido);
     if (error) throw error;
     $('formulario').hidden = true;
     $('enviado').hidden = false;

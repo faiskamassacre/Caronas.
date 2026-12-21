@@ -36,6 +36,18 @@
     <!-- Formulário de pedir vaga -->
     <form id="formulario" class="formulario" hidden novalidate>
       <h2 class="titulo-secao">Pedir vaga</h2>
+      <!-- Só aparece quando a viagem passa por outros lugares -->
+      <div id="caixa-trecho" class="formulario" hidden>
+        <label class="campo">
+          <span>Onde você embarca?</span>
+          <select id="embarque"></select>
+        </label>
+        <label class="campo">
+          <span>Onde você desce?</span>
+          <select id="descida"></select>
+          <small id="trecho-ajuda"></small>
+        </label>
+      </div>
       <div class="campo">
         <span id="vagas-rotulo">Quantas vagas?</span>
         <div class="contador" role="group" aria-labelledby="vagas-rotulo">

@@ -175,6 +175,13 @@ function quandoPorExtenso(dataHora) {
     ', às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
+// O ponto de encontro da viagem é na saída: quem embarca no caminho combina outro
+function textoDoEmbarque(v, trecho) {
+  return trecho.embarcaNoCaminho
+    ? 'Embarque em ' + nomeDoLugar(trecho.origem) + ': combine o ponto e a hora na conversa'
+    : 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar');
+}
+
 // ---------- Cartão de reserva ----------
 
 function cartaoReserva(r, souMotorista, grupo) {
@@ -185,14 +192,15 @@ function cartaoReserva(r, souMotorista, grupo) {
   const li = cartaoComPessoa(outra, legenda);
 
   texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
-  // Quando a reserva veio de um pedido do mural, mostra o trecho do passageiro
-  if (r.pedido && (r.pedido.origem !== v.origem || r.pedido.destino !== v.destino)) {
-    texto(li, 'cartao-parada', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
-      nomeDoLugar(r.pedido.origem) + ' → ' + nomeDoLugar(r.pedido.destino));
+  // Quem não vai na viagem inteira: mostra onde embarca e onde desce
+  const trecho = trechoDaReserva(r);
+  if (trecho.parcial) {
+    texto(li, 'cartao-parada destaque-parada', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
+      nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino));
   }
   texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + r.vagas + (r.vagas === 1 ? ' vaga' : ' vagas'));
   if (r.situacao === 'aceita') {
-    texto(li, 'cartao-info', 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar'));
+    texto(li, 'cartao-info', textoDoEmbarque(v, trecho));
     if (v.veiculo) texto(li, 'cartao-info', textoVeiculo(v.veiculo));
   }
   if (r.observacoes) texto(li, 'cartao-obs', '“' + r.observacoes + '”');
@@ -214,9 +222,8 @@ function cartaoReserva(r, souMotorista, grupo) {
     const caixa = caixaDeBotoes(li);
     caixa.appendChild(botao(['message-circle', 'Conversar no app'], 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
     caixa.appendChild(botao(['phone', 'Conversar no WhatsApp'], 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
-    // Onde o passageiro embarca (o trecho dele, se veio de um pedido do mural)
-    const embarque = r.pedido && r.pedido.origem ? r.pedido.origem : v.origem;
-    const gps = botaoDoGps(embarque, lugares, v.ponto_encontro, 'botao-secundario botao-gps');
+    // Onde o passageiro embarca
+    const gps = botaoDoGps(trecho.origem, lugares, trecho.embarcaNoCaminho ? null : v.ponto_encontro, 'botao-secundario botao-gps');
     if (gps) caixa.appendChild(gps);
     caixa.appendChild(botao('Cancelar reserva', 'botao-perigo', function () { cancelarReserva(r, true); }));
     li.appendChild(caixaDeSeguranca(r, souMotorista, outra));
@@ -261,7 +268,7 @@ function cartaoReserva(r, souMotorista, grupo) {
 
 function textoParaFamilia(r, souMotorista, outra) {
   const v = r.viagem;
-  const trecho = r.pedido && r.pedido.origem ? r.pedido : v;
+  const trecho = trechoDaReserva(r);
   if (souMotorista) {
     return 'Vou dar carona pelo Lite Caronas:\n' +
       nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
@@ -273,7 +280,8 @@ function textoParaFamilia(r, souMotorista, outra) {
     nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
     'Motorista: ' + (outra ? outra.nome : '') + '\n' +
     (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
-    'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '\n' +
+    (trecho.embarcaNoCaminho ? 'O carro sai de ' + nomeDoLugar(v.origem) + ' nesse horário e me pega no caminho.'
+      : 'Ponto de encontro: ' + (v.ponto_encontro || 'a combinar')) + '\n' +
     'Quando eu chegar, te aviso.';
 }
 
@@ -301,8 +309,8 @@ function caixaDeSeguranca(r, souMotorista, outra) {
     compartilharNoWhatsApp(textoParaFamilia(r, souMotorista, outra));
   }));
   botoes.appendChild(botao(['circle-check', 'Cheguei bem'], 'botao-secundario', function () {
-    const trecho = !souMotorista && r.pedido && r.pedido.destino ? r.pedido.destino : v.destino;
-    compartilharNoWhatsApp('Cheguei bem em ' + nomeDoLugar(trecho) + '! ✅\n(Viagem pelo Lite Caronas)');
+    const chegada = souMotorista ? v.destino : trechoDaReserva(r).destino;
+    compartilharNoWhatsApp('Cheguei bem em ' + nomeDoLugar(chegada) + '! ✅\n(Viagem pelo Lite Caronas)');
   }));
   botoes.appendChild(botao(['siren', 'Emergência: 190 ou 192'], 'botao-perigo botao-emergencia', emergencia));
   caixa.appendChild(botoes);
@@ -415,7 +423,11 @@ function cartaoMinhaViagem(v, passageiros) {
   texto(li, 'cartao-info', diaEHora(v.data_hora));
   texto(li, 'cartao-info', (v.vagas_total - v.vagas_livres) + ' de ' + v.vagas_total + ' vagas ocupadas');
   texto(li, 'cartao-info', 'Passageiros: ' + (passageiros.length
-    ? passageiros.map(function (r) { return (r.passageiro_perfil ? r.passageiro_perfil.nome : '?') + ' (' + r.vagas + ')'; }).join(', ')
+    ? passageiros.map(function (r) { 
+        const t = trechoDaReserva(r);
+        return (r.passageiro_perfil ? r.passageiro_perfil.nome : '?') + ' (' + r.vagas + ')' +
+          (t.parcial ? ' de ' + nomeDoLugar(t.origem) + ' até ' + nomeDoLugar(t.destino) : '');
+      }).join(', ')
     : 'nenhum ainda'));
 
   const caixa = caixaDeBotoes(li);
@@ -587,10 +599,13 @@ async function conversar(r, outra, souMotorista) {
     if (!data) { mostrarAviso('Sem telefone', 'Essa pessoa ainda não cadastrou o WhatsApp.'); return; }
     const v = r.viagem;
     const meuNome = eu.perfil.nome.split(' ')[0];
-    const rota = nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino);
+    const trecho = trechoDaReserva(r);
+    const rota = nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino);
     const mensagem = 'Oi, ' + primeiroNome(outra) + '! Aqui é ' + meuNome + ', do Lite Caronas. ' +
       (souMotorista ? 'Aceitei sua reserva: ' : 'Minha reserva está confirmada: ') + rota + ', ' + quandoPorExtenso(v.data_hora) +
-      '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.';
+      (trecho.embarcaNoCaminho
+        ? ' (saída de ' + nomeDoLugar(v.origem) + '). Vamos combinar o ponto e a hora em ' + nomeDoLugar(trecho.origem) + '?'
+        : '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.');
     abrirWhatsApp(data, mensagem);
   } catch (erro) {
     mostrarErro(erro);
