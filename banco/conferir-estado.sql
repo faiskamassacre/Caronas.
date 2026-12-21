@@ -17,7 +17,7 @@ col as (
   from information_schema.columns where table_schema = 'public'
 ),
 trg as (select tgname as nome from pg_trigger where not tgisinternal),
-pol as (select tablename || ': ' || policyname as nome from pg_policies where schemaname = 'public'),
+pol as (select policyname as nome from pg_policies where schemaname = 'public' and tablename = 'viagem'),
 itens(ordem, item, ok) as (
   values
   (1,  '01 estrutura (tabelas e regras)',   to_regclass('public.reserva') is not null and exists (select 1 from tem_fn where nome = 'escondido_para_mim')),
