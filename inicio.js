@@ -11,7 +11,7 @@ async function abrirInicio() {
   } catch (erro) {
     console.log(erro);
     // Sem sinal, a faixa "Sem internet" já explica; quando ele volta, tenta sozinho
-    if (!navigator.onLine) quandoOSinalFor(true).then(abrirInicio);
+    if (!navigator.onLine) window.addEventListener('online', abrirInicio, { once: true });
     else mostrarRecado('wifi-off', 'Não consegui carregar o seu perfil.', 'Tentar de novo', function (faixa) { faixa.remove(); abrirInicio(); });
     return;
   }

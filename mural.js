@@ -372,7 +372,10 @@ $('ver-mais').addEventListener('click', continuarBusca);
 // Se o "Ver mais" continua à vista depois de carregar, busca a próxima também
 function seguirSePerto() {
   const p = pagina;
-  if ($('ver-mais').getBoundingClientRect().top < innerHeight + 300) setTimeout(function () { seguirSozinho(p); }, 50);
+  // Olha a posição só depois: com a pessoa rolando rápido, o observador não vê o botão sair e voltar
+  setTimeout(function () {
+    if ($('ver-mais').getBoundingClientRect().top < innerHeight + 300) seguirSozinho(p);
+  }, 100);
 }
 // Continua sem a pessoa tocar: nunca uma busca antiga nem uma que está pausada
 function seguirSozinho(p) {
