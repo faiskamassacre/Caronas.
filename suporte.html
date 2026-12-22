@@ -460,7 +460,7 @@
       transform: scale(0.95);
     }
 
-    /* Link discreto para historico de protocolos (so aparece quando houver chamados) */
+    /* Link discreto para os textos guardados no aparelho (so aparece quando houver) */
     .bloco-protocolos {
       margin-top: 16px;
       text-align: center;
@@ -792,28 +792,66 @@
       flex-shrink: 0;
     }
 
-    /* Confirmacao de protocolo */
-    .box-protocolo {
-      padding: 16px;
-      border-radius: 16px;
-      background: var(--bg-input);
-      border: 1px solid var(--accent-border);
-      text-align: center;
-      margin-bottom: 14px;
-    }
-
-    .prot-codigo {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--accent);
-      letter-spacing: 0.04em;
-    }
-
-    .prot-texto {
-      margin: 6px 0 0;
+    .aviso-whats {
+      margin: 0 0 12px;
       font-size: 0.85rem;
-      color: var(--text-secondary);
+      color: var(--text-primary);
       line-height: 1.42;
+    }
+
+    .btn-limpar-texto[hidden] {
+      display: none;
+    }
+
+    .btn-limpar-texto {
+      display: block;
+      margin: 0 0 12px auto;
+      padding: 8px 0;
+      min-height: 40px;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Texto pronto para o WhatsApp */
+    .texto-pronto {
+      width: 100%;
+      min-height: 128px;
+      margin-bottom: 14px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.42;
+      resize: vertical;
+    }
+
+    .chamado-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chamado-acoes button {
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     /* Historico de chamados */
@@ -1069,10 +1107,10 @@
       <button type="button" class="chip-perigo" id="btn-emergencia">Ver números</button>
     </div>
 
-    <!-- Aparece apenas quando o usuario ja tiver enviado algum relato/mensagem -->
+    <!-- Aparece apenas quando ja houver algum texto guardado neste aparelho -->
     <div class="bloco-protocolos oculto" id="bloco-protocolos">
       <button type="button" class="btn-protocolos" id="btn-ver-protocolos">
-        <span>Meus chamados registrados</span>
+        <span>Textos guardados neste aparelho</span>
         <span class="badge-qtd" id="qtd-protocolos">0</span>
       </button>
     </div>
@@ -1114,10 +1152,12 @@
           <div class="campo">
             <label for="relato-detalhes">O que aconteceu?</label>
             <textarea id="relato-detalhes" placeholder="Descreva os detalhes para podermos ajudar mais rápido..." maxlength="500"></textarea>
-            <div class="erro-campo" id="erro-relato">Descreva o problema antes de enviar.</div>
+            <div class="erro-campo" id="erro-relato">Descreva o problema antes de continuar.</div>
           </div>
 
-          <button type="submit" class="btn-principal">Registrar relato</button>
+          <button type="button" class="btn-limpar-texto" data-limpar="form-relato" hidden>Apagar e escrever outro</button>
+          <p class="aviso-whats">Para falar com o suporte, toque em <strong>Enviar</strong> no WhatsApp.</p>
+          <button type="submit" class="btn-principal">Continuar no WhatsApp</button>
         </form>
       </div>
     </div>
@@ -1156,21 +1196,23 @@
           <div class="campo">
             <label for="msg-texto">Mensagem</label>
             <textarea id="msg-texto" placeholder="Como podemos ajudar você hoje?" maxlength="500"></textarea>
-            <div class="erro-campo" id="erro-mensagem">Escreva sua mensagem antes de enviar.</div>
+            <div class="erro-campo" id="erro-mensagem">Escreva sua mensagem antes de continuar.</div>
           </div>
 
-          <button type="submit" class="btn-principal">Enviar mensagem</button>
+          <button type="button" class="btn-limpar-texto" data-limpar="form-mensagem" hidden>Apagar e escrever outro</button>
+          <p class="aviso-whats">Para falar com o suporte, toque em <strong>Enviar</strong> no WhatsApp.</p>
+          <button type="submit" class="btn-principal">Continuar no WhatsApp</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Modal 3: Confirmacao de protocolo + envio rapido no WhatsApp -->
+  <!-- Modal 3: Texto pronto: abrir o WhatsApp ou copiar -->
   <div class="modal-overlay" id="modal-confirmacao" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-confirmacao">
     <div class="modal-card">
       <div class="modal-conteudo">
         <div class="modal-topo">
-          <h2 class="modal-titulo" id="titulo-modal-confirmacao">Chamado registrado</h2>
+          <h2 class="modal-titulo" id="titulo-modal-confirmacao">Termine no WhatsApp</h2>
           <button type="button" class="modal-fechar" data-fechar="modal-confirmacao" aria-label="Fechar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1179,12 +1221,11 @@
           </button>
         </div>
 
-        <div class="box-protocolo">
-          <div class="prot-codigo" id="prot-codigo">#LC-0000</div>
-          <p class="prot-texto">Seu registro foi salvo neste aparelho. Para agilizar o retorno, você também pode encaminhar agora pelo WhatsApp.</p>
-        </div>
+        <p class="aviso-whats">Para falar com o suporte, toque em <strong>Enviar</strong> no WhatsApp. Se ele não abriu, tente de novo ou copie o texto.</p>
+        <textarea class="texto-pronto" id="texto-pronto" readonly aria-label="Texto para o suporte"></textarea>
 
-        <button type="button" class="btn-principal" id="btn-encaminhar-whats">Encaminhar no WhatsApp</button>
+        <button type="button" class="btn-principal" id="btn-encaminhar-whats">Abrir o WhatsApp</button>
+        <button type="button" class="btn-sec-full" id="btn-copiar">Copiar o texto</button>
         <button type="button" class="btn-sec-full" data-fechar="modal-confirmacao">Fechar</button>
       </div>
     </div>
@@ -1243,12 +1284,12 @@
     </div>
   </div>
 
-  <!-- Modal 5: Historico de chamados registrados -->
+  <!-- Modal 5: Textos guardados neste aparelho -->
   <div class="modal-overlay" id="modal-protocolos" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="titulo-modal-protocolos">
     <div class="modal-card">
       <div class="modal-conteudo">
         <div class="modal-topo">
-          <h2 class="modal-titulo" id="titulo-modal-protocolos">Meus chamados</h2>
+          <h2 class="modal-titulo" id="titulo-modal-protocolos">Textos guardados</h2>
           <button type="button" class="modal-fechar" data-fechar="modal-protocolos" aria-label="Fechar">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1257,6 +1298,7 @@
           </button>
         </div>
 
+        <p class="aviso-whats">Estes textos ficam só neste aparelho. O suporte recebe apenas o que você enviar pelo WhatsApp.</p>
         <div class="lista-chamados" id="lista-chamados"></div>
         <button type="button" class="btn-sec-full" data-fechar="modal-protocolos">Fechar</button>
       </div>
@@ -1306,14 +1348,13 @@
       var msgTexto = $("msg-texto");
       var erroMensagem = $("erro-mensagem");
 
-      var protCodigo = $("prot-codigo");
+      var textoPronto = $("texto-pronto");
       var btnEncaminharWhats = $("btn-encaminhar-whats");
       var btnAlertaWhats = $("btn-alerta-whats");
       var toastAviso = $("toast-aviso");
 
       var chamados = [];
       var motivoSelecionado = "Viagem";
-      var ultimoTextoWhats = "";
       var timerToast = null;
 
       function aplicarAcessibilidadeSalva() {
@@ -1422,32 +1463,60 @@
         return dd + "/" + mm + " às " + hh + ":" + mi;
       }
 
-      function registrarChamado(tipo, assunto, detalhes, extra) {
-        var protocolo = gerarProtocolo();
-        var item = {
-          id: protocolo,
-          tipo: tipo,
-          assunto: assunto,
-          detalhes: detalhes,
-          extra: extra || "",
-          data: formatarDataHora()
-        };
-        chamados.unshift(item);
-        if (chamados.length > 20) chamados = chamados.slice(0, 20);
-        salvarChamados();
+      function textoParaWhats(c) {
+        var rotuloExtra = c.tipo === "Relato" ? "Trecho ou motorista" : "Contato";
+        return "Olá, equipe Lite Caronas!\n" +
+          c.tipo + ": " + c.assunto + "\n" +
+          (c.extra ? rotuloExtra + ": " + c.extra + "\n" : "") +
+          "\n" + c.detalhes + "\n\nCódigo: " + c.id;
+      }
 
-        protCodigo.textContent = protocolo;
-        ultimoTextoWhats = "Olá, equipe Lite Caronas! Protocolo " + protocolo +
-          " (" + tipo + " - " + assunto + "). " +
-          (extra ? ("Info: " + extra + ". ") : "") +
-          "Detalhes: " + detalhes;
+      // Guarda o texto neste aparelho e abre o WhatsApp. Quem envia é a pessoa, no WhatsApp.
+      // O mesmo texto (voltou sem enviar e tentou de novo) não entra duas vezes na lista.
+      function continuarNoWhats(tipo, assunto, detalhes, extra) {
+        var item = null;
+        for (var i = 0; i < chamados.length && !item; i++) {
+          var c = chamados[i];
+          if (c.tipo === tipo && c.assunto === assunto && c.detalhes === detalhes && (c.extra || "") === extra) item = c;
+        }
+        if (!item) {
+          item = { id: gerarProtocolo(), tipo: tipo, assunto: assunto, detalhes: detalhes, extra: extra, data: formatarDataHora() };
+          chamados.unshift(item);
+          if (chamados.length > 20) chamados = chamados.slice(0, 20);
+          salvarChamados();
+        }
+        mostrarTextoPronto(item);
+        abrirWhatsApp(textoPronto.value);
+      }
+
+      function mostrarTextoPronto(item) {
+        textoPronto.value = textoParaWhats(item);
         abrirModal("modal-confirmacao");
+      }
+
+      function copiarTexto() {
+        function selecionar() {
+          textoPronto.focus();
+          textoPronto.select();
+          textoPronto.setSelectionRange(0, textoPronto.value.length);
+        }
+        function jeitoAntigo() {
+          selecionar();
+          var copiou = false;
+          try { copiou = document.execCommand("copy"); } catch (e) {}
+          mostrarToast(copiou ? "Texto copiado." : "Segure o dedo no texto e toque em Copiar.");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textoPronto.value).then(function () { mostrarToast("Texto copiado."); }, jeitoAntigo);
+        } else {
+          jeitoAntigo();
+        }
       }
 
       function renderizarChamados() {
         listaChamados.innerHTML = "";
         if (!chamados.length) {
-          listaChamados.innerHTML = '<div class="item-chamado"><div class="chamado-msg">Nenhum chamado registrado ainda.</div></div>';
+          listaChamados.innerHTML = '<div class="item-chamado"><div class="chamado-msg">Nenhum texto guardado ainda.</div></div>';
           return;
         }
         for (var i = 0; i < chamados.length; i++) {
@@ -1461,6 +1530,19 @@
             '</div>' +
             '<div class="chamado-assunto">' + escaparHTML(c.tipo + " · " + c.assunto) + '</div>' +
             '<div class="chamado-msg">' + escaparHTML(c.detalhes) + '</div>';
+          var acoes = document.createElement("div");
+          acoes.className = "chamado-acoes";
+          var abrir = document.createElement("button");
+          abrir.type = "button";
+          abrir.textContent = "Usar este texto";
+          abrir.addEventListener("click", (function (item) {
+            return function () {
+              fecharModal("modal-protocolos");
+              mostrarTextoPronto(item);
+            };
+          })(c));
+          acoes.appendChild(abrir);
+          div.appendChild(acoes);
           listaChamados.appendChild(div);
         }
       }
@@ -1504,6 +1586,7 @@
 
       btnRelatar.addEventListener("click", function () {
         erroRelato.classList.remove("visivel");
+        mostrarLimpar("form-relato", relatoDetalhes);
         abrirModal("modal-relato");
         setTimeout(function () { relatoDetalhes.focus(); }, 140);
       });
@@ -1524,6 +1607,7 @@
 
       btnEnviarMensagem.addEventListener("click", function () {
         erroMensagem.classList.remove("visivel");
+        mostrarLimpar("form-mensagem", msgTexto);
         abrirModal("modal-mensagem");
         setTimeout(function () { msgTexto.focus(); }, 140);
       });
@@ -1547,9 +1631,9 @@
           return;
         }
         var trecho = relatoTrecho.value.trim();
-        formRelato.reset();
+        // O texto continua no formulário: a pessoa pode voltar sem enviar
         fecharModal("modal-relato");
-        registrarChamado("Relato", motivoSelecionado, detalhes, trecho);
+        continuarNoWhats("Relato", motivoSelecionado, detalhes, trecho);
       });
 
       // Envio da mensagem
@@ -1567,15 +1651,30 @@
         }
         var assunto = msgAssunto.value;
         var contato = msgContato.value.trim();
-        formMensagem.reset();
+        // O texto continua no formulário: a pessoa pode voltar sem enviar
         fecharModal("modal-mensagem");
-        registrarChamado("Mensagem", assunto, texto, contato);
+        continuarNoWhats("Mensagem", assunto, texto, contato);
       });
 
       btnEncaminharWhats.addEventListener("click", function () {
-        abrirWhatsApp(ultimoTextoWhats || "Olá, equipe Lite Caronas! Acabei de registrar um chamado no suporte.");
-        fecharModal("modal-confirmacao");
+        abrirWhatsApp(textoPronto.value);
       });
+      $("btn-copiar").addEventListener("click", copiarTexto);
+
+      // "Apagar e escrever outro": aparece quando o formulário abre já com texto
+      function mostrarLimpar(form, campo) {
+        document.querySelector('[data-limpar="' + form + '"]').hidden = !campo.value.trim();
+      }
+      var botoesLimpar = document.querySelectorAll("[data-limpar]");
+      for (var l = 0; l < botoesLimpar.length; l++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            $(btn.getAttribute("data-limpar")).reset();
+            if (btn.getAttribute("data-limpar") === "form-relato") pillsMotivo[0].click();
+            btn.hidden = true;
+          });
+        })(botoesLimpar[l]);
+      }
 
       btnAlertaWhats.addEventListener("click", function () {
         abrirWhatsApp("Preciso de ajuda! Estou em uma viagem pelo Lite Caronas e houve um imprevisto na estrada.");

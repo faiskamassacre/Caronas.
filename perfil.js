@@ -160,6 +160,7 @@ $('botao-excluir').addEventListener('click', async function () {
   // Sem sinal, o signOut não consegue terminar: tira o login do aparelho mesmo assim
   localStorage.removeItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token');
   await apagarDadosGuardados();
+  localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
   await mostrarAviso('Conta excluída', 'Sua conta e seus dados foram apagados.');
   location.href = './';
 });

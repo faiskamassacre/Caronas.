@@ -68,6 +68,7 @@ async function meuPerfil(usuario) {
 async function exigirCadastro() {
   const usuario = await usuarioLogado();
   if (!usuario) { location.href = 'entrar.html'; return null; }
+  await enviarPreferenciasDoPerfil(usuario.id);
   const perfil = await meuPerfil(usuario);
   if (!perfil) { location.href = 'cadastro.html'; return null; }
   if (perfil.suspenso) {
@@ -230,6 +231,15 @@ function prepararFaixaSemInternet() {
     faixa.className = 'faixa';
     faixa.setAttribute('role', 'status');
     comIcone(faixa, 'wifi-off', 'Sem internet. Mostrando o que já foi carregado.');
+    // O estilo vai junto: várias telas têm visual próprio e não usam o estilo.css
+    const estilo = document.createElement('style');
+    estilo.textContent =
+      '#faixa-sem-internet { display: flex; align-items: center; justify-content: center; gap: .5rem; box-sizing: border-box;' +
+      ' padding: .6rem 1rem; background: #111111; color: #ffffff; font-size: .9rem; font-weight: 600; line-height: 1.35; text-align: center; }' +
+      '#faixa-sem-internet[hidden] { display: none; }' +
+      '#faixa-sem-internet .icone { color: #ffd23f; }' +
+      '#faixa-sem-internet .icone, #faixa-aviso-novo .icone { width: 1.25em; height: 1.25em; flex-shrink: 0; vertical-align: -.25em; }';
+    document.head.appendChild(estilo);
     document.body.prepend(faixa);
   }
   function atualizar() { faixa.hidden = navigator.onLine; }
@@ -1611,18 +1621,66 @@ function atalhosDeEnderecos(campo) {
   campo.insertAdjacentElement('afterend', caixa);
 }
 
-// Guarda no perfil (para os outros verem) o apoio na viagem e o som no carro
-let timerPreferenciasNoPerfil = null;
-function guardarPreferenciasNoPerfil(mudancas) {
-  clearTimeout(timerPreferenciasNoPerfil);
-  timerPreferenciasNoPerfil = setTimeout(async function () {
+// ---------- Preferências que aparecem no perfil (apoio na viagem e som no carro) ----------
+// Só mudam quando a pessoa toca nelas em Acessibilidade ou Multimídia. A escolha fica
+// anotada no aparelho, no nome de quem escolheu, até o banco confirmar. Assim ela não se
+// perde se a pessoa sair da tela na hora, e nunca vai para o perfil de outra conta.
+function chaveDaPreferencia(usuarioId) { return 'lite_preferencias_a_enviar_' + usuarioId; }
+
+function guardarPreferenciasNoPerfil(usuarioId, mudancas) {
+  const chave = chaveDaPreferencia(usuarioId);
+  let antes = {};
+  try { antes = JSON.parse(localStorage.getItem(chave) || '{}'); } catch (e) { console.log(e); }
+  localStorage.setItem(chave, JSON.stringify(Object.assign(antes, mudancas)));
+  return enviarPreferenciasDoPerfil(usuarioId);
+}
+
+// Devolve true se não sobrou nada para enviar. Um envio de cada vez, para valer o último toque.
+let envioDePreferencias = Promise.resolve(true);
+function enviarPreferenciasDoPerfil(usuarioId) {
+  const chave = chaveDaPreferencia(usuarioId);
+  envioDePreferencias = envioDePreferencias.then(async function () {
+    const texto = localStorage.getItem(chave);
+    if (!texto) return true;
+    if (!navigator.onLine) return false;
+    const { error } = await banco.from('perfil').update(JSON.parse(texto)).eq('id', usuarioId);
+    if (error) {
+      // O banco recusou de vez (não é falta de sinal): não adianta insistir
+      if (/^(22|23|42)/.test(error.code || '')) localStorage.removeItem(chave);
+      throw error;
+    }
+    if (localStorage.getItem(chave) === texto) localStorage.removeItem(chave);
+    return true;
+  }).catch(function (erro) { console.log(erro); return false; });
+  return envioDePreferencias;
+}
+
+// Liga a parte pública da tela: mostra o que está no perfil e chama "mostrar" de novo
+// quando a internet cai ou volta. mostrar(perfil, usuarioId, motivo): perfil é null se
+// não der para mexer agora, e o motivo explica por quê.
+function ligarPreferenciasDoPerfil(mostrar) {
+  let vez = 0;
+  async function ler() {
+    const minha = ++vez;
+    if (!navigator.onLine) { mostrar(null, null, 'Precisa de internet para ver e mudar o que aparece no seu perfil.'); return; }
     try {
       const usuario = await usuarioLogado();
-      if (!usuario || !navigator.onLine) return;
-      const { error } = await banco.from('perfil').update(mudancas).eq('id', usuario.id);
-      if (error) console.log(error);
-    } catch (e) { console.log(e); }
-  }, 500);
+      const enviado = usuario && await enviarPreferenciasDoPerfil(usuario.id);
+      const perfil = usuario && await meuPerfil(usuario);
+      if (minha !== vez) return;
+      if (!perfil) mostrar(null, null, 'Entre na sua conta para escolher o que aparece no seu perfil.');
+      else if (!enviado) throw new Error('escolha anterior ainda não enviada');
+      else mostrar(perfil, usuario.id, '');
+    } catch (erro) {
+      console.log(erro);
+      if (minha === vez) mostrar(null, null, 'Não consegui ler seu perfil agora. Abra esta tela de novo daqui a pouco.');
+    }
+  }
+  window.addEventListener('online', ler);
+  window.addEventListener('offline', ler);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) ler(); });  // voltou pelo histórico
+  mostrar(null, null, 'Carregando...');
+  ler();
 }
 const NOMES_APOIO = { chatTexto: 'Prefere conversar por texto', ajudaEmbarque: 'Precisa de ajuda no embarque', cadeiraDobravel: 'Leva cadeira de rodas / andador' };
 const NOMES_SOM = { musica: '🎵 Gosta de música no carro', som_baixo: '🔉 Prefere som baixo', silencio: '🤫 Prefere silêncio' };

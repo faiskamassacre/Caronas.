@@ -61,8 +61,7 @@ for (const id of ['mb-dia', 'mb-filtros']) {
     $('destino').value = parametros.get('destino') || '';
     $('data').min = dataLocal(new Date());
     $('data').value = parametros.get('data') || '';  // sem dia escolhido: mostra todos os próximos dias
-    $('busca').value = parametros.get('q') || '';
-    ultimaBusca = lerFiltro().texto;
+    $('busca').value = $('busca').value || parametros.get('q') || '';  // quem já começou a digitar não perde o texto
     $('ordem').value = parametros.get('ordem') === 'recentes' ? 'recentes' : 'proximas';
     carregar();
   } catch (erro) {
@@ -85,11 +84,10 @@ function mostrarEstado(qual, filtro) {
   let acao = null;
   if (qual === 'sem-internet') {
     texto = 'Sem internet agora. Quando o sinal voltar, o mural carrega sozinho.';
-    acao = ['Tentar de novo', carregar];
+    acao = ['Tentar de novo', tentarDeNovo];
   } else if (qual === 'erro') {
-    texto = 'Não consegui carregar o mural agora.';
-    acao = ['Tentar de novo', function () { location.reload(); }];
-    if (lugares.length) acao[1] = carregar;
+    texto = pagina && pagina.mostrados ? 'Não consegui carregar o resto agora.' : 'Não consegui carregar o mural agora.';
+    acao = ['Tentar de novo', lugares.length ? tentarDeNovo : function () { location.reload(); }];
   } else if (qual === 'sem-resultado') {
     texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
       : TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
@@ -112,7 +110,6 @@ function limparFiltros() {
   $('destino').value = '';
   $('data').value = '';
   $('busca').value = '';
-  ultimaBusca = '';
   $('ordem').value = 'proximas';
   carregar();
 }
@@ -120,7 +117,7 @@ function limparFiltros() {
 // Sinal voltou: carrega de novo se o mural estava parado por falta de internet ou erro
 window.addEventListener('online', function () {
   const estado = $('vazio').dataset.estado;
-  if (!$('vazio').hidden && (estado === 'sem-internet' || estado === 'erro') && lugares.length) carregar();
+  if (!$('vazio').hidden && (estado === 'sem-internet' || estado === 'erro') && lugares.length) tentarDeNovo();
 });
 
 ['origem', 'destino', 'data'].forEach(function (id) { $(id).addEventListener('change', carregar); });
@@ -133,7 +130,6 @@ $('busca').addEventListener('input', function () {
   esperaBusca = setTimeout(function () {
     const texto = lerFiltro().texto;
     if (texto === ultimaBusca) return;
-    ultimaBusca = texto;
     carregar();
   }, 350);
 });
@@ -157,8 +153,11 @@ function limitesDoDia(dia) {
   return { inicio: inicio, fim: fim };
 }
 
-let carregamento = 0;  // evita mostrar uma busca antiga por cima de uma nova
+// Cada busca tem a sua "página" (filtro, até onde leu, o que já mostrou). Só a última
+// vale: a resposta de uma busca antiga que chega atrasada é jogada fora.
+let carregamento = 0;
 async function carregar() {
+  if (!eu) return;  // ainda abrindo a tela: o começo chama de novo
   const minha = ++carregamento;
   // "Leva pra mim?" desligado pelo moderador: o mural de coisas vira o de viagens
   if (TIPO === 'coisas' && !(await levaPraMimLigado())) {
@@ -167,7 +166,9 @@ async function carregar() {
     location.replace(url);
     return;
   }
+  if (minha !== carregamento) return;
   const filtro = lerFiltro();
+  ultimaBusca = filtro.texto;
 
   $('mb-dia').textContent = (filtro.dia ? filtro.dia.split('-').reverse().join('/') : 'Todos os dias') + ' ⌄';
   $('mb-filtros').classList.toggle('com-filtro', !!(filtro.origem || filtro.destino || filtro.dia || filtro.ordem === 'recentes'));
@@ -194,23 +195,50 @@ async function carregar() {
   mostrarCarregando(true);
   $('vazio').hidden = true;
   $('ver-mais').hidden = true;
+  for (const id of ['caixa-alerta', 'publicar-pedido', 'publicar-coisa', 'publicar-viagem']) $(id).hidden = true;
   $('lista').innerHTML = '';
-  pagina = { filtro: filtro, cursor: null, acabou: false, vistos: new Set(), mostrados: 0 };
+  pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, vistos: new Set(), mostrados: 0 };
   niveis = {};
-  if (!navigator.onLine) { mostrarEstado('sem-internet'); return; }
-  try {
-    await carregarMais(minha);
-    if (minha !== carregamento) return;
-    mostrarCarregando(false);
-    if (!pagina.mostrados) mostrarEstado(temFiltro(filtro) ? 'sem-resultado' : 'vazio', filtro);
-    mostrarBotaoDoFim(filtro);
-    seguirSePerto();
-  } catch (erro) {
-    if (minha !== carregamento) return;
-    console.log(erro);
-    mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet');
-  }
+  await buscarMais(pagina);
 }
+
+// Continua a busca "p" de onde ela parou. É o caminho do começo, do "Ver mais",
+// da rolagem e do "Tentar de novo".
+async function buscarMais(p) {
+  if (!p || p !== pagina || p.buscando || p.acabou) return;
+  if (!navigator.onLine) { $('ver-mais').hidden = true; mostrarEstado('sem-internet'); return; }
+  p.buscando = true;
+  $('vazio').hidden = true;
+  mostrarProcurando(p);
+  let falha = null;
+  try {
+    await carregarLote(p);
+  } catch (erro) {
+    falha = erro;
+    console.log(erro);
+  }
+  p.buscando = false;
+  if (p !== pagina) return;  // a pessoa já fez outra busca
+  mostrarCarregando(false);
+  $('ver-mais').disabled = false;
+  $('ver-mais').textContent = 'Ver mais';
+  $('ver-mais').hidden = !!falha || p.acabou;
+  if (falha) { mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet'); return; }
+  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
+  mostrarBotaoDoFim(p.filtro);
+  seguirSePerto();
+}
+
+// Sem nenhum cartão ainda: o esqueleto. Com cartões: o botão do fim diz que está procurando.
+function mostrarProcurando(p) {
+  mostrarCarregando(!p.mostrados);
+  $('ver-mais').hidden = !p.mostrados;
+  $('ver-mais').disabled = true;
+  $('ver-mais').textContent = 'Procurando mais...';
+}
+
+// Depois de uma falha: continua do mesmo ponto, sem perder o que já apareceu
+function tentarDeNovo() { return pagina ? buscarMais(pagina) : carregar(); }
 
 function lerFiltro() {
   const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
@@ -225,40 +253,32 @@ function lerFiltro() {
 
 // ---------- Mural aos poucos: 20 por vez ----------
 const PAGINA = 20;
+const PAGINAS_POR_VEZ = 5;
 let pagina = null;
-let buscandoMais = false;
 
-// Busca a próxima página e põe os cartões no fim da lista.
-// Nas viagens, o filtro de rota (com paradas) é feito aqui no aparelho: se uma
-// página vier quase toda fora da rota, busca a seguinte (até 5 de uma vez).
-async function carregarMais(minha) {
-  if (!pagina || pagina.acabou || buscandoMais) return;
-  buscandoMais = true;
-  try {
-    let novos = 0;
-    for (let volta = 0; volta < 5 && !pagina.acabou && novos < PAGINA; volta++) {
-      const linhas = await buscarPagina(pagina.filtro, pagina.cursor);
-      if (minha !== carregamento) return;
-      if (linhas.length < PAGINA || TIPO === 'coisas') pagina.acabou = true;  // coisas: vem tudo de uma vez
-      if (linhas.length) pagina.cursor = linhas[linhas.length - 1];
-      const itens = filtrarItens(linhas, pagina.filtro).filter(function (i) {
-        if (pagina.vistos.has(i.id)) return false;
-        pagina.vistos.add(i.id);
-        return true;
-      });
-      if (!itens.length) continue;
-      Object.assign(niveis, await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; })));
-      if (minha !== carregamento) return;
-      itens.forEach(function (item) {
-        $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, pagina.filtro)
-          : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
-      });
-      novos += itens.length;
-      pagina.mostrados += itens.length;
-    }
-    $('ver-mais').hidden = pagina.acabou;
-  } finally {
-    buscandoMais = false;
+// Busca as próximas viagens ou pedidos e põe os cartões no fim da lista.
+// Nas viagens, a ordem das paradas é conferida aqui no aparelho. Se uma página vier
+// toda fora da rota, busca a seguinte: só para quando achar algo ou quando acabar.
+// (Com algo na tela, lê até 5 páginas por vez; o "Ver mais" continua dali.)
+async function carregarLote(p) {
+  let novos = 0;
+  for (let volta = 0; !p.acabou && novos < PAGINA && (volta < PAGINAS_POR_VEZ || !novos); volta++) {
+    const linhas = await buscarPagina(p.filtro, p.cursor);
+    if (p !== pagina) return;
+    const itens = filtrarItens(linhas, p.filtro).filter(function (i) { return !p.vistos.has(i.id); });
+    const notas = itens.length ? await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; })) : {};
+    if (p !== pagina) return;
+    Object.assign(niveis, notas);
+    itens.forEach(function (item) {
+      p.vistos.add(item.id);
+      $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, p.filtro)
+        : TIPO === 'pedidos' ? cartaoPedido(item) : cartaoCoisa(item));
+    });
+    novos += itens.length;
+    p.mostrados += itens.length;
+    if (linhas.length) p.cursor = linhas[linhas.length - 1];
+    if (linhas.length < PAGINA || TIPO === 'coisas') p.acabou = true;  // coisas: vem tudo de uma vez
+    if (itens.length) mostrarProcurando(p);
   }
 }
 
@@ -291,9 +311,7 @@ function ordenarEContinuar(consulta, filtro, cursor, campoData, campoCriado) {
   return consulta.limit(PAGINA);
 }
 
-$('ver-mais').addEventListener('click', function () {
-  carregarMais(carregamento).then(seguirSePerto).catch(function (erro) { console.log(erro); mostrarAviso('Não consegui carregar mais', 'Confira a internet e toque de novo em "Ver mais".'); });
-});
+$('ver-mais').addEventListener('click', function () { buscarMais(pagina); });
 // Se o "Ver mais" continua à vista depois de carregar, busca a próxima também
 function seguirSePerto() {
   const botao = $('ver-mais');
@@ -391,6 +409,10 @@ async function buscarViagens(filtro, cursor) {
     const dia = limitesDoDia(filtro.dia);
     consulta = consulta.gte('data_hora', (dia.inicio > agora ? dia.inicio : agora).toISOString()).lt('data_hora', dia.fim.toISOString());
   }
+  // O banco já manda só quem passa pelos lugares escolhidos (saída, parada ou chegada).
+  // O sentido do caminho é conferido depois, em viagemServe.
+  if (filtro.origem) consulta = consulta.or('origem.eq.' + filtro.origem + ',paradas.cs.{' + filtro.origem + '}');
+  if (filtro.destino) consulta = consulta.or('destino.eq.' + filtro.destino + ',paradas.cs.{' + filtro.destino + '}');
   const { data, error } = await ordenarEContinuar(consulta, filtro, cursor, 'data_hora', 'criada_em');
   if (error) throw error;
   return data;
