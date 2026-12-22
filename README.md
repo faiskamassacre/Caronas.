@@ -52,6 +52,10 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/34-limpeza-de-fotos.sql` | Apaga as fotos de contas excluídas (chama a função limpar-fotos). Para conferir, `34-conferir.sql`; para desfazer, `34-voltar.sql` |
 | `banco/35-previa.sql` | Mostra o que a limpeza de 12 meses apagaria. Só lê: pode rodar a qualquer hora, mesmo sem instalar nada |
 | `banco/35-limpeza-12-meses.sql` | Instala a limpeza de viagens, reservas e pedidos com mais de 12 meses. Fica **desligada**. Para ligar, `35-ligar.sql`; desligar, `35-desligar.sql`; conferir, `35-conferir.sql`; desfazer, `35-voltar.sql` |
+| `banco/36-previa.sql` | Conta as fotos por tipo de endereço guardado, sem mostrar nomes nem links. Só lê |
+| `banco/36-preparar.sql` | Dados que cada pessoa vê, parte 1: lugares, avaliações e fotos com login. Funciona com a versão antiga e a nova do app. Para desfazer, `36-voltar.sql` |
+| `banco/37-campos-do-perfil.sql` | Parte 2: no perfil dos outros, só os campos que a tela mostra. Só depois da v75. Para desfazer, `37-voltar.sql` |
+| `banco/38-fotos-privadas.sql` | Fecha os links diretos das fotos de perfil e de encomendas. **Não faz nada até trocar `NAO` por `SIM`** |
 | `supabase/functions/limpar-fotos/index.ts` | Função do Supabase que apaga as fotos que ficaram sem dono |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
@@ -116,6 +120,19 @@ Viagens, reservas, conversas e pedidos com mais de 12 meses. No SQL Editor, depo
 4. No mesmo dia em que ligar, atualize o texto "Por quanto tempo" da `privacidade.html`.
 
 `banco/35-desligar.sql` para a limpeza, mas **não traz de volta** o que já foi apagado. Só uma cópia guardada antes traz.
+
+## Dados que cada pessoa vê e fotos com login
+
+São etapas separadas, nesta ordem, no SQL Editor. Cada uma é uma decisão à parte:
+
+1. `banco/36-previa.sql` (só lê) e `banco/36-preparar.sql`. Pode ser antes ou depois do merge da v75.
+2. Depois do merge, abra o app em cada aparelho e confira que ele está na v75.
+3. `banco/37-campos-do-perfil.sql`. Uma tela da v74 ainda aberta mostra erro até ser recarregada.
+4. `banco/38-fotos-privadas.sql`, trocando `NAO` por `SIM`. No mesmo dia, atualize "Fotos de perfil e de encomendas" na `privacidade.html`.
+
+Para voltar o app à v74, rode **antes** o `banco/37-voltar.sql`. Depois do 38, a v74 fica sem fotos: não abra as pastas de novo por causa disso.
+
+**Não rode mais** os scripts 03, 04, 09 e 22 neste banco: eles desfazem partes destes.
 
 ## Criar o banco no Supabase (grátis)
 
@@ -184,4 +201,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Paradas na ordem do caminho e um motorista por pedido (rode `banco/31-paradas-e-ofertas.sql`)
 - [x] O passageiro diz onde embarca e onde desce (rode `banco/32-trecho-da-reserva.sql` antes do merge)
 - [x] Proteção de contas (rode `banco/33-antes-copia.sql` e depois `banco/33-protecao-de-contas.sql`)
+- [ ] Dados que cada pessoa vê e fotos com login (veja a seção com esse nome)
 - [x] Privacidade revista e limpeza de 12 meses (rode `banco/35-previa.sql` e depois `banco/35-limpeza-12-meses.sql`; fica desligada até você decidir)
