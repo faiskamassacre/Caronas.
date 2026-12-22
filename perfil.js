@@ -133,8 +133,9 @@ async function mostrarSituacaoDoPush() {
 
 $('botao-excluir').addEventListener('click', async function () {
   const certeza = await mostrarAviso('Excluir minha conta?',
-    'Seu perfil, telefone, veículo, viagens e pedidos serão apagados para sempre.\n' +
-    'Avaliações e denúncias que você fez ficam, mas sem o seu nome.\nIsso não pode ser desfeito.',
+    'Seu perfil, telefone, veículo, viagens, pedidos e conversas serão apagados. As conversas somem também para a outra pessoa.\n' +
+    'Avaliações e denúncias que você fez ficam, mas sem o seu nome.\n' +
+    'Com viagem confirmada, cancele antes de excluir.\nIsso não pode ser desfeito.',
     [
       { texto: 'Não, voltar', valor: false, principal: true },
       { texto: 'Sim, excluir tudo', valor: true }
@@ -162,7 +163,8 @@ $('botao-excluir').addEventListener('click', async function () {
   await apagarDadosGuardados();
   localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
   localStorage.removeItem('lite_suporte_textos_' + eu.usuario.id);  // suporte.html
-  await mostrarAviso('Conta excluída', 'Sua conta e seus dados foram apagados.');
+  await mostrarAviso('Conta excluída', 'Sua conta foi apagada. Se sobrar alguma foto sua, a limpeza automática apaga depois.\n' +
+    'Favoritos, endereços salvos e preferências continuam neste aparelho. A Privacidade explica como apagar.');
   location.href = './';
 });
 

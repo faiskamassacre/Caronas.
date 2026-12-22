@@ -50,6 +50,8 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
 | `banco/33-protecao-de-contas.sql` | Exclusão de conta e suspensão. Antes, rode `33-antes-copia.sql`; para desfazer, `33-voltar.sql` |
 | `banco/34-limpeza-de-fotos.sql` | Apaga as fotos de contas excluídas (chama a função limpar-fotos). Para conferir, `34-conferir.sql`; para desfazer, `34-voltar.sql` |
+| `banco/35-previa.sql` | Mostra o que a limpeza de 12 meses apagaria. Só lê: pode rodar a qualquer hora, mesmo sem instalar nada |
+| `banco/35-limpeza-12-meses.sql` | Instala a limpeza de viagens, reservas e pedidos com mais de 12 meses. Fica **desligada**. Para ligar, `35-ligar.sql`; desligar, `35-desligar.sql`; conferir, `35-conferir.sql`; desfazer, `35-voltar.sql` |
 | `supabase/functions/limpar-fotos/index.ts` | Função do Supabase que apaga as fotos que ficaram sem dono |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
@@ -102,6 +104,18 @@ Não precisa colar nenhuma chave: a função cria as chaves de envio sozinha.
 6. Rode `banco/34-conferir.sql`, espere 1 minuto e rode de novo. Deve aparecer "a função limpar-fotos está funcionando".
 
 Não precisa criar nem colar nenhuma chave: o banco cria sozinho uma senha que só serve para pedir a limpeza.
+
+## Limpeza de 12 meses (instala desligada)
+
+Viagens, reservas, conversas e pedidos com mais de 12 meses. No SQL Editor, depois do `banco/34-limpeza-de-fotos.sql`:
+
+1. Rode `banco/35-previa.sql`. Ele só mostra contagens e não muda nada.
+2. Rode `banco/35-limpeza-12-meses.sql`. Deve aparecer "tudo certo. A limpeza está DESLIGADA".
+3. **Ligar é uma decisão separada.** Faça antes uma cópia do banco e das fotos, rode a prévia de novo e leia o começo do `banco/35-ligar.sql`.
+   Do jeito que está no repositório, esse arquivo não liga nada: é preciso trocar `NAO` por `SIM`.
+4. No mesmo dia em que ligar, atualize o texto "Por quanto tempo" da `privacidade.html`.
+
+`banco/35-desligar.sql` para a limpeza, mas **não traz de volta** o que já foi apagado. Só uma cópia guardada antes traz.
 
 ## Criar o banco no Supabase (grátis)
 
@@ -170,3 +184,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Paradas na ordem do caminho e um motorista por pedido (rode `banco/31-paradas-e-ofertas.sql`)
 - [x] O passageiro diz onde embarca e onde desce (rode `banco/32-trecho-da-reserva.sql` antes do merge)
 - [x] Proteção de contas (rode `banco/33-antes-copia.sql` e depois `banco/33-protecao-de-contas.sql`)
+- [x] Privacidade revista e limpeza de 12 meses (rode `banco/35-previa.sql` e depois `banco/35-limpeza-12-meses.sql`; fica desligada até você decidir)
