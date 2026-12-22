@@ -157,8 +157,8 @@ async function levaPraMimLigado() {
 // ---------- Login e perfil ----------
 
 // Devolve o usuário logado, ou null. Se o login venceu e a internet não confirma a renovação
-// em 2 segundos, dá erro (semConfirmacao): a tela não fica esperando sem dizer nada.
-const LIMITE_DO_LOGIN = 2000;
+// em 1,5 segundo, dá erro (semConfirmacao): a tela não fica esperando sem dizer nada.
+const LIMITE_DO_LOGIN = 1500;
 async function usuarioLogado() {
   let tempo;
   const limite = new Promise(function (resolver, rejeitar) {
