@@ -48,6 +48,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/18-chat.sql` | Conversa dentro do app (chat) depois da reserva aceita, com denúncia de mensagem |
 | `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
+| `banco/33-protecao-de-contas.sql` | Exclusão de conta e suspensão. Antes, rode `33-antes-copia.sql`; para desfazer, `33-voltar.sql` |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -152,3 +153,4 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Conversa dentro do app depois da reserva aceita (rode `banco/18-chat.sql`); tela "💬 Conversas" na tela inicial
 - [x] Paradas na ordem do caminho e um motorista por pedido (rode `banco/31-paradas-e-ofertas.sql`)
 - [x] O passageiro diz onde embarca e onde desce (rode `banco/32-trecho-da-reserva.sql` antes do merge)
+- [x] Proteção de contas (rode `banco/33-antes-copia.sql` e depois `banco/33-protecao-de-contas.sql`)
