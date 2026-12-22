@@ -1724,28 +1724,76 @@ function trechoDaReserva(r) {
   return t;
 }
 
-// ---------- Favoritos (guardados neste aparelho) ----------
-// A mesma lista é usada em favoritos.html e no botão "Guardar nos favoritos" do perfil.
-const CHAVE_FAVORITOS = 'lite_favoritos_salvos';
-function lerFavoritos() {
+// ---------- Listas da pessoa neste aparelho (favoritos e endereços salvos) ----------
+// Cada conta tem as suas. Sem conta, nada é lido nem gravado. Nada disso vai para o banco.
+const LISTAS_DA_CONTA = {
+  favoritos: { daConta: 'lite_favoritos_da_conta_', antiga: 'lite_favoritos_salvos', semDono: 'lite_sem_dono_favoritos' },
+  enderecos: { daConta: 'lite_enderecos_da_conta_', antiga: 'lite_enderecos_salvos', semDono: 'lite_sem_dono_enderecos' }
+};
+
+function lerLista(qual) {
+  if (!contaDaTela || contaDoAparelho() !== contaDaTela) return [];
   try {
-    const lista = JSON.parse(localStorage.getItem(CHAVE_FAVORITOS) || '[]');
+    const lista = JSON.parse(localStorage.getItem(LISTAS_DA_CONTA[qual].daConta + contaDaTela) || '[]');
     return Array.isArray(lista) ? lista : [];
   } catch (e) { return []; }
 }
-function gravarFavoritos(lista) {
-  try { localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(lista)); } catch (e) { console.log(e); }
+// Devolve true se ficou guardado. Se a conta mudou depois que a tela abriu, não grava.
+function gravarLista(qual, lista) {
+  if (!contaDaTela || !conferirConta()) return false;
+  try {
+    localStorage.setItem(LISTAS_DA_CONTA[qual].daConta + contaDaTela, JSON.stringify(lista));
+    return true;
+  } catch (e) { console.log(e); return false; }
 }
+const TEXTO_NAO_SALVOU = 'Não foi possível salvar neste aparelho.';
+
+// Só depois que o banco confirma a exclusão da conta
+function apagarListasDaConta(conta) {
+  Object.values(LISTAS_DA_CONTA).forEach(function (l) { localStorage.removeItem(l.daConta + conta); });
+}
+
+// Até a v74, a lista era uma só para o aparelho e não diz de quem é. Ela vai para uma gaveta
+// que nenhuma tela lê, nem as versões antigas do app: não aparece, não muda de dono e não é
+// apagada. Só sai do lugar antigo depois que a cópia foi conferida.
+function guardarListasSemDono() {
+  Object.values(LISTAS_DA_CONTA).forEach(function (l) {
+    try {
+      const velha = localStorage.getItem(l.antiga);
+      if (!velha || velha === '[]') return;
+      const gaveta = JSON.parse(localStorage.getItem(l.semDono) || '[]');
+      if (!gaveta.includes(velha)) gaveta.push(velha);
+      const texto = JSON.stringify(gaveta);
+      localStorage.setItem(l.semDono, texto);
+      if (localStorage.getItem(l.semDono) === texto) localStorage.removeItem(l.antiga);
+    } catch (e) { console.log(e); }
+  });
+}
+guardarListasSemDono();
+
+// Põe a explicação num parágrafo da tela, se houver lista antiga neste aparelho
+function explicarListaSemDono(qual, paragrafo) {
+  const l = LISTAS_DA_CONTA[qual];
+  let antiga = null;
+  try { antiga = localStorage.getItem(l.semDono) || localStorage.getItem(l.antiga); } catch (e) { console.log(e); }
+  paragrafo.hidden = !antiga || antiga === '[]';
+  paragrafo.textContent = 'Este aparelho tem uma lista antiga, de antes de cada conta ter a sua. ' +
+    'Como ela não diz de quem é, não aparece aqui. Nada foi apagado.';
+}
+
+// ---------- Favoritos ----------
+// A mesma lista é usada em favoritos.html e no botão "Guardar nos favoritos" do perfil.
+function lerFavoritos() { return lerLista('favoritos'); }
 function ehFavorito(perfilId) {
   return lerFavoritos().some(function (f) { return f.tipo === 'motorista' && f.perfilId === perfilId; });
 }
 function guardarFavorito(pessoa) {
   const lista = lerFavoritos().filter(function (f) { return f.perfilId !== pessoa.perfilId; });
   lista.unshift(Object.assign({ id: 'fav-' + Date.now(), tipo: 'motorista' }, pessoa));
-  gravarFavoritos(lista);
+  return gravarLista('favoritos', lista);
 }
 function tirarFavorito(perfilId) {
-  gravarFavoritos(lerFavoritos().filter(function (f) { return f.perfilId !== perfilId; }));
+  return gravarLista('favoritos', lerFavoritos().filter(function (f) { return f.perfilId !== perfilId; }));
 }
 
 // ---------- Preferências do aparelho (Acessibilidade, Multimídia, Idioma) ----------
@@ -1820,15 +1868,9 @@ function tocarSom(tipo) {
 }
 
 // ---------- Endereços salvos (Perfil > Endereços salvos, neste aparelho) ----------
-function enderecosSalvos() {
-  try {
-    const lista = JSON.parse(localStorage.getItem('lite_enderecos_salvos') || '[]');
-    return Array.isArray(lista) ? lista : [];
-  } catch (e) { return []; }
-}
 // Mostra os endereços salvos como botões embaixo de um campo de texto; tocar preenche o campo
 function atalhosDeEnderecos(campo) {
-  const lista = enderecosSalvos();
+  const lista = lerLista('enderecos');
   if (!campo || !lista.length) return;
   const caixa = document.createElement('div');
   caixa.className = 'atalhos-endereco';

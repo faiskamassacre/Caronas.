@@ -158,14 +158,16 @@ $('botao-excluir').addEventListener('click', async function () {
   // Daqui em diante a conta não existe mais. Uma falha não pode parecer que a exclusão
   // não aconteceu: as fotos que sobrarem são apagadas pelo Supabase (função limpar-fotos).
   await Promise.all([comPrazo(apagarMinhasFotos()), comPrazo(desligarAvisosNoCelular())]);
+  saindo = true;
   await comPrazo(banco.auth.signOut({ scope: 'local' }));
   // Sem sinal, o signOut não consegue terminar: tira o login do aparelho mesmo assim
-  localStorage.removeItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token');
+  localStorage.removeItem(CHAVE_DO_LOGIN);
   await apagarDadosGuardados();
   localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
   localStorage.removeItem('lite_suporte_textos_' + eu.usuario.id);  // suporte.html
+  apagarListasDaConta(eu.usuario.id);
   await mostrarAviso('Conta excluída', 'Sua conta foi apagada. Se sobrar alguma foto sua, a limpeza automática apaga depois.\n' +
-    'Favoritos, endereços salvos e preferências continuam neste aparelho. A Privacidade explica como apagar.');
+    'Seus favoritos e endereços salvos também saíram deste aparelho. As preferências continuam: a Privacidade explica como apagar.');
   location.href = './';
 });
 
@@ -245,17 +247,18 @@ function prepararFavorito(perfil) {
     $('botao-favorito').classList.toggle('favorito-ligado', ja);
   }
   $('botao-favorito').onclick = function () {
+    let salvou;
     if (ehFavorito(perfil.id)) {
-      tirarFavorito(perfil.id);
+      salvou = tirarFavorito(perfil.id);
     } else {
-      guardarFavorito({
+      salvou = guardarFavorito({
         perfilId: perfil.id,
         nome: perfil.nome,
-        foto: perfil.foto || '',
         veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
         nota: $('ver-nota').textContent.replace(/^★\s*/, '')
       });
     }
+    if (!salvou && !largando) mostrarAviso('Não salvou', TEXTO_NAO_SALVOU);
     mostrar();
   };
   mostrar();

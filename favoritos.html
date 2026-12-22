@@ -304,6 +304,13 @@
     }
 
     /* Estado vazio */
+    .nota-lista-antiga {
+      margin: 18px 4px 0;
+      color: #9A9A9E;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
     .estado-vazio {
       margin-top: 14px;
       padding: 28px 18px;
@@ -831,6 +838,8 @@
       <h3 id="vazio-titulo">Nenhum favorito salvo</h3>
       <p id="vazio-texto">Toque em "+ Adicionar favorito" para guardar seus motoristas de confiança ou rotas do dia a dia.</p>
     </div>
+
+    <p class="nota-lista-antiga" id="nota-lista-antiga" hidden></p>
   </main>
 
   <div class="barra-inferior">
@@ -999,8 +1008,8 @@
   <script src="comum.js"></script>
   <script>
     (function () {
-      var CHAVE_FAVORITOS = "lite_favoritos_salvos";
       var lugaresDoApp = [];
+      var fotosDasPessoas = {};  // a foto não fica na lista: vem do perfil a cada vez
       var CIDADES_PADRAO_ANTIGAS = [
         "Ibirapitanga",
         "Itamaraty",
@@ -1073,17 +1082,14 @@
       var excluindoId = null;
       var timerToast = null;
 
-      function exemplosIniciais() {
-        return [];
-      }
-
       function idDoLugar(nome) {
         var l = lugaresDoApp.find(function (x) { return x.nome === nome; });
         return l ? l.id : "";
       }
 
       function avatarDe(item) {
-        if (item.foto) return '<div class="avatar-motorista" style="padding:0;overflow:hidden"><img src="' + escaparHTML(item.foto) + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>';
+        var foto = fotosDasPessoas[item.perfilId];
+        if (foto) return '<div class="avatar-motorista" style="padding:0;overflow:hidden"><img data-foto="' + escaparHTML(foto) + '" data-iniciais="' + escaparHTML(gerarIniciais(item.nome)) + '" alt="" style="width:100%;height:100%;object-fit:cover"></div>';
         return '<div class="avatar-motorista">' + escaparHTML(gerarIniciais(item.nome)) + '</div>';
       }
 
@@ -1116,25 +1122,19 @@
         return item.origem + " → " + item.destino;
       }
 
-      function salvar() {
-        try {
-          localStorage.setItem(CHAVE_FAVORITOS, JSON.stringify(favoritos));
-        } catch (e) {}
+      // A lista é da conta que está no aparelho (comum.js). Se não der para guardar,
+      // a tela continua mostrando o que está guardado de verdade.
+      function salvar(nova) {
+        if (!gravarLista("favoritos", nova)) {
+          mostrarToast(TEXTO_NAO_SALVOU);
+          return false;
+        }
+        favoritos = nova;
+        return true;
       }
 
       function carregar() {
-        try {
-          var bruto = localStorage.getItem(CHAVE_FAVORITOS);
-          if (bruto === null) {
-            favoritos = exemplosIniciais();
-            salvar();
-          } else {
-            var parsed = JSON.parse(bruto);
-            favoritos = Array.isArray(parsed) ? parsed : exemplosIniciais();
-          }
-        } catch (e) {
-          favoritos = exemplosIniciais();
-        }
+        favoritos = lerFavoritos();
       }
 
       function svgEstrelaCheia(tam) {
@@ -1226,6 +1226,8 @@
           listaRotas.appendChild(criarCardRota(item));
         });
 
+        porFotos(listaMotoristas);
+
         secaoMotoristas.classList.toggle("oculto", !mostrarMotoristas);
         secaoRotas.classList.toggle("oculto", !mostrarRotas);
 
@@ -1279,6 +1281,7 @@
         }
 
         detalheCorpo.innerHTML = html;
+        porFotos(detalheCorpo);
         document.body.classList.add("sem-rolagem");
         modalDetalhes.classList.add("aberto");
         modalDetalhes.setAttribute("aria-hidden", "false");
@@ -1373,8 +1376,7 @@
 
       function confirmarExclusao() {
         if (!excluindoId) return;
-        favoritos = favoritos.filter(function (f) { return f.id !== excluindoId; });
-        salvar();
+        if (!salvar(favoritos.filter(function (f) { return f.id !== excluindoId; }))) return;
         renderizar();
         fecharExcluir();
         mostrarToast("Removido dos favoritos.");
@@ -1517,18 +1519,11 @@
         }
 
         var eraEdicao = Boolean(editandoId);
-        if (eraEdicao) {
-          for (var i = 0; i < favoritos.length; i++) {
-            if (favoritos[i].id === editandoId) {
-              favoritos[i] = registro;
-              break;
-            }
-          }
-        } else {
-          favoritos.unshift(registro);
-        }
+        var nova = eraEdicao
+          ? favoritos.map(function (f) { return f.id === editandoId ? registro : f; })
+          : [registro].concat(favoritos);
 
-        salvar();
+        if (!salvar(nova)) return;
         renderizar();
         fecharForm();
         mostrarToast(eraEdicao ? "Favorito atualizado!" : "Adicionado aos favoritos!");
@@ -1544,11 +1539,26 @@
 
       carregar();
       renderizar();
+      explicarListaSemDono("favoritos", $("nota-lista-antiga"));
+      // Voltou do perfil de alguém: a lista pode ter mudado lá
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted) { carregar(); renderizar(); }
+      });
+
+      async function buscarFotos() {
+        var ids = favoritos.map(function (f) { return f.perfilId; }).filter(Boolean);
+        if (!ids.length) return;
+        var r = await banco.from("perfil").select("id, foto").in("id", ids);
+        if (r.error) { console.log(r.error); return; }
+        r.data.forEach(function (p) { fotosDasPessoas[p.id] = p.foto; });
+        renderizar();
+      }
 
       // Lugares de verdade nas listas de origem e destino
       (async function () {
         try {
           if (!(await exigirCadastro())) return;
+          buscarFotos();
           lugaresDoApp = await carregarLugares();
           [inputOrigem, inputDestino].forEach(function (sel) {
             sel.innerHTML = "";
