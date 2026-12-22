@@ -7,6 +7,13 @@
   <meta name="theme-color" content="#111111">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
+  <script>
+    // Tamanho da letra escolhido em Acessibilidade (esta tela não carrega o comum.js)
+    try {
+      const tamanho = JSON.parse(localStorage.getItem('lite_acessibilidade_config') || '{}').tamanhoTexto;
+      if (tamanho === 'grande' || tamanho === 'extra') document.documentElement.classList.add('fonte-' + tamanho);
+    } catch (e) { /* sem escolha guardada: letra normal */ }
+  </script>
 </head>
 <body>
   <header class="topo topo-com-voltar">
@@ -15,39 +22,83 @@
   </header>
 
   <main class="pagina texto-longo">
-    <p>Esta política explica, de forma simples, quais dados o app guarda e por quê, como pede a LGPD (Lei Geral de Proteção de Dados).</p>
+    <p>Esta página explica quais dados o app usa, para quê, quem vê, onde ficam e por quanto tempo.</p>
 
-    <h2>O que guardamos</h2>
+    <h2>O que guardamos e para quê</h2>
     <ul>
-      <li><strong>Do login com Google:</strong> seu e-mail e um código de identificação.</li>
-      <li><strong>Do perfil:</strong> nome, foto, telefone com WhatsApp e, se você dirige, o veículo.</li>
-      <li><strong>Do uso:</strong> viagens, pedidos, reservas, mensagens da conversa, alertas de viagem, avaliações, denúncias e bloqueios.</li>
-      <li>A data em que você confirmou ter 18 anos e aceitou os termos.</li>
+      <li><strong>Login com Google:</strong> seu e-mail e um código de identificação, para reconhecer sua conta.</li>
+      <li><strong>Perfil:</strong> nome, foto, descrição, telefone e, se você dirige, o veículo. Servem para as pessoas saberem com quem vão viajar.</li>
+      <li><strong>Uso do app:</strong> viagens, pedidos, reservas, mensagens e fotos das conversas, alertas de viagem, avaliações, denúncias, bloqueios, encomendas e avisos.</li>
+      <li><strong>Regras de uso:</strong> a data em que você confirmou ter 18 anos e aceitou os termos.</li>
     </ul>
 
     <h2>Quem vê o quê</h2>
     <ul>
-      <li>Nome, foto, nota e veículo aparecem para quem está logado no app.</li>
-      <li><strong>Seu telefone nunca aparece em mural nem em perfil.</strong> Ele só é mostrado à outra pessoa depois que uma reserva entre vocês for aceita, para combinarem pelo WhatsApp.</li>
-      <li>Denúncias só são vistas pelo responsável pelo app.</li>
+      <li><strong>Perfil:</strong> nome, foto, descrição, veículo, nota e número de viagens aparecem para quem entrou no app com uma conta.</li>
+      <li><strong>Escolhas públicas:</strong> "Apoio na viagem" e "Som no carro" aparecem no perfil só se você tocar para mostrar. Letra grande, contraste e as outras preferências ficam só no aparelho.</li>
+      <li><strong>Fotos de perfil e de encomendas:</strong> quem tiver o link direto da foto consegue abrir, mesmo sem conta.</li>
+      <li><strong>Telefone:</strong> não aparece no mural nem no perfil. A outra pessoa só vê depois que uma reserva entre vocês é aceita. Continua vendo depois da viagem, enquanto a reserva existir como aceita. Se a reserva for cancelada, o app para de mostrar.</li>
+      <li><strong>Telefone em encomendas:</strong> quando alguém aceita levar uma encomenda, quem manda e quem leva veem o telefone um do outro. O telefone de quem recebe aparece para quem leva.</li>
+      <li><strong>Conversas:</strong> só você e a outra pessoa da reserva. O moderador só lê uma mensagem se ela for denunciada.</li>
+      <li><strong>Avaliações:</strong> o app mostra só a média. Elas não são anônimas: fica registrado quem avaliou.</li>
+      <li><strong>Denúncias:</strong> só o moderador lê.</li>
     </ul>
 
-    <p>As mensagens da conversa só são vistas por você e pela outra pessoa da reserva. O moderador só vê uma mensagem se ela for denunciada.</p>
+    <h2>Localização e mapas</h2>
+    <p>O app só lê a posição do aparelho se você permitir. Estes serviços de fora recebem pedidos do seu aparelho. O app não manda seu nome, mas eles recebem o endereço de internet (IP), como em qualquer site.</p>
+    <ul>
+      <li><strong>Mapa do Início (Esri):</strong> as imagens de satélite vêm da Esri. O ponto azul é desenhado no aparelho. O app não manda sua posição escrita, mas o mapa vai até onde você está e pede as imagens daquela região.</li>
+      <li><strong>"Usar minha localização" (OpenStreetMap):</strong> quando o app precisa descobrir o bairro, a posição do aparelho vai para o serviço Nominatim, do OpenStreetMap.</li>
+      <li><strong>"Estou nesse lugar agora" (OSRM):</strong> ao cadastrar outro lugar, uma posição aproximada (cerca de 1 km) e a posição das cidades vão para o serviço OSRM, que calcula a distância pela estrada.</li>
+      <li><strong>Previsão do tempo (Open-Meteo):</strong> recebe a posição da cidade de saída da viagem, não a do seu aparelho.</li>
+      <li><strong>"Abrir no GPS":</strong> manda o ponto da viagem para o aplicativo de mapa que você escolher.</li>
+    </ul>
+    <p><strong>Lugar que você cadastra:</strong> o nome fica guardado e qualquer pessoa pode ver, mesmo sem conta. Se você marcar "Estou nesse lugar agora", a posição aproximada também. Não escreva o endereço da sua casa no nome.</p>
+
+    <h2>Suporte</h2>
+    <ul>
+      <li>As mensagens de suporte são enviadas pelo seu WhatsApp. O app abre a conversa com o texto pronto, e é você quem envia.</li>
+      <li>Uma cópia do texto fica só neste aparelho, separada para cada conta, com no máximo 20 textos. Ela sai quando você exclui a conta neste aparelho.</li>
+      <li>Textos antigos, de antes dessa separação, não aparecem mais no app, mas podem continuar guardados no aparelho.</li>
+      <li>"Limpar rascunho" apaga só o que você está escrevendo. Não apaga o histórico nem o que já foi enviado.</li>
+    </ul>
+
+    <h2>O que fica no seu aparelho</h2>
+    <ul>
+      <li><strong>Arquivos do app e últimas telas:</strong> para abrir sem internet. As últimas telas são apagadas quando você sai ou exclui a conta. Os arquivos do app continuam.</li>
+      <li><strong>Endereços achados pela localização:</strong> no máximo 20. Cada um é usado de novo por até 30 dias. Depois disso o app não usa mais, mas ele pode continuar guardado até ser trocado por outro.</li>
+      <li><strong>Favoritos, endereços salvos, viagens escondidas do histórico e preferências:</strong> continuam no aparelho depois de sair ou de excluir a conta. Quem usar o app no mesmo aparelho pode ver.</li>
+    </ul>
+    <p>Para apagar tudo do aparelho, limpe os dados deste site nas configurações do navegador.</p>
+
+    <h2>Avisos no celular</h2>
+    <p>Se você ligar os avisos, eles passam pelo serviço de notificações do seu navegador (no Chrome, o do Google). O texto pode ter o primeiro nome da outra pessoa e o começo da mensagem.</p>
 
     <h2>Por quanto tempo</h2>
-    <p>Viagens, pedidos e reservas com mais de 12 meses são apagados.</p>
+    <ul>
+      <li><strong>Viagens, reservas, conversas e pedidos:</strong> nosso compromisso é apagar depois de 12 meses. A limpeza automática ainda não está ligada. Até ela ser ligada, esses registros continuam guardados.</li>
+      <li>Denúncia aberta e outros casos que precisam de análise podem fazer um registro ficar por mais tempo.</li>
+      <li><strong>Encomendas, avaliações e denúncias:</strong> ainda não têm prazo automático para sair.</li>
+      <li>Você pode pedir a exclusão antes disso ao responsável pelo app.</li>
+    </ul>
 
-    <h2>Excluir seus dados</h2>
-    <p>Na tela de perfil, o botão "Excluir minha conta" apaga seu perfil, telefone, veículo, viagens e pedidos. Avaliações e denúncias que você fez continuam, mas sem o seu nome.</p>
-    <p>Se a conta estiver suspensa quando for excluída, guardamos por até 12 meses só um código feito a partir do login, sem nome, e-mail ou telefone. Ele serve para a suspensão continuar valendo se a pessoa voltar.</p>
+    <h2>Excluir sua conta</h2>
+    <p>Use o botão "Excluir minha conta", na tela de perfil. Com uma viagem confirmada, o app não deixa excluir: cancele antes ou espere 12 horas depois da saída.</p>
+    <ul>
+      <li><strong>É apagado do app:</strong> perfil, telefone, veículo, viagens, pedidos, reservas, conversas, alertas e as encomendas que você pediu para levar. Também saem as avaliações e denúncias que você recebeu.</li>
+      <li><strong>Some também para a outra pessoa:</strong> as reservas e conversas que ela teve com você.</li>
+      <li><strong>Fica sem o seu nome:</strong> avaliações e denúncias que você fez, encomendas que você levou para outra pessoa, lugares que você cadastrou e o registro das ações do moderador.</li>
+      <li><strong>Pode ficar por um tempo:</strong> avisos que outras pessoas já receberam podem ter seu primeiro nome.</li>
+      <li><strong>Fotos:</strong> são apagadas logo depois. Se a internet falhar, uma limpeza automática tenta de novo.</li>
+      <li><strong>Conta suspensa:</strong> guardamos por até 12 meses um código feito a partir do login, sem nome, e-mail ou telefone. Assim a suspensão continua valendo se a pessoa voltar.</li>
+    </ul>
+    <p>O app não consegue apagar o que já saiu dele, como mensagens no WhatsApp, fotos salvas por outra pessoa ou cópias no aparelho dela.</p>
 
     <h2>Onde ficam os dados</h2>
-    <p>No Supabase, um serviço de banco de dados na internet. O app não vende nem repassa seus dados a ninguém.</p>
-    <p>Quando você toca em "Usar minha localização", o app manda a posição do aparelho (sem seu nome) para o OpenStreetMap, só para descobrir o bairro. Essa posição não é guardada pelo app.</p>
-    <p>O mapa da tela de início é carregado dos servidores do OpenStreetMap. Para isso, o seu aparelho pede as partes do mapa a esses servidores, como acontece em qualquer site com mapa. O app não manda seu nome nem sua posição. Se a localização do aparelho estiver liberada, o mapa mostra um ponto azul onde você está. Essa posição fica só no seu aparelho e não é enviada nem guardada pelo app.</p>
+    <p>O banco de dados e as fotos ficam no Supabase. O login é feito pelo Google e as páginas do app ficam no GitHub. O app não vende seus dados. Eles só passam pelos serviços citados nesta página, para o app funcionar.</p>
 
     <h2>Contato</h2>
-    <p>Para pedir qualquer coisa sobre os seus dados, fale com o responsável pelo app: <strong id="contato"></strong></p>
+    <p>A Lei Geral de Proteção de Dados (LGPD) dá a você direitos sobre os seus dados. Para ver, corrigir ou apagar, fale com o responsável pelo app: <strong id="contato"></strong></p>
   </main>
 
   <script src="config.js"></script>

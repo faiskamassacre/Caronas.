@@ -7,6 +7,13 @@
   <meta name="theme-color" content="#111111">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
+  <script>
+    // Tamanho da letra escolhido em Acessibilidade (esta tela não carrega o comum.js)
+    try {
+      const tamanho = JSON.parse(localStorage.getItem('lite_acessibilidade_config') || '{}').tamanhoTexto;
+      if (tamanho === 'grande' || tamanho === 'extra') document.documentElement.classList.add('fonte-' + tamanho);
+    } catch (e) { /* sem escolha guardada: letra normal */ }
+  </script>
 </head>
 <body>
   <header class="topo topo-com-voltar">
@@ -38,12 +45,13 @@
     <p>O responsável pelo app analisa as denúncias e pode avisar ou suspender contas que não seguem estas regras.</p>
 
     <h2>Excluir a conta</h2>
-    <p>Você pode excluir sua conta a qualquer momento, na tela de perfil.</p>
+    <p>Você pode excluir sua conta na tela de perfil. Se tiver uma viagem confirmada, cancele antes ou espere 12 horas depois da saída. A <a href="privacidade.html">política de privacidade</a> explica o que é apagado e o que fica.</p>
 
     <p><a href="privacidade.html">Ler a política de privacidade</a></p>
 
     <h2>Créditos</h2>
-    <p>Mapas, endereços e lista de povoados: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (licença ODbL).<br>
+    <p>Imagens de satélite do Início: Powered by <a href="https://www.esri.com">Esri</a>. Fontes: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN e a comunidade de usuários de GIS.<br>
+    Mapa sem internet, traçado da estrada, endereços e lista de povoados: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (licença ODbL).<br>
     Distâncias de estrada: calculadas com o <a href="https://routing.openstreetmap.de/about.html">OSRM</a> (servidor da FOSSGIS).<br>
     Nomes dos distritos: <a href="https://servicodados.ibge.gov.br/api/docs/localidades">IBGE</a>.<br>
     Previsão do tempo: <a href="https://open-meteo.com/">Open-Meteo.com</a> (licença CC BY 4.0).<br>
