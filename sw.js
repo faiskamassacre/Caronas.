@@ -122,7 +122,7 @@ self.addEventListener('message', function (evento) {
 self.addEventListener('activate', function (evento) {
   evento.waitUntil(
     caches.keys().then(function (nomes) {
-      return Promise.all(nomes.filter(function (n) { return n !== VERSAO && n !== DADOS; })
+      return Promise.all(nomes.filter(function (n) { return n !== VERSAO && n !== DADOS && n !== AVISOS; })
         .map(function (n) { return caches.delete(n); }));
     })
   );
@@ -240,15 +240,31 @@ self.addEventListener('push', function (evento) {
     tag: 'aviso-' + (dados.id || Date.now()),
     data: { link: dados.link || 'avisos.html' }
   };
-  evento.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
+  evento.waitUntil(avisoPodeAparecer().then(function (pode) {
+    if (!pode) return;
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
       // Com o app aberto na frente, o aviso já aparece dentro dele
       const aberto = janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; });
       if (aberto) return;
       return self.registration.showNotification(titulo, opcoes);
-    })
-  );
+    });
+  }));
 });
+
+// Só mostra o aviso se as notificações foram ligadas pela conta que está no aparelho agora.
+// Cobre o que chega atrasado depois de sair ou trocar de conta.
+const AVISOS = 'caronas-avisos';
+async function avisoPodeAparecer() {
+  const dono = await caches.match('dono-dos-avisos', { cacheName: AVISOS });
+  const agora = await caches.match('conta-do-aparelho', { cacheName: DADOS });
+  if (!agora) return false;  // ninguém entrou
+  if (!dono) return true;    // ligadas antes da v77; o app anota o dono na próxima abertura
+  if (await dono.text() === await agora.text()) return true;
+  // Sobraram de outra conta: desliga de vez
+  const inscricao = await self.registration.pushManager.getSubscription();
+  if (inscricao) await inscricao.unsubscribe();
+  return false;
+}
 
 // Tocar na notificação abre o app na tela certa
 self.addEventListener('notificationclick', function (evento) {

@@ -22,6 +22,7 @@ function contaDoAparelho() {
 let contaDaTela = contaDoAparelho();
 let saindo = false;    // esta tela está encerrando a própria sessão e ainda vai dar um recado
 let largando = false;
+let encerrada = false; // o login desta tela já foi encerrado: nada dela mexe mais no login do aparelho
 // Acessibilidade e Multimídia só têm escolhas da pessoa e já se atualizam sozinhas na troca
 const TROCA_SOZINHA = document.documentElement.dataset.troca === 'sozinha';
 
@@ -96,8 +97,25 @@ async function pedirAoBanco(endereco, opcoes) {
   return resposta;
 }
 
+// Onde a biblioteca guarda o login. Uma resposta atrasada desta tela (renovar ou sair) não
+// recria o login que já foi encerrado nem mexe no login de quem entrou depois.
+function loginEhDestaTela(chave) {
+  if (chave !== CHAVE_DO_LOGIN) return true;
+  return !encerrada && (!contaDaTela || contaDoAparelho() === contaDaTela);
+}
+const guardaDoLogin = {
+  getItem: function (chave) { return localStorage.getItem(chave); },
+  setItem: function (chave, valor) { if (loginEhDestaTela(chave)) localStorage.setItem(chave, valor); },
+  removeItem: function (chave) {
+    if (!loginEhDestaTela(chave)) return;
+    localStorage.removeItem(chave);
+    if (saindo && chave === CHAVE_DO_LOGIN) encerrada = true;
+  }
+};
+
 // Ligação com o banco (Supabase)
-const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, { global: { fetch: pedirAoBanco } });
+const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA,
+  { auth: { storage: guardaDoLogin }, global: { fetch: pedirAoBanco } });
 
 // ---------- Login vencido ----------
 // O login vale 1 hora e a biblioteca o renova pela internet. Enquanto a renovação não vem:
@@ -245,8 +263,7 @@ async function exigirCadastro() {
   const perfil = await meuPerfil(usuario);
   if (!perfil) { location.href = 'cadastro.html'; return null; }
   if (perfil.suspenso) {
-    saindo = true;
-    await banco.auth.signOut();
+    await encerrarConta();
     await mostrarAviso('Conta suspensa', 'Sua conta foi suspensa pelo moderador e não pode mais entrar no app.');
     location.href = './';
     return null;
@@ -256,15 +273,36 @@ async function exigirCadastro() {
 }
 
 async function sair() {
-  saindo = true;
-  await desligarAvisosNoCelular();
-  // Sem sinal ou sem resposta, o signOut não termina: tira o login do aparelho mesmo assim
-  if (navigator.onLine) {
-    await Promise.race([banco.auth.signOut(), new Promise(function (resolver) { setTimeout(resolver, 5000); })]);
-  }
-  localStorage.removeItem(CHAVE_DO_LOGIN);
-  await apagarDadosGuardados();
+  await encerrarConta();
   location.href = './';
+}
+
+// Espera a promessa terminar, dar erro ou passar do prazo, o que vier primeiro
+function ateOPrazo(promessa, ms) {
+  return new Promise(function (resolver) {
+    const tempo = setTimeout(resolver, ms);
+    promessa.catch(function (erro) { console.log(erro); }).then(function () { clearTimeout(tempo); resolver(); });
+  });
+}
+
+// Encerra a conta neste aparelho em até 5 segundos ao todo, com ou sem internet:
+//   - até 3,5 segundos para avisar o servidor (notificações e login)
+//   - até 1 segundo para apagar o que está no aparelho
+// O que o servidor não confirmar não segura a saída.
+async function encerrarConta() {
+  saindo = true;
+  const avisos = Promise.all([desligarAvisosNoCelular(), fecharNotificacoes()]);
+  if (navigator.onLine) {
+    // Desligar as notificações no banco precisa do login. O signOut espera por isso, mas só até
+    // 2 segundos. "local": encerra só o login deste aparelho. O padrão encerra todos os da
+    // pessoa e, se chegasse atrasado, derrubaria o login novo de quem saiu e entrou de novo.
+    const login = ateOPrazo(avisos, 2000).then(function () { return banco.auth.signOut({ scope: 'local' }); });
+    await ateOPrazo(Promise.all([avisos, login]), 3500);
+  } else await ateOPrazo(avisos, 1000);
+  // Se o signOut já tirou o login, o que estiver no aparelho agora é de quem entrou em outra aba
+  if (!encerrada && contaDoAparelho() === contaDaTela) localStorage.removeItem(CHAVE_DO_LOGIN);
+  encerrada = true;
+  if (!contaDoAparelho()) await ateOPrazo(apagarDadosGuardados(), 1000);
 }
 
 // Apaga os dados do banco guardados para uso sem sinal (ao sair ou trocar de conta)
@@ -303,8 +341,9 @@ async function anotarContaParaUsoSemSinal() {
   });
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
-    saindo = false;
     largando = false;
+    if (encerrada) { largarTela(); return; }
+    saindo = false;
     if (conferirConta()) document.documentElement.style.visibility = '';
   });
   window.addEventListener('focus', conferirConta);
@@ -312,7 +351,7 @@ async function anotarContaParaUsoSemSinal() {
   document.addEventListener('visibilitychange', conferirConta);
 })();
 banco.auth.onAuthStateChange(function (evento) {
-  if (evento === 'SIGNED_OUT') apagarDadosGuardados();
+  if (evento === 'SIGNED_OUT' && !contaDoAparelho()) apagarDadosGuardados();
   conferirConta();
 });
 
@@ -1566,6 +1605,18 @@ function avisosNoCelularFuncionam() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+// De que conta são as notificações ligadas neste aparelho. O sw.js confere antes de mostrar.
+// '': de ninguém (a conta saiu). null: ligadas antes da v77, ainda sem essa anotação.
+const DONO_DOS_AVISOS = 'caronas-avisos';  // o mesmo nome do sw.js
+async function donoDosAvisos() {
+  const recado = await caches.match('dono-dos-avisos', { cacheName: DONO_DOS_AVISOS });
+  return recado ? recado.text() : null;
+}
+async function anotarDonoDosAvisos(conta) {
+  const caixa = await caches.open(DONO_DOS_AVISOS);
+  await caixa.put('dono-dos-avisos', new Response(conta));
+}
+
 // 'nao-funciona' | 'bloqueado' | 'ligado' | 'desligado'
 async function situacaoDosAvisosNoCelular() {
   if (!avisosNoCelularFuncionam()) return 'nao-funciona';
@@ -1573,7 +1624,9 @@ async function situacaoDosAvisosNoCelular() {
   try {
     const registro = await navigator.serviceWorker.getRegistration();
     const inscricao = registro && await registro.pushManager.getSubscription();
-    return inscricao && Notification.permission === 'granted' ? 'ligado' : 'desligado';
+    const dono = await donoDosAvisos();
+    const minha = dono === null || dono === contaDaTela;
+    return inscricao && minha && Notification.permission === 'granted' ? 'ligado' : 'desligado';
   } catch (erro) { console.log(erro); return 'desligado'; }
 }
 
@@ -1626,14 +1679,24 @@ async function ligarAvisosNoCelular(silencioso) {
     return false;
   }
   try {
+    const conta = contaDaTela;
     const registro = await navigator.serviceWorker.ready;
-    const chave = await chaveDeEnvio();
     let inscricao = await registro.pushManager.getSubscription();
+    // Ficou de outra conta: não aproveita o endereço de entrega, que ainda pode receber o que
+    // era dela
+    if (inscricao && !await avisosSaoDaConta(inscricao, conta)) {
+      if (!await inscricao.unsubscribe()) throw new Error('Não consegui desligar as notificações da conta anterior.');
+      inscricao = null;
+    }
     if (!inscricao && silencioso) return false; // sem pedido da pessoa, não liga nada novo
+    const chave = await chaveDeEnvio();
     if (inscricao && !mesmaChave(inscricao, chave)) { await inscricao.unsubscribe(); inscricao = null; }
     if (!inscricao) {
       inscricao = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ParaBytes(chave) });
     }
+    // A pessoa saiu enquanto ligava: não deixa nada ligado
+    if (saindo || contaDoAparelho() !== conta) { await inscricao.unsubscribe(); return false; }
+    await anotarDonoDosAvisos(conta);
     const j = inscricao.toJSON();
     const { error } = await banco.rpc('guardar_aparelho_push',
       { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
@@ -1646,23 +1709,43 @@ async function ligarAvisosNoCelular(silencioso) {
   }
 }
 
-// Desliga os avisos neste aparelho (também usado ao sair da conta)
+async function avisosSaoDaConta(inscricao, conta) {
+  const dono = await donoDosAvisos();
+  if (dono !== null) return dono === conta;
+  // Ligadas antes da v77: o banco só mostra a cada pessoa os aparelhos dela
+  const { data, error } = await banco.from('push_inscricao').select('id').eq('endpoint', inscricao.endpoint);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+// Desliga os avisos neste aparelho (também usado ao sair da conta). O aparelho e o banco são
+// desligados ao mesmo tempo: um não espera o outro. Se o banco não responder, o endereço de
+// entrega já não existe, e o enviar-push apaga a linha quando tentar usar.
 async function desligarAvisosNoCelular() {
   try {
     if (!avisosNoCelularFuncionam()) return;
+    await anotarDonoDosAvisos('');
     const registro = await navigator.serviceWorker.getRegistration();
     const inscricao = registro && await registro.pushManager.getSubscription();
     if (!inscricao) return;
-    await banco.from('push_inscricao').delete().eq('endpoint', inscricao.endpoint);
-    await inscricao.unsubscribe();
+    const noBanco = Promise.resolve(banco.from('push_inscricao').delete().eq('endpoint', inscricao.endpoint));
+    await Promise.all([ateOPrazo(noBanco, 4000), ateOPrazo(inscricao.unsubscribe(), 4000)]);
   } catch (erro) { console.log(erro); }
+}
+
+// Ao sair, tira da barra do celular as notificações da conta
+async function fecharNotificacoes() {
+  if (!avisosNoCelularFuncionam()) return;
+  const registro = await navigator.serviceWorker.getRegistration();
+  if (registro) (await registro.getNotifications()).forEach(function (n) { n.close(); });
 }
 
 // Uma vez por dia, confere se o aparelho ligado continua certo no banco (sem perguntar nada)
 async function conferirAvisosNoCelular() {
   if (!avisosNoCelularFuncionam() || Notification.permission !== 'granted') return;
   const ultima = Number(localStorage.getItem('caronas-push-conferido') || 0);
-  if (Date.now() - ultima < 24 * 60 * 60 * 1000) return;
+  // Se não está anotado que são desta conta, confere já
+  if (await donoDosAvisos() === contaDaTela && Date.now() - ultima < 24 * 60 * 60 * 1000) return;
   await ligarAvisosNoCelular(true);
 }
 

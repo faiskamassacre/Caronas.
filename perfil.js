@@ -157,12 +157,8 @@ $('botao-excluir').addEventListener('click', async function () {
 
   // Daqui em diante a conta não existe mais. Uma falha não pode parecer que a exclusão
   // não aconteceu: as fotos que sobrarem são apagadas pelo Supabase (função limpar-fotos).
-  await Promise.all([comPrazo(apagarMinhasFotos()), comPrazo(desligarAvisosNoCelular())]);
-  saindo = true;
-  await comPrazo(banco.auth.signOut({ scope: 'local' }));
-  // Sem sinal, o signOut não consegue terminar: tira o login do aparelho mesmo assim
-  localStorage.removeItem(CHAVE_DO_LOGIN);
-  await apagarDadosGuardados();
+  await comPrazo(apagarMinhasFotos());
+  await encerrarConta();
   localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
   localStorage.removeItem('lite_suporte_textos_' + eu.usuario.id);  // suporte.html
   apagarListasDaConta(eu.usuario.id);
