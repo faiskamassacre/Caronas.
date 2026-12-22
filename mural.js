@@ -14,13 +14,29 @@ let eu = null;
 let lugares = [];
 let niveis = {};
 
+$('mb-publicar').addEventListener('click', () => $('mb-opcoes').showModal());
+function alternarFiltros() {
+  const painel = $('mb-painel');
+  painel.hidden = !painel.hidden;
+  for (const id of ['mb-dia', 'mb-filtros']) {
+    $(id).setAttribute('aria-expanded', String(!painel.hidden));
+  }
+}
+$('mb-filtros').addEventListener('click', alternarFiltros);
+$('mb-dia').addEventListener('click', alternarFiltros);
+$('mb-limpar').addEventListener('click', limparFiltros);
+if (TIPO === 'coisas') $('mb-painel').hidden = false;
+for (const id of ['mb-dia', 'mb-filtros']) {
+  $(id).setAttribute('aria-expanded', String(!$('mb-painel').hidden));
+}
+
 (async function comecar() {
   if (TIPO === 'viagens') {
-    $('titulo').textContent = 'Preciso de carona';
+    $('titulo').textContent = 'Próximas viagens';
     $('subtitulo').textContent = 'Viagens oferecidas pelos motoristas';
     document.title = 'Viagens · Lite Caronas';
   } else if (TIPO === 'pedidos') {
-    $('titulo').textContent = 'Quem precisa de carona';
+    $('titulo').textContent = 'Pedidos de carona';
     $('subtitulo').textContent = 'Pedidos dos passageiros';
     document.title = 'Pedidos · Lite Caronas';
   } else {
@@ -96,6 +112,8 @@ function limparFiltros() {
   $('destino').value = '';
   $('data').value = '';
   $('busca').value = '';
+  ultimaBusca = '';
+  $('ordem').value = 'proximas';
   carregar();
 }
 
@@ -151,6 +169,9 @@ async function carregar() {
   }
   const filtro = lerFiltro();
 
+  $('mb-dia').textContent = (filtro.dia ? filtro.dia.split('-').reverse().join('/') : 'Todos os dias') + ' ⌄';
+  $('mb-filtros').classList.toggle('com-filtro', !!(filtro.origem || filtro.destino || filtro.dia || filtro.ordem === 'recentes'));
+  if (TIPO === 'viagens') $('titulo').textContent = filtro.dia ? 'Viagens' : 'Próximas viagens';
   // Guarda o filtro na URL (para o botão voltar e para compartilhar)
   const url = new URL(location.href);
   url.searchParams.set('tipo', TIPO);
@@ -378,6 +399,7 @@ async function buscarViagens(filtro, cursor) {
 function cartaoViagem(v, filtro) {
   const quando = new Date(v.data_hora);
   const li = criarCartao(v.perfil);
+  linha(li, 'mb-vagas', v.vagas_livres + (v.vagas_livres === 1 ? ' vaga' : ' vagas'));
   const corpo = li.querySelector('.cartao-corpo');
 
   linha(corpo, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
@@ -389,8 +411,7 @@ function cartaoViagem(v, filtro) {
     quando.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
     quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
   linha(corpo, 'cartao-info',
-    (v.veiculo ? NOMES_VEICULO[v.veiculo.tipo] + ' · ' : '') +
-    v.vagas_livres + (v.vagas_livres === 1 ? ' vaga livre' : ' vagas livres') +
+    (v.veiculo ? NOMES_VEICULO[v.veiculo.tipo] || 'Veículo' : 'Carona') +
     (v.leva_carga ? ' · leva carga' : ''));
   linha(corpo, 'cartao-preco', v.preco_vaga != null ? dinheiro(v.preco_vaga) + ' por vaga' : 'Preço a combinar');
   if (usaParada) {
@@ -406,8 +427,11 @@ function cartaoViagem(v, filtro) {
   // Leva a busca junto, para a tela já abrir com o trecho da pessoa
   botao.href = 'viagem.html?id=' + v.id + (filtro.origem ? '&origem=' + filtro.origem : '') +
     (filtro.destino ? '&destino=' + filtro.destino : '');
-  botao.textContent = 'Ver detalhes';
-  li.appendChild(botao);
+  botao.textContent = 'Ver viagem →';
+  const rodape = document.createElement('div');
+  rodape.className = 'mb-rodape';
+  rodape.append(corpo.querySelector('.cartao-preco'), botao);
+  li.appendChild(rodape);
   return li;
 }
 
@@ -430,19 +454,22 @@ async function buscarPedidos(filtro, cursor) {
 
 function cartaoPedido(p) {
   const li = criarCartao(p.perfil);
+  linha(li, 'mb-vagas', p.vagas + (p.vagas === 1 ? ' vaga' : ' vagas'));
   const corpo = li.querySelector('.cartao-corpo');
   linha(corpo, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
   linha(corpo, 'cartao-info',
-    new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
-    p.vagas + (p.vagas === 1 ? ' vaga' : ' vagas') + (p.leva_carga ? ' · leva carga' : ''));
+    new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + (p.leva_carga ? ' · leva carga' : ''));
   if (p.observacoes) linha(corpo, 'cartao-obs', '“' + p.observacoes + '”');
   linha(corpo, 'cartao-preco', p.valor_oferecido != null ? 'Oferece ' + dinheiro(p.valor_oferecido) + ' por vaga' : 'Valor a combinar');
 
   const botao = document.createElement('a');
   botao.className = 'botao-ok botao-link botao-cartao';
   botao.href = 'oferecer.html?pedido=' + p.id;
-  botao.textContent = 'Oferecer vaga';
-  li.appendChild(botao);
+  botao.textContent = 'Oferecer carona';
+  const rodape = document.createElement('div');
+  rodape.className = 'mb-rodape';
+  rodape.append(corpo.querySelector('.cartao-preco'), botao);
+  li.appendChild(rodape);
   return li;
 }
 
