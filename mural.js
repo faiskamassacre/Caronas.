@@ -11,6 +11,7 @@ const NOMES_TAMANHO = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
+let meuId = null;
 let lugares = [];
 let niveis = {};
 
@@ -50,9 +51,17 @@ for (const id of ['mb-dia', 'mb-filtros']) {
   // Busca e ordem valem para viagens e pedidos
   if (TIPO === 'coisas') document.querySelectorAll('.nao-coisas').forEach(function (el) { el.hidden = true; });
   try {
+    // O perfil, os lugares e a primeira página não dependem um do outro: vêm ao mesmo tempo.
+    // Nada aparece antes de o cadastro ser conferido.
+    const usuario = await usuarioDaTela();
+    if (!usuario) { location.href = 'entrar.html'; return; }
+    const vindoLugares = carregarLugares();
+    vindoLugares.catch(function () {});  // se falhar, o erro aparece no await abaixo
+    meuId = usuario.id;
+    adiantarPrimeiraPagina();
     eu = await exigirCadastro();
     if (!eu) return;
-    lugares = await carregarLugares();
+    lugares = await vindoLugares;
     preencherLugares($('origem'), lugares);
     preencherLugares($('destino'), lugares);
     $('origem').options[0].textContent = 'Qualquer lugar';
@@ -238,7 +247,10 @@ function mostrarProcurando(p) {
 }
 
 // Depois de uma falha: continua do mesmo ponto, sem perder o que já apareceu
-function tentarDeNovo() { return pagina ? buscarMais(pagina) : carregar(); }
+function tentarDeNovo() {
+  if (navigator.onLine && loginVencido()) { location.reload(); return; }  // o filtro está no endereço
+  return pagina ? buscarMais(pagina) : carregar();
+}
 
 function lerFiltro() {
   const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
@@ -266,9 +278,6 @@ async function carregarLote(p) {
     const linhas = await buscarPagina(p.filtro, p.cursor);
     if (p !== pagina) return;
     const itens = filtrarItens(linhas, p.filtro).filter(function (i) { return !p.vistos.has(i.id); });
-    const notas = itens.length ? await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; })) : {};
-    if (p !== pagina) return;
-    Object.assign(niveis, notas);
     itens.forEach(function (item) {
       p.vistos.add(item.id);
       $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, p.filtro)
@@ -278,11 +287,43 @@ async function carregarLote(p) {
     p.mostrados += itens.length;
     if (linhas.length) p.cursor = linhas[linhas.length - 1];
     if (linhas.length < PAGINA || TIPO === 'coisas') p.acabou = true;  // coisas: vem tudo de uma vez
-    if (itens.length) mostrarProcurando(p);
+    if (itens.length) { mostrarProcurando(p); mostrarNotas(p, itens); }
   }
 }
 
+// As estrelas chegam logo depois dos cartões, para a pessoa não esperar por elas
+async function mostrarNotas(p, itens) {
+  const notas = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
+  if (p !== pagina) return;
+  Object.assign(niveis, notas);
+  $('lista').querySelectorAll('small[data-nota]').forEach(function (nota) {
+    if (!itens.some(function (i) { return i.perfil && i.perfil.id === nota.dataset.nota; })) return;
+    nota.textContent = textoDaPessoa(niveis[nota.dataset.nota]);
+    nota.removeAttribute('data-nota');
+  });
+}
+
+// A primeira página é pedida junto com o perfil e os lugares, com o filtro que está no endereço.
+// Só é usada se o filtro da tela for o mesmo na hora de mostrar.
+let adiantada = null;
+function adiantarPrimeiraPagina() {
+  if (TIPO === 'coisas' || !navigator.onLine) return;
+  const texto = (parametros.get('q') || '').trim();
+  const filtro = {
+    origem: Number(parametros.get('origem')) || null,
+    destino: Number(parametros.get('destino')) || null,
+    dia: parametros.get('data') || '',
+    texto: texto.length >= 2 ? texto : '',
+    ordem: parametros.get('ordem') === 'recentes' ? 'recentes' : 'proximas'
+  };
+  adiantada = { filtro: JSON.stringify(filtro), linhas: buscarPagina(filtro, null) };
+  adiantada.linhas.catch(function () {});  // se falhar, o erro aparece quando a página for usada
+}
+
 function buscarPagina(filtro, cursor) {
+  const pronta = adiantada;
+  adiantada = null;
+  if (pronta && !cursor && pronta.filtro === JSON.stringify(filtro)) return pronta.linhas;
   return TIPO === 'viagens' ? buscarViagens(filtro, cursor)
     : TIPO === 'pedidos' ? buscarPedidos(filtro, cursor) : buscarCoisas(filtro);
 }
@@ -404,7 +445,7 @@ async function buscarViagens(filtro, cursor) {
     .is('cancelada_em', null)
     .gt('vagas_livres', 0)
     .gte('data_hora', agora.toISOString())
-    .neq('motorista', eu.usuario.id);
+    .neq('motorista', meuId);
   if (filtro.dia) {
     const dia = limitesDoDia(filtro.dia);
     consulta = consulta.gte('data_hora', (dia.inicio > agora ? dia.inicio : agora).toISOString()).lt('data_hora', dia.fim.toISOString());
@@ -465,7 +506,7 @@ async function buscarPedidos(filtro, cursor) {
     .select('id, passageiro, origem, destino, data, criado_em, situacao, vagas, valor_oferecido, leva_carga, observacoes, perfil(id, nome, foto)')
     .eq('situacao', 'aberto')
     .gte('data', dataLocal(new Date()))
-    .neq('passageiro', eu.usuario.id);
+    .neq('passageiro', meuId);
   if (filtro.dia) consulta = consulta.eq('data', filtro.dia);
   if (filtro.origem) consulta = consulta.eq('origem', filtro.origem);
   if (filtro.destino) consulta = consulta.eq('destino', filtro.destino);
@@ -502,7 +543,7 @@ async function buscarCoisas(filtro) {
     .select('id, remetente, origem, destino, data, descricao, tamanho, foto, quem_recebe, onde_entregar, valor, perfil:perfil!encomenda_remetente_fkey(id, nome, foto)')
     .eq('situacao', 'aberta')
     .gte('data', dataLocal(new Date()))
-    .neq('remetente', eu.usuario.id)
+    .neq('remetente', meuId)
     .order('data')
     .order('criada_em')
     .limit(200);
@@ -580,7 +621,10 @@ function criarCartao(perfil) {
   const nome = document.createElement('strong');
   nome.textContent = perfil ? perfil.nome : 'Pessoa';
   const nota = document.createElement('small');
-  nota.textContent = textoDaPessoa(perfil && niveis[perfil.id]);
+  if (perfil && !niveis[perfil.id]) {
+    nota.dataset.nota = perfil.id;     // mostrarNotas preenche
+    nota.textContent = '\u00a0';
+  } else nota.textContent = textoDaPessoa(perfil && niveis[perfil.id]);
   nomes.appendChild(nome);
   nomes.appendChild(nota);
   topo.appendChild(foto);

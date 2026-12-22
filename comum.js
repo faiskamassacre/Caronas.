@@ -11,11 +11,13 @@ const PASTA_DO_APP = new URL('./', location.href).href;
 // Quem está com a sessão aberta no aparelho agora (null: ninguém). Lê direto do aparelho:
 // responde na hora e funciona sem internet.
 const CHAVE_DO_LOGIN = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+function loginGuardado() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_DO_LOGIN) || 'null'); }
+  catch (erro) { return null; }
+}
 function contaDoAparelho() {
-  try {
-    const sessao = JSON.parse(localStorage.getItem(CHAVE_DO_LOGIN) || 'null');
-    return (sessao && sessao.user && sessao.user.id) || null;
-  } catch (erro) { return null; }
+  const sessao = loginGuardado();
+  return (sessao && sessao.user && sessao.user.id) || null;
 }
 let contaDaTela = contaDoAparelho();
 let saindo = false;    // esta tela está encerrando a própria sessão e ainda vai dar um recado
@@ -58,14 +60,38 @@ function contaDoPedido(cabecalhos) {
   } catch (erro) { return null; }
 }
 
+// Espera o aparelho ficar com sinal (true) ou sem sinal (false)
+function quandoOSinalFor(ligado) {
+  if (navigator.onLine === ligado) return Promise.resolve();
+  return new Promise(function (resolver) {
+    window.addEventListener(ligado ? 'online' : 'offline', resolver, { once: true });
+  });
+}
+
+// Leitura que o banco não responde neste tempo é cancelada, e a tela oferece tentar de novo
+const LIMITE_DA_LEITURA = 20000;
+async function buscarComLimite(endereco, opcoes) {
+  const metodo = (opcoes && opcoes.method) || 'GET';
+  // Só leituras: cancelar uma ação no meio deixaria a dúvida se ela valeu
+  if (!/^(GET|HEAD)$/.test(metodo) || String(endereco).indexOf('/rest/v1/') < 0) return fetch(endereco, opcoes);
+  const controle = new AbortController();
+  if (opcoes.signal) opcoes.signal.addEventListener('abort', function () { controle.abort(); });
+  const tempo = setTimeout(function () { controle.abort(); }, LIMITE_DA_LEITURA);
+  try { return await fetch(endereco, Object.assign({}, opcoes, { signal: controle.signal })); }
+  finally { clearTimeout(tempo); }
+}
+
 // Todo pedido ao banco passa por aqui: não manda uma ação desta tela com o login de outra
 // conta e joga fora a resposta que chegar depois da troca.
 async function pedirAoBanco(endereco, opcoes) {
+  // Renovar o login sem sinal: em vez de insistir por 25 segundos e desistir por mais 60,
+  // espera o sinal e renova uma vez só, assim que ele volta
+  if (String(endereco).indexOf('grant_type=refresh_token') > 0) await quandoOSinalFor(true);
   const mudou = new Error('A conta mudou neste aparelho.');
   if (!conferirConta()) throw mudou;
   const conta = contaDoPedido(opcoes && opcoes.headers);
   if (conta && contaDaTela && conta !== contaDaTela) throw mudou;
-  const resposta = await fetch(endereco, opcoes);
+  const resposta = await buscarComLimite(endereco, opcoes);
   if (conta && !conferirConta()) throw mudou;
   return resposta;
 }
@@ -73,6 +99,29 @@ async function pedirAoBanco(endereco, opcoes) {
 // Ligação com o banco (Supabase)
 const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, { global: { fetch: pedirAoBanco } });
 
+// ---------- Login vencido ----------
+// O login vale 1 hora e a biblioteca o renova pela internet. Enquanto a renovação não vem:
+//   - sem sinal: responde na hora que não há login; os pedidos saem sem ele e o sw.js mostra
+//     o que este aparelho guardou para a conta
+//   - com sinal, mas sem resposta: dá erro. Nada é pedido como visitante, porque as listas
+//     viriam vazias e pareceriam certas
+function loginVencido() {
+  const sessao = loginGuardado();
+  return !!sessao && (sessao.expires_at || 0) * 1000 - Date.now() < 90000;  // a mesma folga da biblioteca
+}
+function erroSemConfirmacao() {
+  const erro = new Error('Não consegui confirmar o seu login agora.');
+  erro.semConfirmacao = true;
+  return erro;
+}
+const lerSessao = banco.auth.getSession.bind(banco.auth);
+banco.auth.getSession = async function () {
+  if (!loginVencido()) return lerSessao();
+  const semSinal = quandoOSinalFor(false).then(function () { return { data: { session: null }, error: null }; });
+  const resposta = await (navigator.onLine ? Promise.race([lerSessao(), semSinal]) : semSinal);
+  if (!resposta.data.session && navigator.onLine && loginGuardado()) throw erroSemConfirmacao();
+  return resposta;
+};
 
 // ---------- Funções que o moderador liga e desliga (flags) ----------
 // Ficam guardadas no aparelho para valer também sem internet.
@@ -107,18 +156,45 @@ async function levaPraMimLigado() {
 
 // ---------- Login e perfil ----------
 
-// Devolve o usuário logado, ou null
+// Devolve o usuário logado, ou null. Se o login venceu e a internet não confirma a renovação
+// em 2 segundos, dá erro (semConfirmacao): a tela não fica esperando sem dizer nada.
+const LIMITE_DO_LOGIN = 2000;
 async function usuarioLogado() {
-  const { data } = await banco.auth.getSession();
+  let tempo;
+  const limite = new Promise(function (resolver, rejeitar) {
+    if (loginVencido()) tempo = setTimeout(function () { rejeitar(erroSemConfirmacao()); }, LIMITE_DO_LOGIN);
+  });
+  const { data } = await Promise.race([banco.auth.getSession(), limite])
+    .finally(function () { clearTimeout(tempo); });
   if (data.session) return data.session.user;
   // Sem sinal, o login pode não conseguir se renovar: usa o que está guardado no aparelho
-  if (!navigator.onLine) {
-    try {
-      const guardado = JSON.parse(localStorage.getItem(CHAVE_DO_LOGIN) || 'null');
-      if (guardado && guardado.user) return guardado.user;
-    } catch (erro) { console.log(erro); }
+  const guardado = navigator.onLine ? null : loginGuardado();
+  return (guardado && guardado.user) || null;
+}
+
+// O usuário logado, para abrir uma tela. Se o login não se confirma, avisa e continua
+// esperando: a tela segue sozinha quando a confirmação chega.
+// "recado(confirmou)" mostra o aviso até a promessa "confirmou" se cumprir.
+async function usuarioDaTela(recado) {
+  try { return await usuarioLogado(); }
+  catch (erro) {
+    if (!erro.semConfirmacao) throw erro;
+    const confirmou = banco.auth.getSession();
+    (recado || avisarLoginSemConfirmacao)(confirmou);
+    // Se a biblioteca desistir, o aviso continua na tela com o botão de tentar de novo
+    const { data } = await confirmou.catch(function () { return new Promise(function () {}); });
+    atualizarBolinhas();
+    return data.session ? data.session.user : usuarioLogado();
   }
-  return null;
+}
+function avisarLoginSemConfirmacao(confirmou) {
+  mostrarAviso('Internet fraca', 'Não consegui confirmar o seu login agora. Assim que a internet responder, a tela abre sozinha.', [
+    { texto: 'Tentar de novo', valor: 'de-novo', principal: true },
+    { texto: 'Ir para o Início', valor: 'inicio' }
+  ], confirmou).then(function (escolha) {
+    if (escolha === 'de-novo') location.reload();
+    if (escolha === 'inicio') location.href = './';
+  });
 }
 
 // O banco já tem o script 36? Devolve true, false, ou null se não deu para saber.
@@ -160,7 +236,7 @@ const CAMPOS_PUBLICOS_DO_PERFIL = 'id, nome, foto, bio, apoio, som_no_carro';
 // e para o cadastro se ainda não tiver perfil.
 // Devolve { usuario, perfil }.
 async function exigirCadastro() {
-  const usuario = await usuarioLogado();
+  const usuario = await usuarioDaTela();
   if (!usuario) { location.href = 'entrar.html'; return null; }
   const envios = await enviarPreferenciasDoPerfil(usuario.id);
   if (Object.values(envios).includes('recusada')) {
@@ -182,8 +258,11 @@ async function exigirCadastro() {
 async function sair() {
   saindo = true;
   await desligarAvisosNoCelular();
-  await banco.auth.signOut();
-  localStorage.removeItem(CHAVE_DO_LOGIN);  // sem sinal, o signOut não termina: tira o login mesmo assim
+  // Sem sinal ou sem resposta, o signOut não termina: tira o login do aparelho mesmo assim
+  if (navigator.onLine) {
+    await Promise.race([banco.auth.signOut(), new Promise(function (resolver) { setTimeout(resolver, 5000); })]);
+  }
+  localStorage.removeItem(CHAVE_DO_LOGIN);
   await apagarDadosGuardados();
   location.href = './';
 }
@@ -239,8 +318,8 @@ banco.auth.onAuthStateChange(function (evento) {
 
 // ---------- Aviso na tela (popup) ----------
 // mostrarAviso('Título', 'Texto', [{ texto: 'Sim', valor: true, principal: true }, { texto: 'Não', valor: false }])
-// Devolve o "valor" do botão tocado.
-function mostrarAviso(titulo, texto, botoes) {
+// Devolve o "valor" do botão tocado. "ate" é opcional: uma promessa que fecha o aviso sozinha.
+function mostrarAviso(titulo, texto, botoes, ate) {
   botoes = botoes || [{ texto: 'Entendi', valor: true, principal: true }];
   return new Promise(function (resolver) {
     const anterior = document.activeElement;
@@ -264,13 +343,15 @@ function mostrarAviso(titulo, texto, botoes) {
       const botao = document.createElement('button');
       botao.className = b.principal ? 'botao-ok' : 'botao-secundario';
       botao.textContent = b.texto;
-      botao.addEventListener('click', function () {
-        fundo.remove();
-        if (anterior && anterior.focus) anterior.focus();
-        resolver(b.valor);
-      });
+      botao.addEventListener('click', function () { fechar(b.valor); });
       caixa.appendChild(botao);
     });
+    function fechar(valor) {
+      fundo.remove();
+      if (anterior && anterior.focus) anterior.focus();
+      resolver(valor);
+    }
+    if (ate) ate.then(function () { if (fundo.isConnected) fechar(); }, function () {});
     fundo.appendChild(caixa);
     document.body.appendChild(fundo);
     caixa.querySelector('button').focus();
@@ -285,6 +366,10 @@ function mostrarErro(erro) {
   // Dois toques ao mesmo tempo no mesmo pedido: o banco guarda só uma reserva
   if (erro && erro.code === '23505' && String(erro.message).indexOf('reserva_ativa_unica') >= 0) {
     return mostrarAviso('Não deu certo', 'Já existe uma reserva dessa pessoa nessa viagem. Veja em Minhas viagens.');
+  }
+  // A resposta não chegou a tempo (LIMITE_DA_LEITURA) ou o login vencido não se confirmou
+  if (navigator.onLine && /AbortError|confirmar o seu login/.test(erro && erro.message)) {
+    return mostrarAviso('Internet fraca', 'A resposta não chegou. Tente de novo daqui a pouco.');
   }
   const semInternet = !navigator.onLine;
   return mostrarAviso('Algo deu errado',
@@ -392,7 +477,14 @@ prepararFaixaSemInternet();
 // ---------- Service worker (app instalável e abre sem internet) ----------
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function (erro) {
+    navigator.serviceWorker.register('sw.js').then(function (registro) {
+      // Esta tela já abriu inteira: a versão nova que estiver pronta pode entrar em uso
+      function trocar() { if (registro.waiting) registro.waiting.postMessage('pode-trocar'); }
+      function acompanhar() { if (registro.installing) registro.installing.addEventListener('statechange', trocar); }
+      registro.addEventListener('updatefound', acompanhar);
+      acompanhar();
+      trocar();
+    }).catch(function (erro) {
       console.log('Service worker não registrado:', erro);
     });
   });

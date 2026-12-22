@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v76';
+const VERSAO = 'caronas-v77';
 
 const ARQUIVOS = [
   './',
@@ -75,11 +75,46 @@ const ARQUIVOS = [
   './icons/aviso-badge.png'
 ];
 
+// Guarda a versão nova inteira ou nada. Se a internet cair no meio, a versão que já está no
+// aparelho continua valendo e o download recomeça na próxima abertura ("no-cache": o que já
+// tinha chegado só é conferido, sem baixar de novo).
 self.addEventListener('install', function (evento) {
-  evento.waitUntil(
-    caches.open(VERSAO).then(function (cache) { return cache.addAll(ARQUIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); })
-  );
-  self.skipWaiting();
+  evento.waitUntil(baixarVersao());
+});
+
+async function baixarVersao() {
+  const respostas = await Promise.all(ARQUIVOS.concat('./sw.js').map(async function (a) {
+    const resposta = await fetch(a, { cache: 'no-cache' });
+    if (!resposta.ok) throw new Error(a + ': ' + resposta.status);
+    return resposta;
+  }));
+  // Logo depois de publicar, o GitHub pode entregar uns arquivos novos e outros ainda velhos.
+  // Os da mesma publicação têm quase a mesma data: se não tiverem, tenta de novo depois.
+  const datas = respostas.map(function (r) { return Date.parse(r.headers.get('last-modified')); })
+    .filter(function (d) { return d; });
+  if (datas.length && Math.max.apply(null, datas) - Math.min.apply(null, datas) > 60000) {
+    throw new Error('A publicação ainda não terminou.');
+  }
+  const cache = await caches.open(VERSAO);
+  await Promise.all(ARQUIVOS.map(function (a, i) { return cache.put(a, semMemoriaDoNavegador(respostas[i])); }));
+  // Até a v76 as telas não mandam o "pode-trocar" abaixo: nessa passagem, entra logo
+  const velha = (await caches.keys()).some(function (n) { return Number((/^caronas-v(\d+)$/.exec(n) || [])[1]) <= 76; });
+  if (velha) self.skipWaiting();
+}
+
+// O GitHub deixa o navegador reaproveitar cada arquivo por 10 minutos sem perguntar. Logo depois
+// de uma atualização, isso juntava a página nova com código velho. Assim ele sempre pergunta
+// aqui, que responde na hora com o arquivo da versão certa.
+function semMemoriaDoNavegador(resposta) {
+  const cabecalhos = new Headers(resposta.headers);
+  cabecalhos.set('cache-control', 'no-cache');
+  return new Response(resposta.body, { status: resposta.status, statusText: resposta.statusText, headers: cabecalhos });
+}
+
+// A versão nova espera a tela terminar de abrir (comum.js avisa) para não misturar
+// arquivos de duas versões na mesma tela.
+self.addEventListener('message', function (evento) {
+  if (evento.data === 'pode-trocar') self.skipWaiting();
 });
 
 // Apaga as versões antigas guardadas
@@ -140,9 +175,9 @@ function aparar(cache) {
   });
 }
 
-// Tenta a internet primeiro; se não tiver sinal, usa o que está guardado.
-//   - arquivos do app: sempre pedindo a versão mais nova
-//   - dados do banco: a última resposta que chegou
+//   - arquivos do app: os guardados desta versão, sem esperar a internet. Quando sai uma
+//     versão nova, o navegador percebe pelo sw.js, baixa tudo e ela vale na tela seguinte
+//   - dados do banco: a internet primeiro; sem sinal, a última resposta que chegou
 //   - o resto (login do Google, avisos ao vivo): passa direto
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
@@ -173,22 +208,21 @@ self.addEventListener('fetch', function (evento) {
   }
 
   if (url.origin !== self.location.origin) return;
-  evento.respondWith(
-    fetch(evento.request, { cache: 'no-cache' })
-      .then(function (resposta) {
-        if (resposta.ok) {
-          const copia = resposta.clone();
-          caches.open(VERSAO).then(function (cache) { cache.put(evento.request, copia); });
-        }
-        return resposta;
-      })
-      .catch(function () {
-        return caches.match(evento.request, { ignoreSearch: true }).then(function (guardado) {
-          return guardado || caches.match('./index.html');
-        });
-      })
-  );
+  evento.respondWith(arquivoDoApp(evento.request));
 });
+
+async function arquivoDoApp(pedido) {
+  const cache = await caches.open(VERSAO);
+  const guardado = await cache.match(pedido, { ignoreSearch: true, ignoreVary: true });
+  if (guardado) return guardado;
+  try {
+    return await fetch(pedido, { cache: 'no-cache' });
+  } catch (erro) {
+    const inicio = pedido.mode === 'navigate' && await cache.match('./index.html');
+    if (inicio) return inicio;
+    throw erro;
+  }
+}
 
 // ---------- Avisos com o app fechado (notificação no celular) ----------
 // A função enviar-push (Supabase) manda { titulo, texto, link }.

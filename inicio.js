@@ -3,7 +3,7 @@
 // Quem já fez o cadastro vê "Olá, Nome"
 (async function () {
   try {
-    const usuario = await usuarioLogado();
+    const usuario = await usuarioDaTela(avisarNoInicio);
     if (!usuario) return;
     const perfil = await meuPerfil(usuario);
     if (!perfil) return;
@@ -30,6 +30,23 @@
     }
   } catch (erro) { console.log(erro); }
 })();
+
+// Login vencido e internet fraca: no Início é só uma faixa no alto, que não atrapalha a busca
+function avisarNoInicio(confirmou) {
+  const faixa = document.createElement('div');
+  faixa.id = 'recado-do-login';
+  faixa.className = 'faixa';
+  faixa.setAttribute('role', 'status');
+  comIcone(faixa, 'wifi-off', 'Internet fraca: login não confirmado.');
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'link-botao';
+  botao.textContent = 'Tentar de novo';
+  botao.addEventListener('click', function () { location.reload(); });
+  faixa.appendChild(botao);
+  document.body.prepend(faixa);
+  confirmou.then(function () { faixa.remove(); }, function () {});
+}
 
 // Mostra o convite só para quem ainda não decidiu (e some por 7 dias em "Agora não")
 async function prepararConviteDoPush() {

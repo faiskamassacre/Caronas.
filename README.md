@@ -61,6 +61,8 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
 
+O app abre com os arquivos guardados no aparelho, sem esperar a internet. Quando sai uma versão nova, a primeira tela ainda abre com a antiga enquanto a nova é baixada; a nova vale a partir da tela seguinte. Por isso, **sem aumentar a versão, ninguém recebe a mudança**.
+
 ## Publicar no GitHub Pages
 
 1. No GitHub, abra o repositório e toque em **Settings**.
