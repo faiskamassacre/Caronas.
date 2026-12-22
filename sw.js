@@ -83,12 +83,15 @@ self.addEventListener('install', function (evento) {
 });
 
 async function baixarVersao() {
+  // Um arquivo que para no meio não pode prender a atualização: desiste e tenta em outra abertura
+  const controle = new AbortController();
+  const tempo = setTimeout(function () { controle.abort(); }, 4 * 60 * 1000);
   const respostas = await Promise.all(ARQUIVOS.concat('./sw.js').map(async function (a) {
-    const resposta = await fetch(a, { cache: 'no-cache' });
+    const resposta = await fetch(a, { cache: 'no-cache', signal: controle.signal });
     if (!resposta.ok) throw new Error(a + ': ' + resposta.status);
     // Lê o arquivo inteiro já: deixar para depois prende as conexões, e os outros não chegam
     return semMemoriaDoNavegador(resposta, await resposta.blob());
-  }));
+  })).finally(function () { clearTimeout(tempo); });
   // Logo depois de publicar, o GitHub pode entregar uns arquivos novos e outros ainda velhos.
   // Os da mesma publicação têm quase a mesma data: se não tiverem, tenta de novo depois.
   const datas = respostas.map(function (r) { return Date.parse(r.headers.get('last-modified')); })
@@ -226,58 +229,76 @@ async function arquivoDoApp(pedido) {
 }
 
 // ---------- Avisos com o app fechado (notificação no celular) ----------
-// A função enviar-push (Supabase) manda { titulo, texto, link }.
+// A função enviar-push (Supabase) manda { titulo, texto, link, para }. "para" é a conta de quem
+// o aviso é. Um aviso pode chegar atrasado, com outra pessoa já no aparelho. Então:
+//   - "para" é a conta do aparelho: mostra o aviso inteiro
+//   - "para" é outra conta, ou ninguém entrou: não mostra
+//   - sem "para" (função antiga): mostra só que há uma notificação, sem dizer qual
+const AVISOS = 'caronas-avisos';  // de que login é cada inscrição (comum.js)
+
 self.addEventListener('push', function (evento) {
   let dados = {};
   try { dados = evento.data ? evento.data.json() : {}; }
-  catch (e) { dados = { texto: evento.data ? evento.data.text() : '' }; }
-  const titulo = dados.titulo || 'Lite Caronas';
-  const opcoes = {
-    body: dados.texto || 'Você tem uma notificação nova.',
+  catch (e) { console.log(e); }
+  evento.waitUntil(mostrarAvisoDoCelular(dados));
+});
+
+async function mostrarAvisoDoCelular(dados) {
+  const conta = await contaDoAparelho();
+  if (!conta || (dados.para && dados.para !== conta)) return;
+  const certo = dados.para === conta;
+  if (!certo && await inscricaoDeOutraConta(conta)) return;
+  // Com o app aberto na frente, o aviso já aparece dentro dele
+  const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; })) return;
+  const tag = certo ? 'aviso-' + (dados.id || Date.now()) : 'aviso-novo';
+  if (await contaDoAparelho() !== conta) return;
+  await self.registration.showNotification(certo && dados.titulo || 'Lite Caronas', {
+    body: certo && dados.texto || 'Você tem uma notificação nova. Abra o app para ver.',
     icon: './icons/icone-192.png',
     badge: './icons/aviso-badge.png',
     lang: 'pt-BR',
-    tag: 'aviso-' + (dados.id || Date.now()),
-    data: { link: dados.link || 'avisos.html' }
-  };
-  evento.waitUntil(avisoPodeAparecer().then(function (pode) {
-    if (!pode) return;
-    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
-      // Com o app aberto na frente, o aviso já aparece dentro dele
-      const aberto = janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; });
-      if (aberto) return;
-      return self.registration.showNotification(titulo, opcoes);
-    });
-  }));
-});
-
-// Só mostra o aviso se as notificações foram ligadas pela conta que está no aparelho agora.
-// Cobre o que chega atrasado depois de sair ou trocar de conta.
-const AVISOS = 'caronas-avisos';
-async function avisoPodeAparecer() {
-  const dono = await caches.match('dono-dos-avisos', { cacheName: AVISOS });
-  const agora = await caches.match('conta-do-aparelho', { cacheName: DADOS });
-  if (!agora) return false;  // ninguém entrou
-  if (!dono) return true;    // ligadas antes da v77; o app anota o dono na próxima abertura
-  if (await dono.text() === await agora.text()) return true;
-  // Sobraram de outra conta: desliga de vez
-  const inscricao = await self.registration.pushManager.getSubscription();
-  if (inscricao) await inscricao.unsubscribe();
-  return false;
+    tag: tag,
+    renotify: true,
+    data: certo ? { conta: conta, link: dados.link || 'avisos.html' } : {}
+  });
+  // A conta saiu bem nessa hora: tira da barra
+  if (await contaDoAparelho() !== conta) {
+    (await self.registration.getNotifications({ tag: tag })).forEach(function (n) { n.close(); });
+  }
 }
 
-// Tocar na notificação abre o app na tela certa
+// Recado que o app deixa na caixa (comum.js). null: ninguém entrou, ou está saindo.
+async function contaDoAparelho() {
+  const recado = await caches.match('conta-do-aparelho', { cacheName: DADOS });
+  return recado ? recado.text() : null;
+}
+
+// Só lê. Quem desliga a sobra de outra conta é o app, que confere tudo de novo antes.
+async function inscricaoDeOutraConta(conta) {
+  const inscricao = await self.registration.pushManager.getSubscription();
+  if (!inscricao) return false;
+  const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inscricao.endpoint));
+  const chave = 'dono-' + Array.from(new Uint8Array(resumo), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+  const dono = await caches.match(chave, { cacheName: AVISOS });
+  return !!dono && (await dono.text()).split(' ')[0] !== conta;
+}
+
+// Tocar na notificação abre o app. Só vai à tela do aviso se ele é da conta que está no aparelho.
 self.addEventListener('notificationclick', function (evento) {
   evento.notification.close();
-  const destino = new URL(evento.notification.data && evento.notification.data.link || 'avisos.html', self.registration.scope).href;
-  evento.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
-      for (const j of janelas) {
-        if (j.url.indexOf(self.registration.scope) === 0 && 'navigate' in j) {
-          return j.navigate(destino).then(function (k) { return (k || j).focus(); });
-        }
-      }
-      return self.clients.openWindow(destino);
-    })
-  );
+  evento.waitUntil(abrirAviso(evento.notification.data || {}));
 });
+
+async function abrirAviso(aviso) {
+  const certo = aviso.conta && aviso.conta === await contaDoAparelho();
+  const destino = new URL(certo ? aviso.link : './', self.registration.scope).href;
+  const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const j of janelas) {
+    if (j.url.indexOf(self.registration.scope) === 0 && 'navigate' in j) {
+      const k = await j.navigate(destino);
+      return (k || j).focus();
+    }
+  }
+  return self.clients.openWindow(destino);
+}

@@ -97,6 +97,10 @@ function mostrarEstado(qual, filtro) {
   } else if (qual === 'erro') {
     texto = pagina && pagina.mostrados ? 'Não consegui carregar o resto agora.' : 'Não consegui carregar o mural agora.';
     acao = ['Tentar de novo', lugares.length ? tentarDeNovo : function () { location.reload(); }];
+  } else if (qual === 'pausado') {
+    texto = TIPO === 'viagens' ? 'Ainda não achei viagem para essa busca, mas tem mais para olhar.'
+      : 'Ainda não achei nada para essa busca, mas tem mais para olhar.';
+    acao = ['Continuar busca', continuarBusca];
   } else if (qual === 'sem-resultado') {
     texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
       : TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
@@ -206,7 +210,7 @@ async function carregar() {
   $('ver-mais').hidden = true;
   for (const id of ['caixa-alerta', 'publicar-pedido', 'publicar-coisa', 'publicar-viagem']) $(id).hidden = true;
   $('lista').innerHTML = '';
-  pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, vistos: new Set(), mostrados: 0 };
+  pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, pausada: false, vistos: new Set(), mostrados: 0 };
   niveis = {};
   await buscarMais(pagina);
 }
@@ -217,6 +221,7 @@ async function buscarMais(p) {
   if (!p || p !== pagina || p.buscando || p.acabou) return;
   if (!navigator.onLine) { $('ver-mais').hidden = true; mostrarEstado('sem-internet'); return; }
   p.buscando = true;
+  p.pausada = false;
   $('vazio').hidden = true;
   mostrarProcurando(p);
   let falha = null;
@@ -230,10 +235,11 @@ async function buscarMais(p) {
   if (p !== pagina) return;  // a pessoa já fez outra busca
   mostrarCarregando(false);
   $('ver-mais').disabled = false;
-  $('ver-mais').textContent = 'Ver mais';
-  $('ver-mais').hidden = !!falha || p.acabou;
+  $('ver-mais').textContent = p.pausada ? 'Continuar busca' : 'Ver mais';
+  $('ver-mais').hidden = !!falha || p.acabou || (p.pausada && !p.mostrados);
   if (falha) { mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet'); return; }
-  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
+  if (p.pausada && !p.mostrados) mostrarEstado('pausado');
+  else if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
   mostrarBotaoDoFim(p.filtro);
   seguirSePerto();
 }
@@ -244,6 +250,12 @@ function mostrarProcurando(p) {
   $('ver-mais').hidden = !p.mostrados;
   $('ver-mais').disabled = true;
   $('ver-mais').textContent = 'Procurando mais...';
+}
+
+// Só o toque da pessoa continua uma busca pausada
+function continuarBusca() {
+  if (navigator.onLine && loginVencido()) { location.reload(); return; }
+  return buscarMais(pagina);
 }
 
 // Depois de uma falha: continua do mesmo ponto, sem perder o que já apareceu
@@ -269,14 +281,18 @@ const PAGINAS_POR_VEZ = 5;
 let pagina = null;
 
 // Busca as próximas viagens ou pedidos e põe os cartões no fim da lista.
-// Nas viagens, a ordem das paradas é conferida aqui no aparelho. Se uma página vier
-// toda fora da rota, busca a seguinte: só para quando achar algo ou quando acabar.
-// (Com algo na tela, lê até 5 páginas por vez; o "Ver mais" continua dali.)
+// Nas viagens, parte do que vem é descartada aqui no aparelho (paradas fora de ordem, horário
+// que já passou). Se faltar cartão, busca a página seguinte, até 5 por vez. Depois disso a
+// busca fica pausada: o cursor continua guardado e a pessoa decide se segue.
 async function carregarLote(p) {
   let novos = 0;
-  for (let volta = 0; !p.acabou && novos < PAGINA && (volta < PAGINAS_POR_VEZ || !novos); volta++) {
+  for (let volta = 0; !p.acabou && novos < PAGINA; volta++) {
+    if (volta === PAGINAS_POR_VEZ) { p.pausada = true; return; }
+    if (volta && !p.mostrados) $('carregando').textContent = 'Procurando em mais páginas...';
     const linhas = await buscarPagina(p.filtro, p.cursor);
     if (p !== pagina) return;
+    const ultima = linhas[linhas.length - 1];
+    if (p.cursor && ultima && ultima.id === p.cursor.id) throw new Error('A busca não saiu do lugar.');
     const itens = filtrarItens(linhas, p.filtro).filter(function (i) { return !p.vistos.has(i.id); });
     itens.forEach(function (item) {
       p.vistos.add(item.id);
@@ -285,7 +301,7 @@ async function carregarLote(p) {
     });
     novos += itens.length;
     p.mostrados += itens.length;
-    if (linhas.length) p.cursor = linhas[linhas.length - 1];
+    if (ultima) p.cursor = ultima;
     if (linhas.length < PAGINA || TIPO === 'coisas') p.acabou = true;  // coisas: vem tudo de uma vez
     if (itens.length) { mostrarProcurando(p); mostrarNotas(p, itens); }
   }
@@ -352,16 +368,20 @@ function ordenarEContinuar(consulta, filtro, cursor, campoData, campoCriado) {
   return consulta.limit(PAGINA);
 }
 
-$('ver-mais').addEventListener('click', function () { buscarMais(pagina); });
+$('ver-mais').addEventListener('click', continuarBusca);
 // Se o "Ver mais" continua à vista depois de carregar, busca a próxima também
 function seguirSePerto() {
-  const botao = $('ver-mais');
-  if (!botao.hidden && botao.getBoundingClientRect().top < innerHeight + 300) setTimeout(function () { botao.click(); }, 50);
+  const p = pagina;
+  if ($('ver-mais').getBoundingClientRect().top < innerHeight + 300) setTimeout(function () { seguirSozinho(p); }, 50);
+}
+// Continua sem a pessoa tocar: nunca uma busca antiga nem uma que está pausada
+function seguirSozinho(p) {
+  if (p && p === pagina && !p.pausada && !$('ver-mais').hidden) buscarMais(p);
 }
 // Chegou perto do fim da lista: carrega mais sozinho
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(function (entradas) {
-    if (entradas.some(function (e) { return e.isIntersecting; }) && !$('ver-mais').hidden) $('ver-mais').click();
+    if (entradas.some(function (e) { return e.isIntersecting; })) seguirSozinho(pagina);
   }, { rootMargin: '300px' }).observe($('ver-mais'));
 }
 
