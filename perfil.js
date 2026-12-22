@@ -141,27 +141,63 @@ $('botao-excluir').addEventListener('click', async function () {
     ]);
   if (!certeza) return;
 
+  // Primeiro a conta. Se o banco recusar ou a internet cair, nada foi apagado:
+  // as fotos e os avisos deste aparelho continuam como estavam.
   try {
-    // Apaga a foto (se não existir, tudo bem)
-    await banco.storage.from('fotos').remove([eu.usuario.id + '.jpg']);
-    // Fotos das coisas que a pessoa mandou ("Leva pra mim?")
-    try {
-      const { data: fotosDasCoisas } = await banco.storage.from('coisas').list(eu.usuario.id);
-      if (fotosDasCoisas && fotosDasCoisas.length) {
-        await banco.storage.from('coisas').remove(fotosDasCoisas.map(function (f) { return eu.usuario.id + '/' + f.name; }));
-      }
-    } catch (erroDasFotos) { console.log(erroDasFotos); }
-    await desligarAvisosNoCelular();
-    const { error } = await banco.rpc('excluir_minha_conta');
-    if (error) throw error;
-    await banco.auth.signOut({ scope: 'local' });
-    await apagarDadosGuardados();
-    await mostrarAviso('Conta excluída', 'Sua conta e seus dados foram apagados.');
-    location.href = './';
+    await excluirContaNoBanco();
   } catch (erro) {
-    mostrarErro(erro);
+    if (!erro.semResposta) { mostrarErro(erro); return; }
+    mostrarAviso('Não deu para confirmar',
+      'A internet falhou e não sabemos se a conta foi excluída.\n' +
+      'Quando tiver sinal, toque de novo em "Excluir conta".');
+    return;
   }
+
+  // Daqui em diante a conta não existe mais. Uma falha não pode parecer que a exclusão
+  // não aconteceu: as fotos que sobrarem são apagadas pelo Supabase (função limpar-fotos).
+  await Promise.all([comPrazo(apagarMinhasFotos()), comPrazo(desligarAvisosNoCelular())]);
+  await comPrazo(banco.auth.signOut({ scope: 'local' }));
+  // Sem sinal, o signOut não consegue terminar: tira o login do aparelho mesmo assim
+  localStorage.removeItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token');
+  await apagarDadosGuardados();
+  await mostrarAviso('Conta excluída', 'Sua conta e seus dados foram apagados.');
+  location.href = './';
 });
+
+// Pede a exclusão ao banco. Erro com código é resposta do banco (por exemplo, viagem
+// confirmada). Sem código, a resposta se perdeu no caminho e a conta pode já ter sido
+// excluída: pedir de novo é seguro, porque numa conta que não existe mais ele só confirma.
+async function excluirContaNoBanco() {
+  for (let tentativa = 1; ; tentativa++) {
+    const { error } = await banco.rpc('excluir_minha_conta');
+    if (!error) return;
+    if (error.code) throw error;
+    if (tentativa === 3) {
+      error.semResposta = true;
+      throw error;
+    }
+    await new Promise(function (r) { setTimeout(r, 1500); });
+  }
+}
+
+// Só depois da exclusão. O login deste aparelho ainda vale por alguns minutos e deixa
+// apagar as próprias fotos na hora. As das conversas ficam com a função limpar-fotos.
+async function apagarMinhasFotos() {
+  const id = eu.usuario.id;
+  await banco.storage.from('fotos').remove([id + '.jpg']);
+  const { data } = await banco.storage.from('coisas').list(id, { limit: 1000 });
+  if (data && data.length) {
+    await banco.storage.from('coisas').remove(data.map(function (f) { return id + '/' + f.name; }));
+  }
+}
+
+// Espera no máximo 8 segundos e nunca dá erro
+function comPrazo(promessa) {
+  return Promise.race([
+    promessa.catch(function (erro) { console.log(erro); }),
+    new Promise(function (r) { setTimeout(r, 8000); })
+  ]);
+}
 
 // ---------- Denunciar e bloquear (perfil de outra pessoa) ----------
 

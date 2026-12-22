@@ -49,6 +49,8 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/13-push.sql` | Avisos com o app fechado: aparelhos inscritos e chamada da função enviar-push |
 | `supabase/functions/enviar-push/index.ts` | Função do Supabase que manda a notificação para o celular (grátis) |
 | `banco/33-protecao-de-contas.sql` | Exclusão de conta e suspensão. Antes, rode `33-antes-copia.sql`; para desfazer, `33-voltar.sql` |
+| `banco/34-limpeza-de-fotos.sql` | Apaga as fotos de contas excluídas (chama a função limpar-fotos). Para conferir, `34-conferir.sql`; para desfazer, `34-voltar.sql` |
+| `supabase/functions/limpar-fotos/index.ts` | Função do Supabase que apaga as fotos que ficaram sem dono |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
 Quando mudar algum arquivo, aumente a versão em `sw.js` (por exemplo, de `caronas-v1` para `caronas-v2`) para o celular pegar a versão nova.
@@ -86,6 +88,18 @@ Cada valor tem um comentário dizendo onde aparece. Trocando esses valores, o ap
 
 Depois disso, no app, a pessoa toca em **Ligar avisos no celular** (tela inicial ou Perfil) e aceita.
 Não precisa colar nenhuma chave: a função cria as chaves de envio sozinha.
+
+## Ligar a limpeza de fotos de contas excluídas (grátis)
+
+É feito uma vez só, no Supabase, depois do `banco/33-protecao-de-contas.sql`:
+
+1. Em **Edge Functions**, toque em **Deploy a new function** e depois em **Via Editor**.
+2. Apague o código de exemplo e cole todo o código de `supabase/functions/limpar-fotos/index.ts`.
+3. No campo do nome, escreva `limpar-fotos` (exatamente assim) e toque em **Deploy function**.
+4. Abra a função, vá em **Details** e **desligue** a opção **Verify JWT**. Salve.
+   (Pode desligar sem medo: ela só aceita pedidos com a senha que o banco criou.)
+5. Rode `banco/34-limpeza-de-fotos.sql` no SQL Editor. Deve aparecer "tudo certo".
+6. Rode `banco/34-conferir.sql`, espere 1 minuto e rode de novo. Deve aparecer "a função limpar-fotos está funcionando".
 
 ## Criar o banco no Supabase (grátis)
 
