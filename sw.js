@@ -86,7 +86,8 @@ async function baixarVersao() {
   const respostas = await Promise.all(ARQUIVOS.concat('./sw.js').map(async function (a) {
     const resposta = await fetch(a, { cache: 'no-cache' });
     if (!resposta.ok) throw new Error(a + ': ' + resposta.status);
-    return resposta;
+    // Lê o arquivo inteiro já: deixar para depois prende as conexões, e os outros não chegam
+    return semMemoriaDoNavegador(resposta, await resposta.blob());
   }));
   // Logo depois de publicar, o GitHub pode entregar uns arquivos novos e outros ainda velhos.
   // Os da mesma publicação têm quase a mesma data: se não tiverem, tenta de novo depois.
@@ -96,7 +97,7 @@ async function baixarVersao() {
     throw new Error('A publicação ainda não terminou.');
   }
   const cache = await caches.open(VERSAO);
-  await Promise.all(ARQUIVOS.map(function (a, i) { return cache.put(a, semMemoriaDoNavegador(respostas[i])); }));
+  await Promise.all(ARQUIVOS.map(function (a, i) { return cache.put(a, respostas[i]); }));
   // Até a v76 as telas não mandam o "pode-trocar" abaixo: nessa passagem, entra logo
   const velha = (await caches.keys()).some(function (n) { return Number((/^caronas-v(\d+)$/.exec(n) || [])[1]) <= 76; });
   if (velha) self.skipWaiting();
@@ -105,10 +106,10 @@ async function baixarVersao() {
 // O GitHub deixa o navegador reaproveitar cada arquivo por 10 minutos sem perguntar. Logo depois
 // de uma atualização, isso juntava a página nova com código velho. Assim ele sempre pergunta
 // aqui, que responde na hora com o arquivo da versão certa.
-function semMemoriaDoNavegador(resposta) {
+function semMemoriaDoNavegador(resposta, conteudo) {
   const cabecalhos = new Headers(resposta.headers);
   cabecalhos.set('cache-control', 'no-cache');
-  return new Response(resposta.body, { status: resposta.status, statusText: resposta.statusText, headers: cabecalhos });
+  return new Response(conteudo, { status: resposta.status, statusText: resposta.statusText, headers: cabecalhos });
 }
 
 // A versão nova espera a tela terminar de abrir (comum.js avisa) para não misturar
