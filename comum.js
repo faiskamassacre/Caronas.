@@ -68,7 +68,10 @@ async function meuPerfil(usuario) {
 async function exigirCadastro() {
   const usuario = await usuarioLogado();
   if (!usuario) { location.href = 'entrar.html'; return null; }
-  await enviarPreferenciasDoPerfil(usuario.id);
+  const envios = await enviarPreferenciasDoPerfil(usuario.id);
+  if (Object.values(envios).includes('recusada')) {
+    mostrarAviso('Não foi possível salvar', 'Uma escolha que você fez para o seu perfil não foi aceita. Confira em Acessibilidade e em Multimídia.');
+  }
   const perfil = await meuPerfil(usuario);
   if (!perfil) { location.href = 'cadastro.html'; return null; }
   if (perfil.suspenso) {
@@ -1623,64 +1626,204 @@ function atalhosDeEnderecos(campo) {
 
 // ---------- Preferências que aparecem no perfil (apoio na viagem e som no carro) ----------
 // Só mudam quando a pessoa toca nelas em Acessibilidade ou Multimídia. A escolha fica
-// anotada no aparelho, no nome de quem escolheu, até o banco confirmar. Assim ela não se
+// anotada no aparelho, no nome de quem escolheu, até o banco responder. Assim ela não se
 // perde se a pessoa sair da tela na hora, e nunca vai para o perfil de outra conta.
+// Cada anotação tem um número: a resposta de um toque antigo não mexe no mais novo.
+//   { apoio: { id, valor }, som_no_carro: { id, valor } }
 function chaveDaPreferencia(usuarioId) { return 'lite_preferencias_a_enviar_' + usuarioId; }
+const escolhasNaMemoria = {};  // só quando o aparelho não deixa guardar
 
-function guardarPreferenciasNoPerfil(usuarioId, mudancas) {
-  const chave = chaveDaPreferencia(usuarioId);
-  let antes = {};
-  try { antes = JSON.parse(localStorage.getItem(chave) || '{}'); } catch (e) { console.log(e); }
-  localStorage.setItem(chave, JSON.stringify(Object.assign(antes, mudancas)));
-  return enviarPreferenciasDoPerfil(usuarioId);
+function lerEscolhas(usuarioId) {
+  let guardadas = {};
+  try { guardadas = JSON.parse(localStorage.getItem(chaveDaPreferencia(usuarioId)) || '{}') || {}; } catch (e) { console.log(e); }
+  return Object.assign(guardadas, escolhasNaMemoria[usuarioId]);
 }
 
-// Devolve true se não sobrou nada para enviar. Um envio de cada vez, para valer o último toque.
-let envioDePreferencias = Promise.resolve(true);
-function enviarPreferenciasDoPerfil(usuarioId) {
+// escolha = null tira a anotação. Devolve true se ficou guardado no aparelho.
+function anotarEscolha(usuarioId, campo, escolha) {
   const chave = chaveDaPreferencia(usuarioId);
-  envioDePreferencias = envioDePreferencias.then(async function () {
-    const texto = localStorage.getItem(chave);
-    if (!texto) return true;
-    if (!navigator.onLine) return false;
-    const { error } = await banco.from('perfil').update(JSON.parse(texto)).eq('id', usuarioId);
-    if (error) {
-      // O banco recusou de vez (não é falta de sinal): não adianta insistir
-      if (/^(22|23|42)/.test(error.code || '')) localStorage.removeItem(chave);
-      throw error;
-    }
-    if (localStorage.getItem(chave) === texto) localStorage.removeItem(chave);
+  const naMemoria = escolhasNaMemoria[usuarioId] || (escolhasNaMemoria[usuarioId] = {});
+  delete naMemoria[campo];
+  const todas = lerEscolhas(usuarioId);
+  delete todas[campo];
+  try {
+    if (escolha) todas[campo] = escolha;
+    if (Object.keys(todas).length) localStorage.setItem(chave, JSON.stringify(todas));
+    else localStorage.removeItem(chave);
     return true;
-  }).catch(function (erro) { console.log(erro); return false; });
-  return envioDePreferencias;
+  } catch (e) {
+    console.log(e);
+    if (escolha) naMemoria[campo] = escolha;
+    // A escolha velha não pode ser enviada depois no lugar desta
+    delete todas[campo];
+    try {
+      localStorage.removeItem(chave);
+      if (Object.keys(todas).length) localStorage.setItem(chave, JSON.stringify(todas));
+    } catch (e2) { console.log(e2); }
+    return false;
+  }
 }
 
-// Liga a parte pública da tela: mostra o que está no perfil e chama "mostrar" de novo
-// quando a internet cai ou volta. mostrar(perfil, usuarioId, motivo): perfil é null se
-// não der para mexer agora, e o motivo explica por quê.
-function ligarPreferenciasDoPerfil(mostrar) {
-  let vez = 0;
+// Um envio de cada vez, na ordem dos toques
+let filaDeEnvio = Promise.resolve();
+function naFilaDeEnvio(tarefa) {
+  const vez = filaDeEnvio.then(tarefa);
+  filaDeEnvio = vez.catch(function (erro) { console.log(erro); });
+  return vez;
+}
+
+// Manda uma escolha ao banco. Devolve:
+//   'salva'       o banco confirmou
+//   'pendente'    faltou conexão, e a escolha está guardada para enviar depois
+//   'recusada'    não foi salva e não será enviada de novo
+//   'substituida' já existe uma escolha mais nova (ou outra janela do app cuidou desta)
+async function enviarEscolha(usuarioId, campo, id) {
+  function aindaVale() { const e = lerEscolhas(usuarioId)[campo]; return e && e.id === id ? e : null; }
+  const escolha = aindaVale();
+  if (!escolha) return 'substituida';
+  let resultado = 'pendente';
+  try {
+    const usuario = navigator.onLine ? await usuarioLogado() : null;
+    if (usuario && usuario.id === usuarioId) {
+      const { data, error, status } = await banco.from('perfil')
+        .update({ [campo]: escolha.valor }).eq('id', usuarioId).select('id');
+      if (!error) resultado = data && data.length ? 'salva' : 'recusada';
+      else if (status >= 400 && status < 500 && ![401, 408, 429].includes(status)) resultado = 'recusada';
+      if (error) console.log(error);
+    }
+  } catch (erro) { console.log(erro); }
+  if (!aindaVale()) return 'substituida';
+  if (resultado === 'pendente' && !(escolhasNaMemoria[usuarioId] || {})[campo]) return 'pendente';
+  anotarEscolha(usuarioId, campo, null);
+  // Sem conexão e sem onde guardar: não dá para prometer que envia depois
+  return resultado === 'pendente' ? 'recusada' : resultado;
+}
+
+function guardarPreferenciaNoPerfil(usuarioId, campo, valor) {
+  const id = Date.now() + '-' + Math.random();
+  anotarEscolha(usuarioId, campo, { id: id, valor: valor });
+  return naFilaDeEnvio(function () { return enviarEscolha(usuarioId, campo, id); });
+}
+
+// Envia o que ficou para trás. Devolve { campo: resultado } do que tentou enviar.
+function enviarPreferenciasDoPerfil(usuarioId) {
+  return naFilaDeEnvio(async function () {
+    const resultados = {};
+    const escolhas = lerEscolhas(usuarioId);
+    for (const campo of Object.keys(escolhas)) {
+      resultados[campo] = await enviarEscolha(usuarioId, campo, escolhas[campo].id);
+    }
+    return resultados;
+  });
+}
+
+// O que está no banco agora. Com "no-store", o sw.js não responde com o que está guardado.
+async function lerPreferenciasConfirmadas(usuarioId) {
+  const { data } = await banco.auth.getSession();
+  if (!data.session || data.session.user.id !== usuarioId) throw new Error('sem sessão');
+  const resposta = await fetch(SUPABASE_URL + '/rest/v1/perfil?select=apoio,som_no_carro&id=eq.' + usuarioId, {
+    cache: 'no-store',
+    headers: { apikey: SUPABASE_CHAVE_PUBLICA, Authorization: 'Bearer ' + data.session.access_token }
+  });
+  if (!resposta.ok) throw new Error('perfil: ' + resposta.status);
+  return (await resposta.json())[0] || null;
+}
+
+// Liga uma preferência pública à tela. "mostrar(estado)" desenha; "avisar(texto)" dá o recado.
+//   estado = { dono, pronto, motivo, valor, situacao }
+//   situacao: 'confirmada', 'enviando', 'pendente' ou 'sem-confirmacao'
+// Devolve a função que muda o valor.
+function ligarPreferenciaDoPerfil(campo, vazio, mostrar, avisar) {
+  const estado = { dono: null, pronto: false, motivo: 'Carregando...', valor: vazio, situacao: 'confirmada' };
+  const NAO_SALVOU = 'Não foi possível salvar. Tente novamente.';
+  let toque = 0, leitura = 0, confirmado = vazio;
+
+  function parar(motivo) { estado.pronto = false; estado.motivo = motivo; mostrar(estado); }
+  function confirmar(valor) {
+    confirmado = valor == null ? vazio : valor;
+    Object.assign(estado, { pronto: true, motivo: '', valor: confirmado, situacao: 'confirmada' });
+    mostrar(estado);
+  }
+
   async function ler() {
-    const minha = ++vez;
-    if (!navigator.onLine) { mostrar(null, null, 'Precisa de internet para ver e mudar o que aparece no seu perfil.'); return; }
+    const minha = ++leitura;
+    const toqueAntes = toque;
+    function velha() { return minha !== leitura || toqueAntes !== toque; }
     try {
       const usuario = await usuarioLogado();
-      const enviado = usuario && await enviarPreferenciasDoPerfil(usuario.id);
-      const perfil = usuario && await meuPerfil(usuario);
-      if (minha !== vez) return;
-      if (!perfil) mostrar(null, null, 'Entre na sua conta para escolher o que aparece no seu perfil.');
-      else if (!enviado) throw new Error('escolha anterior ainda não enviada');
-      else mostrar(perfil, usuario.id, '');
+      if (minha !== leitura) return;
+      const id = usuario ? usuario.id : null;
+      if (id !== estado.dono) {  // outra conta: nada da anterior fica na tela
+        toque++;
+        confirmado = vazio;
+        Object.assign(estado, { dono: id, valor: vazio, situacao: 'confirmada' });
+        return parar('Carregando...'), ler();
+      }
+      if (!navigator.onLine) return parar('Precisa de internet para ver e mudar o que aparece no seu perfil.');
+      if (!id) return parar('Entre na sua conta para escolher o que aparece no seu perfil.');
+      const envios = await enviarPreferenciasDoPerfil(id);
+      if (envios[campo] === 'recusada') avisar(NAO_SALVOU);
+      let perfil = null, falhou = null;
+      try { perfil = await lerPreferenciasConfirmadas(id); } catch (erro) { console.log(erro); falhou = erro; }
+      if (velha()) return;
+      const pendente = lerEscolhas(id)[campo];
+      if (perfil) confirmar(perfil[campo]);
+      if (pendente) {
+        Object.assign(estado, { pronto: true, motivo: '', valor: pendente.valor, situacao: 'pendente' });
+        mostrar(estado);
+      } else if (falhou) parar('Não consegui ler seu perfil agora. Abra esta tela de novo daqui a pouco.');
+      else if (!perfil) parar('Termine seu cadastro para escolher o que aparece no seu perfil.');
     } catch (erro) {
       console.log(erro);
-      if (minha === vez) mostrar(null, null, 'Não consegui ler seu perfil agora. Abra esta tela de novo daqui a pouco.');
+      if (!velha()) parar('Não consegui ler seu perfil agora. Abra esta tela de novo daqui a pouco.');
     }
   }
+
+  async function mudar(valor) {
+    if (!estado.pronto) return;
+    const meu = ++toque;
+    const dono = estado.dono;
+    Object.assign(estado, { valor: valor, situacao: 'enviando' });
+    mostrar(estado);
+    const resultado = await guardarPreferenciaNoPerfil(dono, campo, valor);
+    if (meu !== toque) return;  // houve outro toque (ou outra conta) depois deste
+    if (resultado === 'salva') {
+      confirmado = valor;
+      estado.situacao = 'confirmada';
+      mostrar(estado);
+      avisar('Seu perfil foi atualizado.');
+    } else if (resultado === 'pendente') {
+      estado.situacao = 'pendente';
+      mostrar(estado);
+      avisar('Sem conexão agora: o app envia ao perfil depois.');
+    } else if (resultado === 'substituida') {
+      ler();
+    } else {
+      avisar(NAO_SALVOU);
+      Object.assign(estado, { valor: confirmado, situacao: 'sem-confirmacao' });
+      mostrar(estado);
+      try {
+        const perfil = await lerPreferenciasConfirmadas(dono);
+        if (meu === toque && perfil) confirmar(perfil[campo]);
+      } catch (erro) { console.log(erro); }
+    }
+  }
+
   window.addEventListener('online', ler);
   window.addEventListener('offline', ler);
   window.addEventListener('pageshow', function (e) { if (e.persisted) ler(); });  // voltou pelo histórico
-  mostrar(null, null, 'Carregando...');
+  banco.auth.onAuthStateChange(function (evento, sessao) {
+    const id = sessao ? sessao.user.id : null;
+    if (evento !== 'INITIAL_SESSION' && id !== estado.dono) setTimeout(ler, 0);  // trocou de conta em outra janela
+  });
+  mostrar(estado);
   ler();
+  return mudar;
 }
+const TEXTOS_DA_SITUACAO = {
+  enviando: 'Salvando...',
+  pendente: 'Ainda não está no seu perfil. O app envia quando a conexão voltar.',
+  'sem-confirmacao': 'Sem confirmação: não deu para ver o que está no seu perfil agora.'
+};
 const NOMES_APOIO = { chatTexto: 'Prefere conversar por texto', ajudaEmbarque: 'Precisa de ajuda no embarque', cadeiraDobravel: 'Leva cadeira de rodas / andador' };
 const NOMES_SOM = { musica: '🎵 Gosta de música no carro', som_baixo: '🔉 Prefere som baixo', silencio: '🤫 Prefere silêncio' };

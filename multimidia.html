@@ -648,16 +648,15 @@
       border: 1px solid var(--accent-border);
       color: #F5F5F5;
       padding: 10px 18px;
-      border-radius: 999px;
+      border-radius: 20px;
       font-size: 0.85rem;
       font-weight: 600;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
       opacity: 0;
       pointer-events: none;
-      white-space: nowrap;
+      width: max-content;
+      text-align: center;
       max-width: calc(100vw - 32px);
-      overflow: hidden;
-      text-overflow: ellipsis;
       transition: opacity 200ms ease, transform 200ms ease;
     }
 
@@ -923,9 +922,8 @@
       };
 
       // Clima sonoro no carro: vem do perfil e so muda quando a pessoa toca nele
-      var donoDoPerfil = null;   // null: ainda nao da para mexer
-      var motivoParado = "";
-      var somNoCarro = null;
+      var mudarNoPerfil = null;
+      var estadoSom = { dono: null, pronto: false, motivo: "Carregando...", valor: null, situacao: "confirmada" };
 
       function aplicarAcessibilidadeSalva() {
         try {
@@ -984,28 +982,27 @@
       }
 
       function mostrarSom() {
+        var somNoCarro = estadoSom.valor;
         var pills = document.querySelectorAll("[data-som]");
         for (var i = 0; i < pills.length; i++) {
           var ativo = pills[i].getAttribute("data-som") === somNoCarro;
           pills[i].classList.toggle("ativo", ativo);
           pills[i].setAttribute("aria-checked", ativo ? "true" : "false");
-          pills[i].disabled = !donoDoPerfil;
+          pills[i].disabled = !estadoSom.pronto;
         }
         $("card-climaSonoro").classList.toggle("ativo", Boolean(somNoCarro));
-        $("btn-tirar-som").hidden = !somNoCarro;
-        $("som-no-perfil").textContent = !donoDoPerfil ? motivoParado
+        $("btn-tirar-som").hidden = !somNoCarro || !estadoSom.pronto;
+        $("som-no-perfil").textContent = !estadoSom.pronto ? estadoSom.motivo
+          : TEXTOS_DA_SITUACAO[estadoSom.situacao] ? TEXTOS_DA_SITUACAO[estadoSom.situacao]
           : somNoCarro ? "No seu perfil: " + NOMES_SOM[somNoCarro] + "."
           : "Nada disso aparece no seu perfil.";
       }
 
       // Grava no perfil na hora do toque (null tira do perfil)
       function mudarSom(novo) {
-        if (novo === somNoCarro) return;
-        somNoCarro = novo;
-        mostrarSom();
-        guardarPreferenciasNoPerfil(donoDoPerfil, { som_no_carro: somNoCarro }).then(function (salvou) {
-          mostrarToast(salvou ? "Seu perfil foi atualizado." : "Sem sinal: o app envia ao perfil depois.");
-        });
+        // Tocar de novo na mesma opção só serve para insistir quando ainda não foi salva
+        if (novo === estadoSom.valor && estadoSom.situacao === "confirmada") return;
+        mudarNoPerfil(novo);
       }
 
       function atualizarUI() {
@@ -1204,12 +1201,10 @@
 
       aplicarAcessibilidadeSalva();
       carregar();
-      ligarPreferenciasDoPerfil(function (perfil, usuarioId, motivo) {
-        donoDoPerfil = usuarioId;
-        motivoParado = motivo;
-        somNoCarro = perfil ? perfil.som_no_carro : null;
+      mudarNoPerfil = ligarPreferenciaDoPerfil("som_no_carro", null, function (estado) {
+        estadoSom = estado;
         mostrarSom();
-      });
+      }, mostrarToast);
     })();
   </script>
 </body>

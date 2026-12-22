@@ -125,6 +125,7 @@ function aparar(cache) {
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
   const url = new URL(evento.request.url);
+  if (evento.request.cache === 'no-store') return;  // a tela quer só a resposta de agora, não a guardada
 
   if (ehDadoDoBanco(url)) {
     evento.respondWith(
