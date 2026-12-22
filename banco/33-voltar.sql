@@ -11,6 +11,7 @@
 -- Apagar a função leva junto o gatilho dela
 drop function if exists public.guardar_suspensao() cascade;
 drop function if exists public.devolver_suspensao() cascade;
+drop function if exists public.conferir_exclusao_do_perfil() cascade;
 
 grant delete on public.perfil to authenticated;
 drop policy if exists "perfil: apaga o seu" on public.perfil;
@@ -37,11 +38,12 @@ end;
 $$;
 revoke execute on function public.excluir_minha_conta() from public, anon;
 grant execute on function public.excluir_minha_conta() to authenticated;
+drop function if exists public.tem_viagem_confirmada(uuid);
 
 delete from public.banco_versao where script = '33-protecao-de-contas';
 
 select case when
       exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'perfil' and policyname = 'perfil: apaga o seu')
-  and not exists (select 1 from pg_trigger where tgname in ('conta_guardar_suspensao', 'perfil_devolver_suspensao'))
+  and not exists (select 1 from pg_trigger where tgname in ('conta_guardar_suspensao', 'perfil_devolver_suspensao', 'perfil_conferir_exclusao'))
   and not exists (select 1 from public.banco_versao where script = '33-protecao-de-contas')
   then 'voltou ao que era antes do 33' else 'faltou algo' end as resultado;

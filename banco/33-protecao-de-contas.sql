@@ -5,11 +5,15 @@
 -- Pode rodar de novo sem problema. Nenhum dado é apagado nem mudado.
 --
 -- O que muda:
---   1. A conta só é excluída pelo botão "Excluir minha conta", que confere
---      as viagens confirmadas antes. Nenhuma tela muda.
+--   1. No app, a conta só é excluída pelo botão "Excluir minha conta", que
+--      confere as viagens confirmadas antes. Nenhuma tela muda.
 --   2. Essa conferência espera a vez: se alguém aceita uma vaga no mesmo
 --      instante, a exclusão enxerga a viagem confirmada.
---   3. Se uma conta suspensa for excluída, os dados dela são apagados e
+--   3. A mesma conferência vale para o painel do Supabase
+--      (Authentication > Users): com viagem confirmada, ele não exclui.
+--      Antes, a pessoa cancela em Minhas viagens, ou você suspende a conta
+--      no painel do moderador (as viagens futuras são canceladas com aviso).
+--   4. Se uma conta suspensa for excluída, os dados dela são apagados e
 --      fica só um código, sem nome, e-mail ou telefone, por até 12 meses.
 --      Se a mesma pessoa voltar com o mesmo login, a conta nova já nasce
 --      suspensa e aparece em "Contas suspensas" no painel, onde o moderador
@@ -138,31 +142,40 @@ select cron.unschedule(jobid) from cron.job where jobname = 'limpar-suspensoes';
 select cron.schedule('limpar-suspensoes', '15 6 * * *', 'select public.limpar_suspensoes_vencidas()');
 
 -- ---------------------------------------------------------------------
--- 3. Excluir minha conta: mesma regra de antes, agora esperando a vez
+-- 3. Conta com viagem confirmada não é excluída, por nenhum caminho
 -- ---------------------------------------------------------------------
+-- Trava as viagens da pessoa e depois o perfil, e só então confere. Quem estiver
+-- aceitando ou cancelando uma vaga termina primeiro, e a conferência já vê o
+-- resultado. A ordem (viagem antes do perfil) é a mesma das outras funções.
+create or replace function public.tem_viagem_confirmada(p_pessoa uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform 1 from viagem v
+  where v.data_hora > now() - interval '12 hours'
+    and (v.motorista = p_pessoa
+         or exists (select 1 from reserva r where r.viagem = v.id and r.passageiro = p_pessoa))
+  order by v.id for update;
+  perform 1 from perfil where id = p_pessoa for update;
+
+  return exists (
+    select 1 from reserva r join viagem v on v.id = r.viagem
+    where r.situacao = 'aceita'
+      and v.cancelada_em is null
+      and v.data_hora > now() - interval '12 hours'
+      and (r.passageiro = p_pessoa or v.motorista = p_pessoa)
+  );
+end;
+$$;
+revoke execute on function public.tem_viagem_confirmada(uuid) from public, anon, authenticated;
+
+-- Pelo app
 create or replace function public.excluir_minha_conta() returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then
     raise exception 'Precisa estar logado.';
   end if;
-  -- Trava as viagens da pessoa e depois o perfil. Quem estiver aceitando ou
-  -- cancelando uma vaga termina primeiro, e a conferência abaixo já vê o resultado.
-  -- A ordem (viagem antes do perfil) é a mesma das outras funções.
-  perform 1 from viagem v
-  where v.data_hora > now() - interval '12 hours'
-    and (v.motorista = auth.uid()
-         or exists (select 1 from reserva r where r.viagem = v.id and r.passageiro = auth.uid()))
-  order by v.id for update;
-  perform 1 from perfil where id = auth.uid() for update;
-
-  if exists (
-    select 1 from reserva r join viagem v on v.id = r.viagem
-    where r.situacao = 'aceita'
-      and v.cancelada_em is null
-      and v.data_hora > now() - interval '12 hours'
-      and (r.passageiro = auth.uid() or v.motorista = auth.uid())
-  ) then
+  if tem_viagem_confirmada(auth.uid()) then
     raise exception 'Você tem viagem confirmada marcada. Cancele em Minhas viagens antes de excluir a conta.';
   end if;
   delete from auth.users where id = auth.uid();
@@ -170,6 +183,23 @@ end;
 $$;
 revoke execute on function public.excluir_minha_conta() from public, anon;
 grant execute on function public.excluir_minha_conta() to authenticated;
+
+-- Pelo painel do Supabase: apagar o login apaga o perfil junto, e é aqui que para.
+-- Quando para, nada é apagado: nem o login, nem o perfil, nem as viagens.
+create or replace function public.conferir_exclusao_do_perfil() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tem_viagem_confirmada(old.id) then
+    raise exception 'Essa pessoa tem viagem confirmada. Ela pode cancelar em Minhas viagens, ou você suspende a conta no painel do moderador. Se a viagem já saiu, espere 12 horas.';
+  end if;
+  return old;
+end;
+$$;
+revoke execute on function public.conferir_exclusao_do_perfil() from public, anon, authenticated;
+
+drop trigger if exists perfil_conferir_exclusao on public.perfil;
+create trigger perfil_conferir_exclusao before delete on public.perfil
+  for each row execute function public.conferir_exclusao_do_perfil();
 
 -- ---------------------------------------------------------------------
 -- Grava no registro de scripts e confere. Deve mostrar "tudo certo".
@@ -184,7 +214,8 @@ select case when
   and not has_table_privilege('authenticated', 'public.suspensao_chave', 'SELECT')
   and exists (select 1 from pg_trigger where tgname = 'conta_guardar_suspensao' and tgenabled = 'O')
   and exists (select 1 from pg_trigger where tgname = 'perfil_devolver_suspensao' and tgenabled = 'O')
-  and exists (select 1 from pg_proc where proname = 'excluir_minha_conta' and prosrc like '%for update%')
+  and exists (select 1 from pg_trigger where tgname = 'perfil_conferir_exclusao' and tgenabled = 'O')
+  and exists (select 1 from pg_proc where proname = 'excluir_minha_conta' and prosrc like '%tem_viagem_confirmada%')
   and exists (select 1 from cron.job where jobname = 'limpar-suspensoes')
   then 'tudo certo' else 'faltou algo' end
   || coalesce('. ATENÇÃO, não aparecem no registro: ' || (
