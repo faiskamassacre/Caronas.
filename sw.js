@@ -30,6 +30,7 @@ const ARQUIVOS = [
   './coisa-nova.js',
   './mural.html',
   './mural.js',
+  './mural-black.css',
   './viagem.html',
   './viagem.js',
   './oferecer.html',
