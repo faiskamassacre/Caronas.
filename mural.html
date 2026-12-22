@@ -8,12 +8,27 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="mural-black.css">
 </head>
-<body>
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="./" aria-label="Voltar para o início"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
-    <h1 id="titulo">Mural</h1>
-    <p class="subtitulo" id="subtitulo"></p>
+<body class="mural-black">
+  <header class="mb-topo">
+    <div class="mb-linha">
+      <a href="./" aria-label="Início"><img src="imagens/logo-lite-linha.svg" width="88" alt="Lite"></a>
+      <a href="avisos.html" aria-label="Notificações"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#bell"></use></svg></a>
+    </div>
+    <div class="mb-linha">
+      <h1>Mural</h1>
+      <button id="mb-publicar" aria-haspopup="dialog">＋ Publicar</button>
+    </div>
+    <dialog id="mb-opcoes" aria-labelledby="mb-titulo">
+      <form method="dialog" class="mb-linha">
+        <h2 id="mb-titulo">Publicar</h2>
+        <button aria-label="Fechar">✕</button>
+      </form>
+      <a href="viagem-nova.html">Oferecer viagem</a>
+      <a href="pedido-novo.html">Pedir carona</a>
+      <a class="so-leva-pra-mim" href="coisa-nova.html">Mandar uma coisa</a>
+    </dialog>
   </header>
 
   <main class="pagina">
@@ -25,10 +40,17 @@
     </nav>
     <!-- Filtro: rota e dia -->
     <form id="filtro" class="filtro" novalidate>
-      <label class="campo nao-coisas">
-        <span>Buscar</span>
-        <input id="busca" type="search" placeholder="Cidade, nome ou observação" autocomplete="off" maxlength="60" enterkeyhint="search">
+      <div class="mb-linha">
+        <label class="mb-busca nao-coisas">
+          <svg class="icone" aria-hidden="true"><use href="icons/icones.svg#search"></use></svg>
+        <span class="so-leitor">Buscar</span>
+        <input id="busca" type="search" placeholder="Buscar origem ou destino" autocomplete="off" maxlength="60" enterkeyhint="search">
       </label>
+        <button type="button" id="mb-filtros" aria-controls="mb-painel" aria-expanded="false" aria-label="Filtros">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20M7 2v6M17 9v6M8 16v6"/></svg>
+        </button>
+      </div>
+      <div id="mb-painel" hidden>
       <div class="lado-a-lado">
         <label class="campo">
           <span>Saindo de</span>
@@ -53,7 +75,14 @@
         </select>
         <small id="ordem-explica"></small>
       </label>
+        <button type="button" id="mb-limpar" class="link-botao">Limpar filtros</button>
+      </div>
     </form>
+    <div class="mb-linha">
+      <h2 id="titulo">Próximas viagens</h2>
+      <button type="button" id="mb-dia" aria-controls="mb-painel">Todos os dias ⌄</button>
+    </div>
+    <p id="subtitulo" class="so-leitor"></p>
 
     <p id="carregando" class="so-leitor" role="status">Carregando...</p>
     <div id="esqueleto" class="esqueleto-lista" aria-hidden="true">
