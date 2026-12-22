@@ -201,5 +201,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Paradas na ordem do caminho e um motorista por pedido (rode `banco/31-paradas-e-ofertas.sql`)
 - [x] O passageiro diz onde embarca e onde desce (rode `banco/32-trecho-da-reserva.sql` antes do merge)
 - [x] Proteção de contas (rode `banco/33-antes-copia.sql` e depois `banco/33-protecao-de-contas.sql`)
-- [ ] Dados que cada pessoa vê e fotos com login (veja a seção com esse nome)
+- [x] Dados que cada pessoa vê e fotos com login (veja a seção com esse nome)
 - [x] Privacidade revista e limpeza de 12 meses (rode `banco/35-previa.sql` e depois `banco/35-limpeza-12-meses.sql`; fica desligada até você decidir)
