@@ -18,7 +18,8 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     const id = new URLSearchParams(location.search).get('id');
     const [rv, ls] = await Promise.all([
       banco.from('viagem')
-        .select('*, perfil(id, nome, foto), veiculo(tipo, modelo, cor)')
+        .select('id, motorista, origem, destino, paradas, data_hora, vagas_livres, ponto_encontro, preco_vaga, leva_carga, observacoes, cancelada_em, ' +
+                'perfil(id, nome, foto), veiculo(tipo, modelo, cor)')
         .eq('id', id)
         .maybeSingle(),
       carregarLugares()
@@ -37,7 +38,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     caminho = [v.origem].concat(v.paradas || [], [v.destino]);
     montarTrecho();
 
-    $('foto').src = enderecoDaFoto(v.perfil && v.perfil.foto);
+    porFoto($('foto'), v.perfil && v.perfil.foto);
     $('foto').alt = 'Foto de ' + (v.perfil ? v.perfil.nome : 'motorista');
     $('nome').textContent = v.perfil ? v.perfil.nome : 'Motorista';
     $('pessoa').href = 'perfil.html?id=' + v.motorista;

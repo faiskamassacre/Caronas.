@@ -17,7 +17,7 @@ function nomeDoLugar(id) {
     if (!eu) return;
     const id = Number(new URLSearchParams(location.search).get('pedido'));
     const [rp, ls] = await Promise.all([
-      banco.from('pedido_mural').select('*, perfil(id, nome, foto)').eq('id', id).maybeSingle(),
+      banco.from('pedido_mural').select('id, passageiro, origem, destino, data, vagas, valor_oferecido, leva_carga, observacoes, situacao, perfil(id, nome, foto)').eq('id', id).maybeSingle(),
       carregarLugares()
     ]);
     if (rp.error) throw rp.error;
@@ -101,7 +101,7 @@ function mostrarPedido() {
   pessoa.href = 'perfil.html?id=' + pedido.passageiro;
   const foto = document.createElement('img');
   foto.className = 'foto-pequena';
-  foto.src = enderecoDaFoto(pedido.perfil && pedido.perfil.foto);
+  porFoto(foto, pedido.perfil && pedido.perfil.foto);
   foto.alt = '';
   const nome = document.createElement('strong');
   nome.textContent = pedido.perfil ? pedido.perfil.nome : 'Passageiro';

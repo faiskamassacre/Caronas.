@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-troca="sozinha">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1114,7 +1114,7 @@
 
         // Tira do aparelho as fotos guardadas (perfil, coisas, conversa); os dados das telas ficam
         if (typeof window.caches !== "undefined" && caches.open) {
-          caches.open("caronas-dados").then(function (cache) {
+          caches.open("caronas-dados-2").then(function (cache) {
             return cache.keys().then(function (pedidos) {
               return Promise.all(pedidos.filter(function (p) {
                 return /\/storage\/|\.(jpe?g|png|webp)(\?|$)/i.test(p.url);

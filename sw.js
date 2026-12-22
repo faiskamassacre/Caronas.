@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v74';
+const VERSAO = 'caronas-v75';
 
 const ARQUIVOS = [
   './',
@@ -93,21 +93,43 @@ self.addEventListener('activate', function (evento) {
   self.clients.claim();
 });
 
-// Dados do banco já carregados (murais, viagens, perfis, fotos), para mostrar sem sinal.
+// Dados do banco já carregados (murais, viagens, perfis), para mostrar sem sinal.
 // Ficam numa caixa separada, que o app apaga quando a pessoa sai da conta.
-const DADOS = 'caronas-dados';
+// Cada resposta guardada leva o número da conta que pediu: nunca serve para outra.
+// Fotos não ficam guardadas aqui.
+const DADOS = 'caronas-dados-2';
 const MAXIMO_DE_DADOS = 200;
 
 function ehDadoDoBanco(url) {
-  return /\.supabase\.co$/.test(url.hostname) &&
-    (url.pathname.indexOf('/rest/v1/') === 0 || url.pathname.indexOf('/storage/v1/object/public/') === 0);
+  return /\.supabase\.co$/.test(url.hostname) && url.pathname.indexOf('/rest/v1/') === 0;
+}
+
+// Número da conta que vai escrito no login do pedido ('' quando o pedido vai sem login)
+function contaDoPedido(pedido) {
+  try {
+    const meio = (pedido.headers.get('authorization') || '').split('.')[1];
+    return JSON.parse(atob(meio.replace(/-/g, '+').replace(/_/g, '/'))).sub || '';
+  } catch (erro) { return ''; }
 }
 
 // As telas pedem "a partir de agora" (gte/gt + data e hora no endereço), que muda a cada vez.
 // Para achar a resposta guardada, esse "a partir de" vira "X": vale a última resposta daquela tela.
 // (Os outros filtros, como o dia escolhido no mural, continuam valendo.)
-function chaveDoDado(url) {
-  return new Request(url.href.replace(/(=gte?\.)\d{4}-\d{2}-\d{2}[^&]*/g, '$1X'));
+function chaveDoDado(url, conta) {
+  const endereco = url.href.replace(/(=gte?\.)\d{4}-\d{2}-\d{2}[^&]*/g, '$1X');
+  return new Request(endereco + (url.search ? '&' : '?') + 'conta-do-aparelho=' + conta);
+}
+
+// Resposta guardada para usar sem sinal. Se o login venceu, o pedido sai sem o número da
+// conta: vale o recado que o app deixou na caixa (comum.js). Por último, o que é público.
+async function dadoGuardado(url, conta) {
+  const cache = await caches.open(DADOS);
+  if (!conta) {
+    const recado = await cache.match('conta-do-aparelho');
+    if (recado) conta = await recado.text();
+  }
+  return (conta && await cache.match(chaveDoDado(url, conta), { ignoreVary: true })) ||
+    cache.match(chaveDoDado(url, ''), { ignoreVary: true });
 }
 
 // Guarda no máximo 200 respostas (apaga as mais antigas)
@@ -128,23 +150,23 @@ self.addEventListener('fetch', function (evento) {
   if (evento.request.cache === 'no-store') return;  // a tela quer só a resposta de agora, não a guardada
 
   if (ehDadoDoBanco(url)) {
+    const conta = contaDoPedido(evento.request);
     evento.respondWith(
       fetch(evento.request)
         .then(function (resposta) {
           if (resposta.ok) {
             const copia = resposta.clone();
             caches.open(DADOS).then(function (cache) {
-              return cache.delete(chaveDoDado(url))
-                .then(function () { return cache.put(chaveDoDado(url), copia); })
+              const chave = chaveDoDado(url, conta);
+              return cache.delete(chave)
+                .then(function () { return cache.put(chave, copia); })
                 .then(function () { return aparar(cache); });
             });
           }
           return resposta;
         })
         .catch(function (erro) {
-          return caches.open(DADOS)
-            .then(function (cache) { return cache.match(chaveDoDado(url), { ignoreVary: true }); })
-            .then(function (guardado) { if (guardado) return guardado; throw erro; });
+          return dadoGuardado(url, conta).then(function (guardado) { if (guardado) return guardado; throw erro; });
         })
     );
     return;

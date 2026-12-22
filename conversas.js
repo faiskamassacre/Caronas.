@@ -51,7 +51,7 @@ function iniciaisDe(nome) {
 
 function avatarHTML(pessoa) {
   if (pessoa.foto) {
-    return '<div class="avatar-circulo"><img src="' + escapar(pessoa.foto) + '" alt=""></div>';
+    return '<div class="avatar-circulo"><img data-foto="' + escapar(pessoa.foto) + '" data-iniciais="' + escapar(iniciaisDe(pessoa.nome)) + '" alt=""></div>';
   }
   return '<div class="avatar-circulo">' + escapar(iniciaisDe(pessoa.nome)) + '</div>';
 }
@@ -169,6 +169,7 @@ function mostrarLista() {
     cartao.addEventListener('click', function () { abrirConversa(c.reserva.id); });
     lista.appendChild(cartao);
   });
+  porFotos(lista);
   const vazio = !filtradas.length;
   $('estado-vazio').classList.toggle('oculto', !vazio);
   if (vazio) {
@@ -206,6 +207,7 @@ async function abrirConversa(idDaReserva, semHistorico) {
   ultimoId = 0;
   ultimoDia = '';
   $('chat-avatar-wrap').innerHTML = avatarHTML(c.outra);
+  porFotos($('chat-avatar-wrap'));
   $('chat-nome').textContent = c.outra.nome;
   $('chat-subtitulo').innerHTML = svgCarro + '<span>' + escapar(c.papel + ' · ' + c.rota) + '</span>';
   const d = new Date(c.viagem.data_hora);
@@ -221,8 +223,8 @@ async function abrirConversa(idDaReserva, semHistorico) {
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
-  if (!semHistorico) history.pushState({ reserva: c.reserva.id }, '', 'conversas.html?reserva=' + c.reserva.id);
-  else history.replaceState({ reserva: c.reserva.id }, '', 'conversas.html?reserva=' + c.reserva.id);
+  if (!semHistorico) history.pushState(estadoDaTela({ reserva: c.reserva.id }), '', 'conversas.html?reserva=' + c.reserva.id);
+  else history.replaceState(estadoDaTela({ reserva: c.reserva.id }), '', 'conversas.html?reserva=' + c.reserva.id);
 
   try {
     await buscarMensagensNovas();
@@ -243,7 +245,7 @@ function fecharConversa(semHistorico) {
   $('tela-chat').classList.remove('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sem-rolagem');
-  if (!semHistorico) history.pushState({}, '', 'conversas.html');
+  if (!semHistorico) history.pushState(estadoDaTela(), '', 'conversas.html');
   carregarLista().catch(function (e) { console.log(e); });
 }
 

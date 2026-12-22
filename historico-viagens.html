@@ -1678,10 +1678,11 @@
         sec.appendChild(ul);
         containerHistorico.appendChild(sec);
       });
+      porFotos(containerHistorico);
     }
 
     function avatarDaPessoa(v) {
-      if (v.pessoa && v.pessoa.foto) return '<img src="' + escaparHTML(v.pessoa.foto) + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
+      if (v.pessoa && v.pessoa.foto) return '<img data-foto="' + escaparHTML(v.pessoa.foto) + '" data-iniciais="' + escaparHTML(iniciais(v.pessoa.nome)) + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
       return escaparHTML(iniciais(v.pessoa ? v.pessoa.nome : v.motorista));
     }
 
@@ -1710,6 +1711,7 @@
       detalheDestino.textContent = v.destino;
       detalheDestinoPonto.textContent = v.pontoDestino || "Ponto combinado";
       detalheAvatar.innerHTML = avatarDaPessoa(v);
+      porFotos(detalheAvatar);
       detalheMotorista.textContent = v.motorista;
       detalheVeiculo.textContent = v.tipo === "encomenda" ? (v.papel === "Motorista" ? "Levou sua encomenda" : "Você levou a encomenda") : (v.veiculo || "Veículo não informado");
 

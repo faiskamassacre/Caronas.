@@ -1,11 +1,78 @@
 // Código usado por todas as telas do app.
 // Precisa vir depois de config.js e lib/supabase.js.
 
-// Ligação com o banco (Supabase)
-const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA);
-
 // Endereço da pasta do app (funciona no GitHub Pages e no computador)
 const PASTA_DO_APP = new URL('./', location.href).href;
+
+// ---------- De quem é esta tela ----------
+// Cada tela pertence à conta que estava no aparelho quando ela abriu. Se a conta sair ou
+// trocar (aqui, em outra aba ou enquanto algo carrega), a tela some antes de mostrar a próxima.
+
+// Quem está com a sessão aberta no aparelho agora (null: ninguém). Lê direto do aparelho:
+// responde na hora e funciona sem internet.
+const CHAVE_DO_LOGIN = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+function contaDoAparelho() {
+  try {
+    const sessao = JSON.parse(localStorage.getItem(CHAVE_DO_LOGIN) || 'null');
+    return (sessao && sessao.user && sessao.user.id) || null;
+  } catch (erro) { return null; }
+}
+let contaDaTela = contaDoAparelho();
+let saindo = false;    // esta tela está encerrando a própria sessão e ainda vai dar um recado
+let largando = false;
+// Acessibilidade e Multimídia só têm escolhas da pessoa e já se atualizam sozinhas na troca
+const TROCA_SOZINHA = document.documentElement.dataset.troca === 'sozinha';
+
+// Marca o histórico do navegador: o "voltar" não pode reabrir para uma conta a tela de outra,
+// com a rota no endereço ou o formulário preenchido.
+function estadoDaTela(estado) { return Object.assign({}, estado, { conta: contaDaTela }); }
+
+function largarTela() {
+  if (largando) return;
+  largando = true;
+  document.documentElement.style.visibility = 'hidden';
+  // Tira a marca da conta anterior: no próprio Início, o replace abaixo é um recarregar, que
+  // mantém o estado do histórico, e a tela ficaria recarregando sem parar.
+  history.replaceState(null, '');
+  const limpar = contaDoAparelho() ? Promise.resolve() : apagarDadosGuardados();
+  limpar.then(function () { location.replace(PASTA_DO_APP); });
+}
+
+// Devolve false se a conta mudou (e a tela já está saindo)
+function conferirConta() {
+  if (largando) return false;
+  const agora = contaDoAparelho();
+  if (agora === contaDaTela || (saindo && !agora)) return true;
+  if (contaDaTela && !TROCA_SOZINHA) { largarTela(); return false; }
+  contaDaTela = agora;   // acabou de entrar
+  history.replaceState(estadoDaTela(history.state), '');
+  anotarContaParaUsoSemSinal();
+  return true;
+}
+
+// Número da conta que vai escrito no login de cada pedido ao banco
+function contaDoPedido(cabecalhos) {
+  try {
+    const meio = (new Headers(cabecalhos).get('authorization') || '').split('.')[1];
+    return JSON.parse(atob(meio.replace(/-/g, '+').replace(/_/g, '/'))).sub || null;
+  } catch (erro) { return null; }
+}
+
+// Todo pedido ao banco passa por aqui: não manda uma ação desta tela com o login de outra
+// conta e joga fora a resposta que chegar depois da troca.
+async function pedirAoBanco(endereco, opcoes) {
+  const mudou = new Error('A conta mudou neste aparelho.');
+  if (!conferirConta()) throw mudou;
+  const conta = contaDoPedido(opcoes && opcoes.headers);
+  if (conta && contaDaTela && conta !== contaDaTela) throw mudou;
+  const resposta = await fetch(endereco, opcoes);
+  if (conta && !conferirConta()) throw mudou;
+  return resposta;
+}
+
+// Ligação com o banco (Supabase)
+const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, { global: { fetch: pedirAoBanco } });
+
 
 // ---------- Funções que o moderador liga e desliga (flags) ----------
 // Ficam guardadas no aparelho para valer também sem internet.
@@ -47,20 +114,47 @@ async function usuarioLogado() {
   // Sem sinal, o login pode não conseguir se renovar: usa o que está guardado no aparelho
   if (!navigator.onLine) {
     try {
-      const chave = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
-      const guardado = JSON.parse(localStorage.getItem(chave) || 'null');
+      const guardado = JSON.parse(localStorage.getItem(CHAVE_DO_LOGIN) || 'null');
       if (guardado && guardado.user) return guardado.user;
     } catch (erro) { console.log(erro); }
   }
   return null;
 }
 
-// Devolve o perfil do usuário logado, ou null se ainda não fez o cadastro
+// O banco já tem o script 36? Devolve true, false, ou null se não deu para saber.
+// Depois do primeiro "sim", este aparelho nunca mais volta ao jeito antigo.
+const CHAVE_BANCO_PREPARADO = 'lite_banco_36';
+let perguntaDoPreparo = null;
+function bancoPreparado() {
+  if (localStorage.getItem(CHAVE_BANCO_PREPARADO)) return Promise.resolve(true);
+  if (!navigator.onLine) return Promise.resolve(null);  // sem sinal, a pergunta só atrasaria a tela
+  if (!perguntaDoPreparo) {
+    perguntaDoPreparo = banco.rpc('meu_perfil', {}, { get: true }).select('id').then(function (r) {
+      if (!r.error) {
+        try { localStorage.setItem(CHAVE_BANCO_PREPARADO, '1'); } catch (erro) { console.log(erro); }
+        return true;
+      }
+      if (r.error.code === 'PGRST202') return false;  // a função não existe
+      perguntaDoPreparo = null;                       // sem resposta: pergunta de novo depois
+      return null;
+    });
+  }
+  return perguntaDoPreparo;
+}
+
+// Devolve o perfil do usuário logado, ou null se ainda não fez o cadastro.
+// Os campos internos (moderador, suspensão, datas) só vêm para a própria pessoa.
 async function meuPerfil(usuario) {
-  const { data, error } = await banco.from('perfil').select('*').eq('id', usuario.id).maybeSingle();
+  const consulta = await bancoPreparado()
+    ? banco.rpc('meu_perfil', {}, { get: true })
+    : banco.from('perfil').select('*');
+  const { data, error } = await consulta.eq('id', usuario.id).maybeSingle();
   if (error) throw error;
   return data;
 }
+
+// O que aparece no perfil de outra pessoa
+const CAMPOS_PUBLICOS_DO_PERFIL = 'id, nome, foto, bio, apoio, som_no_carro';
 
 // Manda para a tela de entrar se não estiver logado,
 // e para o cadastro se ainda não tiver perfil.
@@ -75,6 +169,7 @@ async function exigirCadastro() {
   const perfil = await meuPerfil(usuario);
   if (!perfil) { location.href = 'cadastro.html'; return null; }
   if (perfil.suspenso) {
+    saindo = true;
     await banco.auth.signOut();
     await mostrarAviso('Conta suspensa', 'Sua conta foi suspensa pelo moderador e não pode mais entrar no app.');
     location.href = './';
@@ -85,19 +180,61 @@ async function exigirCadastro() {
 }
 
 async function sair() {
+  saindo = true;
   await desligarAvisosNoCelular();
   await banco.auth.signOut();
+  localStorage.removeItem(CHAVE_DO_LOGIN);  // sem sinal, o signOut não termina: tira o login mesmo assim
   await apagarDadosGuardados();
   location.href = './';
 }
 
 // Apaga os dados do banco guardados para uso sem sinal (ao sair ou trocar de conta)
+const DADOS_SEM_SINAL = 'caronas-dados-2';  // o mesmo nome do sw.js
+const DADOS_ATE_V74 = 'caronas-dados';      // não dizia de que conta era cada resposta
 async function apagarDadosGuardados() {
-  try { if (window.caches) await caches.delete('caronas-dados'); } catch (erro) { console.log(erro); }
+  try {
+    if (window.caches) await Promise.all([DADOS_SEM_SINAL, DADOS_ATE_V74].map(function (n) { return caches.delete(n); }));
+  } catch (erro) { console.log(erro); }
   localStorage.removeItem('caronas-push-conferido');
 }
+// Sem sinal, o login pode vencer e o pedido sai sem o número da conta. Este recado diz ao
+// sw.js de quem são as respostas guardadas que ele pode mostrar.
+async function anotarContaParaUsoSemSinal() {
+  try {
+    if (!window.caches) return;
+    await caches.delete(DADOS_ATE_V74);  // durante a atualização, o sw.js antigo pode ter criado de novo
+    if (!contaDaTela) return;
+    const conta = contaDaTela;
+    const caixa = await caches.open(DADOS_SEM_SINAL);
+    await caixa.put('conta-do-aparelho', new Response(conta));
+    if (contaDoAparelho() !== conta) await caches.delete(DADOS_SEM_SINAL);  // saiu nesse meio-tempo
+  } catch (erro) { console.log(erro); }
+}
+
+(function vigiarConta() {
+  // "Voltar" até uma tela que era de outra conta: não mostra
+  const dona = history.state && history.state.conta;
+  if (dona && dona !== contaDaTela && !TROCA_SOZINHA) { largarTela(); return; }
+  if (contaDaTela) history.replaceState(estadoDaTela(history.state), '');
+  anotarContaParaUsoSemSinal();
+
+  // Tela que o navegador guarda inteira para o "voltar": volta escondida até conferir de quem é
+  window.addEventListener('pagehide', function (e) {
+    if (e.persisted) document.documentElement.style.visibility = 'hidden';
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    saindo = false;
+    largando = false;
+    if (conferirConta()) document.documentElement.style.visibility = '';
+  });
+  window.addEventListener('focus', conferirConta);
+  window.addEventListener('storage', conferirConta);
+  document.addEventListener('visibilitychange', conferirConta);
+})();
 banco.auth.onAuthStateChange(function (evento) {
   if (evento === 'SIGNED_OUT') apagarDadosGuardados();
+  conferirConta();
 });
 
 // ---------- Aviso na tela (popup) ----------
@@ -1095,8 +1232,95 @@ function compartilharNoWhatsApp(texto) {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 }
 
-// Endereço da foto: a pessoa escolhida, ou um desenho padrão
-function enderecoDaFoto(foto) { return foto || 'icons/sem-foto.svg'; }
+// ---------- Mostrar fotos ----------
+// A foto do app é baixada com o login da pessoa e fica só na memória da tela: nenhum link
+// que abra a foto é criado ou guardado. Se o banco não autorizar, aparece o desenho padrão.
+const SEM_FOTO = 'icons/sem-foto.svg';
+
+// No banco a foto está como caminho ("fotos/<id>.jpg?v=1") ou como o link público antigo.
+// Devolve { balde, caminho, versao }, ou null se for um link de fora (foto da conta Google).
+function fotoDoApp(foto) {
+  const publico = SUPABASE_URL + '/storage/v1/object/public/';
+  const resto = foto.indexOf(publico) === 0 ? foto.slice(publico.length) : foto;
+  const m = /^(fotos|coisas)\/([\w\/.-]+)(\?v=\d+)?$/.exec(resto);
+  return m && !resto.includes('..') ? { balde: m[1], caminho: m[2], versao: m[3] || '' } : null;
+}
+
+const fotosBaixadas = {};  // para não baixar duas vezes a mesma foto na mesma tela
+function baixarFoto(f) {
+  const nome = f.balde + '/' + f.caminho;
+  const chave = nome + f.versao;
+  if (!fotosBaixadas[chave]) {
+    fotosBaixadas[chave] = (async function () {
+      const { data } = await banco.auth.getSession();
+      if (!data.session) return null;
+      // "no-cache": o navegador sempre pergunta ao servidor antes de reaproveitar a foto,
+      // então ela nunca aparece para uma conta que não pode ver
+      const resposta = await pedirAoBanco(SUPABASE_URL + '/storage/v1/object/authenticated/' + nome + f.versao, {
+        cache: 'no-cache',
+        headers: { apikey: SUPABASE_CHAVE_PUBLICA, Authorization: 'Bearer ' + data.session.access_token }
+      });
+      if (!resposta.ok) return null;
+      return URL.createObjectURL(await resposta.blob());
+    })().catch(function (erro) { console.log(erro); return null; })
+      .then(function (endereco) {
+        if (!endereco) delete fotosBaixadas[chave];  // pode tentar de novo
+        return endereco;
+      });
+  }
+  return fotosBaixadas[chave];
+}
+
+async function enderecoDaFotoDoApp(f) {
+  const preparado = await bancoPreparado();
+  if (preparado === null) return null;
+  if (preparado) return baixarFoto(f);
+  // Banco ainda sem o script 36: as fotos continuam no link público de sempre
+  return banco.storage.from(f.balde).getPublicUrl(f.caminho).data.publicUrl + f.versao;
+}
+
+// Põe a foto na imagem. Sem foto ou com falha: o desenho padrão, ou o que "semFoto" fizer.
+function porFoto(img, foto, semFoto) {
+  const vez = img.vezDaFoto = {};  // se a imagem mudar de foto no meio, vale a última
+  function falhou() {
+    if (img.vezDaFoto !== vez) return;
+    img.onerror = null;
+    if (semFoto) semFoto(); else img.src = SEM_FOTO;
+  }
+  function mostrar(endereco) {
+    if (img.vezDaFoto !== vez) return;
+    if (!endereco) { falhou(); return; }
+    img.onerror = falhou;
+    img.src = endereco;
+  }
+  img.onerror = null;
+  if (!foto) { falhou(); return; }
+  const doApp = fotoDoApp(foto);
+  if (!doApp) { mostrar(foto); return; }
+  if (!semFoto) img.src = SEM_FOTO;
+  function buscar() { enderecoDaFotoDoApp(doApp).then(mostrar); }
+  if (img.loading === 'lazy' && window.IntersectionObserver) quandoAparecer(img, buscar); else buscar();
+}
+
+// Nas listas compridas, só baixa a foto quando ela está chegando na tela
+function quandoAparecer(elemento, fazer) {
+  const vigia = new IntersectionObserver(function (vistos) {
+    if (!vistos.some(function (v) { return v.isIntersecting; })) return;
+    vigia.disconnect();
+    fazer();
+  }, { rootMargin: '300px' });
+  vigia.observe(elemento);
+}
+
+// Telas que montam o desenho em texto: <img data-foto="..." data-iniciais="AB">.
+// Sem foto ou com falha, ficam as iniciais.
+function porFotos(raiz) {
+  raiz.querySelectorAll('img[data-foto]').forEach(function (img) {
+    const foto = img.dataset.foto;
+    img.removeAttribute('data-foto');
+    porFoto(img, foto, function () { img.replaceWith(img.dataset.iniciais || ''); });
+  });
+}
 
 // Reduz a foto no próprio aparelho (máx. 400 px, cerca de 100 KB) antes de enviar
 function reduzirFoto(arquivo, ladoMaximo) {
@@ -1125,34 +1349,34 @@ function reduzirFoto(arquivo, ladoMaximo) {
 
 // Foto pequena da coisa (toque para ver grande) ou o desenho de uma caixa
 function miniaturaDaCoisa(c) {
-  if (!c.foto) {
-    const caixa = document.createElement('span');
-    caixa.className = 'coisa-miniatura';
-    caixa.innerHTML = icone('package');
-    return caixa;
-  }
+  const caixa = document.createElement('span');
+  caixa.className = 'coisa-miniatura';
+  caixa.innerHTML = icone('package');
+  if (!c.foto) return caixa;
   const a = document.createElement('a');
   a.className = 'coisa-miniatura';
-  a.href = c.foto;
   a.target = '_blank';
   a.rel = 'noopener';
   a.setAttribute('aria-label', 'Ver a foto de ' + c.descricao);
   const img = document.createElement('img');
-  img.src = c.foto;
   img.alt = '';
   img.loading = 'lazy';
+  img.addEventListener('load', function () { a.href = img.src; });
   a.appendChild(img);
+  porFoto(img, c.foto, function () { a.replaceWith(caixa); });
   return a;
 }
 
-// Envia a foto e devolve o endereço público dela
+// Envia a foto e devolve o que fica escrito no perfil: o caminho dela
+// (ou o link de sempre, enquanto o banco não tem o script 36)
 async function enviarFoto(usuario, arquivo) {
   const blob = await reduzirFoto(arquivo);
   const nome = usuario.id + '.jpg';
   const { error } = await banco.storage.from('fotos').upload(nome, blob, { upsert: true, contentType: 'image/jpeg' });
   if (error) throw error;
-  const { data } = banco.storage.from('fotos').getPublicUrl(nome);
-  return data.publicUrl + '?v=' + Date.now(); // o "?v=" faz a foto nova aparecer na hora
+  const versao = '?v=' + Date.now(); // faz a foto nova aparecer na hora
+  if (await bancoPreparado()) return 'fotos/' + nome + versao;
+  return banco.storage.from('fotos').getPublicUrl(nome).data.publicUrl + versao;
 }
 
 // ---------- Denúncia e bloqueio (etapa 10) ----------
@@ -1615,6 +1839,7 @@ function atalhosDeEnderecos(campo) {
     b.className = 'atalho-endereco';
     b.textContent = e.apelido || e.logradouro;
     b.addEventListener('click', function () {
+      if (!conferirConta()) return;
       campo.value = [e.logradouro, e.referencia].filter(Boolean).join(', ').slice(0, Number(campo.maxLength) > 0 ? campo.maxLength : 120);
       campo.dispatchEvent(new Event('input', { bubbles: true }));
       campo.focus();

@@ -22,7 +22,7 @@ const textoErro = document.getElementById('erro');
     const dados = usuario.user_metadata || {};
     campoNome.value = dados.full_name || dados.name || '';
     fotoDoGoogle = dados.avatar_url || dados.picture || null;
-    imagemFoto.src = enderecoDaFoto(fotoDoGoogle);
+    porFoto(imagemFoto, fotoDoGoogle);
 
     document.getElementById('carregando').hidden = true;
     formulario.hidden = false;
@@ -39,7 +39,7 @@ document.getElementById('arquivo-foto').addEventListener('change', function (e) 
   recortarFoto(escolhida).then(function (recortada) {
     if (!recortada) return;
     arquivoDaFoto = recortada;
-    imagemFoto.src = URL.createObjectURL(recortada);
+    porFoto(imagemFoto, URL.createObjectURL(recortada));
   });
 });
 

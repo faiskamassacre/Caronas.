@@ -18,13 +18,13 @@ const $ = function (id) { return document.getElementById(id); };
 
     let perfil = eu.perfil;
     if (!ehMeu) {
-      const r = await banco.from('perfil').select('*').eq('id', idPedido).maybeSingle();
+      const r = await banco.from('perfil').select(CAMPOS_PUBLICOS_DO_PERFIL).eq('id', idPedido).maybeSingle();
       if (r.error) throw r.error;
       if (!r.data) { $('carregando').textContent = 'Perfil não encontrado.'; return; }
       perfil = r.data;
     }
 
-    const rv = await banco.from('veiculo').select('*').eq('dono', perfil.id).maybeSingle();
+    const rv = await banco.from('veiculo').select('tipo, modelo, cor').eq('dono', perfil.id).maybeSingle();
     if (rv.error) throw rv.error;
 
     if (ehMeu) {
@@ -61,12 +61,13 @@ const $ = function (id) { return document.getElementById(id); };
 
 function mostrarCartao(perfil, veiculo, telefone) {
   // Sem foto: círculo com a primeira letra do nome
-  $('ver-foto').hidden = !perfil.foto;
-  $('ver-inicial').hidden = !!perfil.foto;
+  function semFoto() { $('ver-foto').hidden = true; $('ver-inicial').hidden = false; }
+  semFoto();
   $('ver-inicial').textContent = (perfil.nome || '?').trim().charAt(0).toUpperCase();
   if (perfil.foto) {
-    $('ver-foto').src = enderecoDaFoto(perfil.foto);
     $('ver-foto').alt = 'Foto de ' + perfil.nome;
+    $('ver-foto').onload = function () { $('ver-foto').hidden = false; $('ver-inicial').hidden = true; };
+    porFoto($('ver-foto'), perfil.foto, semFoto);
   }
   $('ver-nome').textContent = perfil.nome;
   $('ver-bio').textContent = perfil.bio || '';
@@ -284,7 +285,7 @@ async function mostrarBloqueados() {
     a.href = 'perfil.html?id=' + pessoa.id;
     const foto = document.createElement('img');
     foto.className = 'foto-pequena';
-    foto.src = enderecoDaFoto(pessoa.foto);
+    porFoto(foto, pessoa.foto);
     foto.alt = '';
     const nome = document.createElement('strong');
     nome.textContent = pessoa.nome;

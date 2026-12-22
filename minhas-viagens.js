@@ -129,7 +129,7 @@ function cartaoComPessoa(pessoa, legenda) {
   a.href = 'perfil.html?id=' + pessoa.id;
   const foto = document.createElement('img');
   foto.className = 'foto-pequena';
-  foto.src = enderecoDaFoto(pessoa.foto);
+  porFoto(foto, pessoa.foto);
   foto.alt = '';
   const nomes = document.createElement('span');
   const nome = document.createElement('strong');
