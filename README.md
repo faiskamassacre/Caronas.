@@ -93,13 +93,16 @@ Não precisa colar nenhuma chave: a função cria as chaves de envio sozinha.
 
 É feito uma vez só, no Supabase, depois do `banco/33-protecao-de-contas.sql`:
 
-1. Em **Edge Functions**, toque em **Deploy a new function** e depois em **Via Editor**.
-2. Apague o código de exemplo e cole todo o código de `supabase/functions/limpar-fotos/index.ts`.
-3. No campo do nome, escreva `limpar-fotos` (exatamente assim) e toque em **Deploy function**.
-4. Abra a função, vá em **Details** e **desligue** a opção **Verify JWT**. Salve.
-   (Pode desligar sem medo: ela só aceita pedidos com a senha que o banco criou.)
-5. Rode `banco/34-limpeza-de-fotos.sql` no SQL Editor. Deve aparecer "tudo certo".
-6. Rode `banco/34-conferir.sql`, espere 1 minuto e rode de novo. Deve aparecer "a função limpar-fotos está funcionando".
+1. Em **Project Settings > API Keys**, crie uma chave secreta nova com o nome `limpar_fotos` e copie.
+   Ela dá acesso total ao projeto: não mande em conversa, print ou GitHub.
+2. Em **Integrations > Vault**, adicione um segredo com o nome `limpar_fotos` e cole a chave. Salve.
+3. Em **Edge Functions**, toque em **Deploy a new function** e depois em **Via Editor**.
+4. Apague o código de exemplo e cole todo o código de `supabase/functions/limpar-fotos/index.ts`.
+5. No campo do nome, escreva `limpar-fotos` (exatamente assim) e toque em **Deploy function**.
+6. Abra a função, vá em **Details** e **desligue** a opção **Verify JWT**. Salve.
+   (É o que o Supabase recomenda para este caso: a própria função confere a chave secreta.)
+7. Rode `banco/34-limpeza-de-fotos.sql` no SQL Editor. Deve aparecer "tudo certo".
+8. Rode `banco/34-conferir.sql`, espere 1 minuto e rode de novo. Deve aparecer "a função limpar-fotos está funcionando".
 
 ## Criar o banco no Supabase (grátis)
 

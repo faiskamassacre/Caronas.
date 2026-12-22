@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Lite Caronas: LIMPEZA DAS FOTOS DE CONTAS EXCLUÍDAS (LC-04.1)
--- Antes, crie a função limpar-fotos no Supabase (passo a passo no README).
--- Depois cole tudo no SQL Editor e toque em "Run".
+-- Antes, no Supabase: crie a chave secreta limpar_fotos, guarde no Vault
+-- e crie a função limpar-fotos (passo a passo no README).
+-- Nunca cole a chave aqui. Depois cole tudo no SQL Editor e toque em "Run".
 -- Pode rodar de novo sem problema. Nenhuma foto é apagada por este script.
 --
 -- O que muda:
@@ -30,6 +31,9 @@ begin
                     and tgrelid = 'public.perfil'::regclass and tgenabled = 'O') then
     raise exception 'PAROU SEM MUDAR NADA: falta o script 33-protecao-de-contas, ou ele está numa versão antiga. Mande um print desta mensagem no chat.';
   end if;
+  if to_regclass('vault.decrypted_secrets') is null then
+    raise exception 'PAROU SEM MUDAR NADA: o Vault do Supabase não está ligado neste projeto. Mande um print desta mensagem no chat.';
+  end if;
   -- Em projetos antigos, o Supabase não deixava excluir quem ainda tinha fotos
   if exists (select 1 from pg_constraint where contype = 'f'
              and conrelid = 'storage.objects'::regclass and confrelid = 'auth.users'::regclass) then
@@ -38,7 +42,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 1. Anotações do que limpar e senha da função
+-- 1. Anotações do que limpar
 --    Ninguém lê nem escreve pelo app.
 -- ---------------------------------------------------------------------
 create table if not exists public.limpeza_fotos (
@@ -50,18 +54,17 @@ create table if not exists public.limpeza_fotos (
 alter table public.limpeza_fotos enable row level security;
 revoke all on public.limpeza_fotos from public, anon, authenticated;
 
--- Senha entre o banco e a função (criada aqui; não precisa copiar)
-create table if not exists public.limpeza_chave (
+-- Número da última chamada à função, para o 34-conferir.sql
+create table if not exists public.limpeza_estado (
   id             int primary key default 1 check (id = 1),
-  segredo        text not null,
-  ultimo_pedido  bigint   -- última chamada, para o 34-conferir.sql
+  ultimo_pedido  bigint
 );
-alter table public.limpeza_chave enable row level security;
-revoke all on public.limpeza_chave from public, anon, authenticated;
-grant select on public.limpeza_chave to service_role;
-insert into public.limpeza_chave (id, segredo)
-values (1, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''))
-on conflict (id) do nothing;
+alter table public.limpeza_estado enable row level security;
+revoke all on public.limpeza_estado from public, anon, authenticated;
+insert into public.limpeza_estado (id) values (1) on conflict (id) do nothing;
+
+-- A primeira versão deste script guardava uma senha própria aqui
+drop table if exists public.limpeza_chave;
 
 -- ---------------------------------------------------------------------
 -- 2. Anotar na mesma operação que exclui: ou acontecem as duas, ou nenhuma
@@ -126,6 +129,7 @@ grant execute on function public.fotos_para_limpar() to service_role;
 
 -- ---------------------------------------------------------------------
 -- 4. Chamar a função limpar-fotos
+--    Com a chave secreta do projeto, que fica guardada no Vault.
 --    Sem nada para limpar, não chama. As anotações ficam 7 dias, que é o
 --    maior tempo que um login já aberto pode durar: se um aparelho ainda
 --    mandar uma foto depois da exclusão, ela também é apagada.
@@ -134,18 +138,23 @@ create or replace function public.pedir_limpeza_das_fotos(p_testar boolean defau
 language plpgsql security definer set search_path = public as $$
 declare
   v_pedido bigint;
+  v_chave  text;
 begin
   if not p_testar and not exists (select 1 from fotos_para_limpar()) then
     delete from limpeza_fotos where desde < now() - interval '7 days';
     return;
   end if;
-  select net.http_post(
+  select btrim(decrypted_secret) into v_chave from vault.decrypted_secrets where name = 'limpar_fotos';
+  if coalesce(v_chave, '') not like 'sb_secret_%' then
+    raise exception 'A chave limpar_fotos não está no Vault, ou não é uma chave secreta.';
+  end if;
+  v_pedido := net.http_post(
     url := 'https://eqdmpjuhtmdozqjwnbpq.supabase.co/functions/v1/limpar-fotos',
     body := '{}'::jsonb,
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-lite-segredo', c.segredo),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', v_chave),
     timeout_milliseconds := 60000
-  ) into v_pedido from limpeza_chave c where c.id = 1;
-  update limpeza_chave set ultimo_pedido = v_pedido where id = 1;
+  );
+  update limpeza_estado set ultimo_pedido = v_pedido where id = 1;
 end;
 $$;
 revoke execute on function public.pedir_limpeza_das_fotos(boolean) from public, anon, authenticated;
@@ -166,11 +175,15 @@ declare
   v_total    int;
 begin
   select true, r.status_code into v_achou, v_resposta
-  from limpeza_chave c join net._http_response r on r.id = c.ultimo_pedido where c.id = 1;
+  from limpeza_estado c join net._http_response r on r.id = c.ultimo_pedido where c.id = 1;
   select count(*) into v_total from fotos_para_limpar();
 
   if v_resposta = 200 then
     return 'a função limpar-fotos está funcionando. Fotos esperando limpeza: ' || v_total;
+  end if;
+  if not exists (select 1 from vault.decrypted_secrets
+                 where name = 'limpar_fotos' and btrim(decrypted_secret) like 'sb_secret_%') then
+    return 'PROBLEMA: guarde no Vault a chave secreta com o nome limpar_fotos (ela começa com sb_secret_). Fotos esperando limpeza: ' || v_total;
   end if;
   perform pedir_limpeza_das_fotos(true);
   if v_achou is null then
@@ -178,7 +191,8 @@ begin
   end if;
   return case v_resposta
       when 404 then 'PROBLEMA: a função limpar-fotos não foi criada, ou está com outro nome.'
-      when 401 then 'PROBLEMA: desligue "Verify JWT" na função limpar-fotos.'
+      when 401 then 'PROBLEMA: a função recusou a chave. Confira se "Verify JWT" está desligado e se a chave no Vault é a mesma limpar_fotos de API Keys.'
+      when 500 then 'PROBLEMA: a função deu erro. Confira se existe em API Keys uma chave secreta com o nome limpar_fotos.'
       else 'PROBLEMA: a função respondeu ' || coalesce(v_resposta::text, 'nada') || '.' end
     || ' Fotos esperando limpeza: ' || v_total || '. Depois de corrigir, rode duas vezes, com 1 minuto de espera.';
 end;
@@ -195,7 +209,7 @@ insert into public.banco_versao (script) values ('34-limpeza-de-fotos') on confl
 
 select case when
       not has_table_privilege('authenticated', 'public.limpeza_fotos', 'SELECT')
-  and not has_table_privilege('authenticated', 'public.limpeza_chave', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.limpeza_estado', 'SELECT')
   and not has_function_privilege('authenticated', 'public.fotos_para_limpar()', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.pedir_limpeza_das_fotos(boolean)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.fotos_para_limpar()', 'EXECUTE')
