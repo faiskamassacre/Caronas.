@@ -5,8 +5,7 @@
 -- script 33 continuam iguais. Fotos já apagadas não voltam.
 --
 -- As anotações já feitas ficam guardadas: se rodar o 34 de novo, a
--- limpeza continua de onde parou. A chave limpar_fotos continua no Vault
--- e em API Keys: se não for religar, apague nos dois lugares.
+-- limpeza continua de onde parou, com uma senha nova.
 -- =====================================================================
 select cron.unschedule(jobid) from cron.job where jobname = 'limpar-fotos';
 
@@ -16,6 +15,7 @@ drop function if exists public.anotar_fotos_da_conversa() cascade;
 drop function if exists public.conferir_limpeza_das_fotos();
 drop function if exists public.pedir_limpeza_das_fotos(boolean);
 drop function if exists public.fotos_para_limpar();
+drop function if exists public.senha_da_limpeza_confere(text);
 drop table if exists public.limpeza_estado;
 drop table if exists public.limpeza_chave;
 notify pgrst, 'reload schema';
