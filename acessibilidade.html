@@ -489,6 +489,20 @@
       color: var(--accent);
     }
 
+    .nota-secao, .no-perfil {
+      margin: 0 2px 11px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .no-perfil {
+      margin: 12px 0 0;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
     /* Botao discreto de restaurar padrao */
     .rodape-restaurar {
       margin-top: 18px;
@@ -706,16 +720,15 @@
       border: 1px solid var(--accent-border);
       color: #F5F5F5;
       padding: 10px 18px;
-      border-radius: 999px;
+      border-radius: 20px;
       font-size: 0.85rem;
       font-weight: 600;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
       opacity: 0;
       pointer-events: none;
-      white-space: nowrap;
+      width: max-content;
+      text-align: center;
       max-width: calc(100vw - 32px);
-      overflow: hidden;
-      text-overflow: ellipsis;
       transition: opacity 200ms ease, transform 200ms ease;
     }
 
@@ -837,7 +850,7 @@
       </div>
     </div>
 
-    <h2 class="secao-titulo">Toque e na carona</h2>
+    <h2 class="secao-titulo">Toque</h2>
     <div class="lista-opcoes">
       <!-- 4. Botoes ampliados -->
       <div class="card-opcao ativo" data-card="botoesAmpliados">
@@ -861,8 +874,13 @@
         </label>
       </div>
 
-      <!-- 5. Apoio na viagem -->
-      <div class="card-opcao ativo" data-card="apoioViagem">
+    </div>
+
+    <h2 class="secao-titulo">Aparece no seu perfil</h2>
+    <p class="nota-secao">Outras pessoas do app veem o que você escolher aqui. Os ajustes acima ficam só neste aparelho.</p>
+    <div class="lista-opcoes">
+      <!-- 5. Apoio na viagem (publico: fica no perfil, nao no aparelho) -->
+      <div class="card-opcao" data-card="apoioViagem">
         <label class="card-linha" for="toggle-apoioViagem">
           <div class="icone-badge" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -875,20 +893,21 @@
           </div>
           <div class="info-opcao">
             <div class="titulo-opcao">Apoio na viagem</div>
-            <div class="desc-opcao" id="desc-apoio">Embarque, bagagem ou chat por texto</div>
+            <div class="desc-opcao">Embarque, bagagem ou chat por texto</div>
           </div>
           <span class="switch-wrap">
-            <input type="checkbox" id="toggle-apoioViagem" role="switch" checked>
+            <input type="checkbox" id="toggle-apoioViagem" role="switch" disabled>
             <span class="switch-trilho"><span class="switch-bolinha"></span></span>
           </span>
         </label>
 
         <!-- Sub-opcoes praticas para avisar o motorista -->
         <div class="apoio-rodape" id="opcoes-apoio" role="group" aria-label="Preferências de apoio na viagem">
-          <button type="button" class="chip-apoio selecionado" data-apoio="chatTexto" aria-pressed="true">Chat por texto</button>
+          <button type="button" class="chip-apoio" data-apoio="chatTexto" aria-pressed="false">Chat por texto</button>
           <button type="button" class="chip-apoio" data-apoio="ajudaEmbarque" aria-pressed="false">Ajuda no embarque</button>
           <button type="button" class="chip-apoio" data-apoio="cadeiraDobravel" aria-pressed="false">Cadeira / andador</button>
         </div>
+        <p class="no-perfil" id="apoio-no-perfil" role="status">Carregando...</p>
       </div>
     </div>
 
@@ -899,7 +918,7 @@
 
   <div class="barra-inferior">
     <div class="barra-inferior-inner">
-      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+      <button type="button" class="btn-salvar" id="btn-salvar">Salvar ajustes</button>
     </div>
   </div>
 
@@ -945,7 +964,6 @@
       var toggleBotoesAmpliados = $("toggle-botoesAmpliados");
       var toggleApoioViagem = $("toggle-apoioViagem");
 
-      var descApoio = $("desc-apoio");
       var previaResumoLinha = $("previa-resumo-linha");
       var btnAbrirPrevia = $("btn-abrir-previa");
       var modalPrevia = $("modal-previa");
@@ -964,16 +982,16 @@
         tamanhoTexto: "padrao",
         altoContraste: false,
         reduzirAnimacoes: false,
-        botoesAmpliados: true,
-        apoioViagem: true,
-        apoios: {
-          chatTexto: true,
-          ajudaEmbarque: false,
-          cadeiraDobravel: false
-        }
+        botoesAmpliados: true
       };
 
       var config = JSON.parse(JSON.stringify(configPadrao));
+
+      // Apoio na viagem: vem do perfil e so muda quando a pessoa toca nele
+      var mudarNoPerfil = null;
+      var estadoApoio = { dono: null, pronto: false, motivo: "Carregando...", valor: [], situacao: "confirmada" };
+      var apoioAberto = false;
+      var NOMES_CURTOS = { chatTexto: "Chat por texto", ajudaEmbarque: "Ajuda no embarque", cadeiraDobravel: "Cadeira / andador" };
 
       function mostrarToast(texto) {
         toastAviso.textContent = texto;
@@ -999,14 +1017,12 @@
       }
 
       function nomesApoiosSelecionados() {
-        var lista = [];
-        if (config.apoios.chatTexto) lista.push("Chat por texto");
-        if (config.apoios.ajudaEmbarque) lista.push("Ajuda no embarque");
-        if (config.apoios.cadeiraDobravel) lista.push("Cadeira / andador");
-        return lista;
+        return estadoApoio.valor.map(function (a) { return NOMES_CURTOS[a]; }).filter(Boolean);
       }
 
       function atualizarUI() {
+        var apoio = estadoApoio.valor;
+        var aberto = apoioAberto || apoio.length > 0;
         // Pills de tamanho de texto
         var pills = document.querySelectorAll(".pill-tamanho");
         for (var i = 0; i < pills.length; i++) {
@@ -1019,13 +1035,14 @@
         toggleAltoContraste.checked = config.altoContraste;
         toggleReduzirAnimacoes.checked = config.reduzirAnimacoes;
         toggleBotoesAmpliados.checked = config.botoesAmpliados;
-        toggleApoioViagem.checked = config.apoioViagem;
+        toggleApoioViagem.checked = aberto;
+        toggleApoioViagem.disabled = !estadoApoio.pronto;
 
         var mapaCards = {
           altoContraste: config.altoContraste,
           reduzirAnimacoes: config.reduzirAnimacoes,
           botoesAmpliados: config.botoesAmpliados,
-          apoioViagem: config.apoioViagem
+          apoioViagem: aberto
         };
 
         var chaves = Object.keys(mapaCards);
@@ -1040,20 +1057,18 @@
         var chips = document.querySelectorAll(".chip-apoio");
         for (var c = 0; c < chips.length; c++) {
           var chaveApoio = chips[c].getAttribute("data-apoio");
-          var sel = Boolean(config.apoios[chaveApoio]);
+          var sel = apoio.indexOf(chaveApoio) >= 0;
           chips[c].classList.toggle("selecionado", sel);
           chips[c].setAttribute("aria-pressed", sel ? "true" : "false");
+          chips[c].disabled = !estadoApoio.pronto;
         }
 
-        // Descricao do card de apoio
-        if (!config.apoioViagem) {
-          descApoio.textContent = "Embarque, bagagem ou chat por texto";
-        } else {
-          var selecionados = nomesApoiosSelecionados();
-          descApoio.textContent = selecionados.length
-            ? selecionados.join(" · ")
-            : "Embarque, bagagem ou chat por texto";
-        }
+        // O que as outras pessoas veem agora
+        $("apoio-no-perfil").textContent = !estadoApoio.pronto ? estadoApoio.motivo
+          : TEXTOS_DA_SITUACAO[estadoApoio.situacao] ? TEXTOS_DA_SITUACAO[estadoApoio.situacao]
+          : apoio.length ? "No seu perfil: " + apoio.map(function (a) { return NOMES_APOIO[a]; }).join(" · ") + "."
+          : aberto ? "Toque no que quer mostrar. Por enquanto, nada aparece no seu perfil."
+          : "Nada disso aparece no seu perfil.";
 
         // Linha do card de previa
         var labelTam = config.tamanhoTexto === "extra"
@@ -1074,9 +1089,6 @@
         try {
           localStorage.setItem(CHAVE_ACESSIBILIDADE, JSON.stringify(config));
         } catch (e) {}
-        // O apoio na viagem aparece no seu perfil para o motorista ou passageiro
-        var apoio = config.apoioViagem ? Object.keys(config.apoios).filter(function (k) { return config.apoios[k]; }) : [];
-        guardarPreferenciasNoPerfil({ apoio: apoio });
       }
 
       function carregar() {
@@ -1091,12 +1103,8 @@
               config.altoContraste = typeof salvo.altoContraste === "boolean" ? salvo.altoContraste : configPadrao.altoContraste;
               config.reduzirAnimacoes = typeof salvo.reduzirAnimacoes === "boolean" ? salvo.reduzirAnimacoes : configPadrao.reduzirAnimacoes;
               config.botoesAmpliados = typeof salvo.botoesAmpliados === "boolean" ? salvo.botoesAmpliados : configPadrao.botoesAmpliados;
-              config.apoioViagem = typeof salvo.apoioViagem === "boolean" ? salvo.apoioViagem : configPadrao.apoioViagem;
-              if (salvo.apoios && typeof salvo.apoios === "object") {
-                config.apoios.chatTexto = Boolean(salvo.apoios.chatTexto);
-                config.apoios.ajudaEmbarque = Boolean(salvo.apoios.ajudaEmbarque);
-                config.apoios.cadeiraDobravel = Boolean(salvo.apoios.cadeiraDobravel);
-              }
+              // Versoes antigas guardavam o apoio aqui, sem saber de qual conta era
+              if ("apoioViagem" in salvo || "apoios" in salvo) salvarNoStorage();
             }
           }
         } catch (e) {}
@@ -1105,7 +1113,7 @@
 
       function abrirModalPrevia() {
         var badgesHTML = '<span class="previa-badge">Carona confirmada</span>';
-        if (config.apoioViagem) {
+        if (estadoApoio.valor.length) {
           var selecionados = nomesApoiosSelecionados();
           for (var i = 0; i < selecionados.length; i++) {
             badgesHTML += '<span class="previa-badge">' + selecionados[i] + '</span>';
@@ -1163,9 +1171,9 @@
       });
 
       toggleApoioViagem.addEventListener("change", function () {
-        config.apoioViagem = toggleApoioViagem.checked;
-        atualizarUI();
-        salvarNoStorage();
+        apoioAberto = toggleApoioViagem.checked;
+        if (!apoioAberto && estadoApoio.valor.length) mudarNoPerfil([]);
+        else atualizarUI();
       });
 
       // Eventos dos chips de apoio na viagem
@@ -1174,9 +1182,11 @@
         (function (chip) {
           chip.addEventListener("click", function () {
             var chave = chip.getAttribute("data-apoio");
-            config.apoios[chave] = !config.apoios[chave];
-            atualizarUI();
-            salvarNoStorage();
+            var apoio = estadoApoio.valor;
+            apoioAberto = true;
+            mudarNoPerfil(apoio.indexOf(chave) >= 0
+              ? apoio.filter(function (a) { return a !== chave; })
+              : apoio.concat(chave));
           });
         })(chipsApoio[k]);
       }
@@ -1193,22 +1203,16 @@
           tamanhoTexto: "padrao",
           altoContraste: false,
           reduzirAnimacoes: false,
-          botoesAmpliados: false,
-          apoioViagem: false,
-          apoios: {
-            chatTexto: false,
-            ajudaEmbarque: false,
-            cadeiraDobravel: false
-          }
+          botoesAmpliados: false
         };
         atualizarUI();
         salvarNoStorage();
-        mostrarToast("Configurações restauradas para o padrão.");
+        mostrarToast("Ajustes deste aparelho restaurados.");
       });
 
       btnSalvar.addEventListener("click", function () {
         salvarNoStorage();
-        mostrarToast("Preferências de acessibilidade salvas!");
+        mostrarToast("Ajustes salvos neste aparelho.");
       });
 
       document.addEventListener("keydown", function (e) {
@@ -1218,6 +1222,11 @@
       });
 
       carregar();
+      mudarNoPerfil = ligarPreferenciaDoPerfil("apoio", [], function (estado) {
+        if (!estado.dono) apoioAberto = false;
+        estadoApoio = estado;
+        atualizarUI();
+      }, mostrarToast);
     })();
   </script>
 </body>

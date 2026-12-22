@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v72';
+const VERSAO = 'caronas-v73';
 
 const ARQUIVOS = [
   './',
@@ -125,6 +125,7 @@ function aparar(cache) {
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
   const url = new URL(evento.request.url);
+  if (evento.request.cache === 'no-store') return;  // a tela quer só a resposta de agora, não a guardada
 
   if (ehDadoDoBanco(url)) {
     evento.respondWith(

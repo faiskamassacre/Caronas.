@@ -339,6 +339,42 @@
       font-weight: 700;
     }
 
+    .nota-secao, .no-perfil {
+      margin: 0 2px 11px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .no-perfil {
+      margin: 12px 0 0;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .btn-tirar {
+      display: block;
+      margin: 10px 0 0 auto;
+      padding: 9px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-tirar[hidden] {
+      display: none;
+    }
+
+    .pill-item:disabled {
+      opacity: 0.55;
+    }
+
     /* Switch (Toggle) */
     .switch-wrap {
       position: relative;
@@ -612,16 +648,15 @@
       border: 1px solid var(--accent-border);
       color: #F5F5F5;
       padding: 10px 18px;
-      border-radius: 999px;
+      border-radius: 20px;
       font-size: 0.85rem;
       font-weight: 600;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
       opacity: 0;
       pointer-events: none;
-      white-space: nowrap;
+      width: max-content;
+      text-align: center;
       max-width: calc(100vw - 32px);
-      overflow: hidden;
-      text-overflow: ellipsis;
       transition: opacity 200ms ease, transform 200ms ease;
     }
 
@@ -669,30 +704,8 @@
   </section>
 
   <main class="conteudo">
-    <h2 class="secao-titulo">Sons e viagem</h2>
+    <h2 class="secao-titulo">Sons</h2>
     <div class="lista-opcoes">
-      <!-- 1. Clima sonoro no carro -->
-      <div class="card-opcao ativo" id="card-climaSonoro">
-        <div class="card-linha-estatica">
-          <div class="icone-badge" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 17.5V6.5l10-2v11"></path>
-              <path d="M9 10l10-2"></path>
-              <circle cx="6.8" cy="17.8" r="2.2"></circle>
-              <circle cx="16.8" cy="15.8" r="2.2"></circle>
-            </svg>
-          </div>
-          <div class="info-opcao">
-            <div class="titulo-opcao">Clima sonoro no carro</div>
-            <div class="pills-grupo" role="radiogroup" aria-label="Clima sonoro no carro">
-              <button type="button" class="pill-item ativo" data-grupo="climaSonoro" data-valor="musica" role="radio" aria-checked="true">Música</button>
-              <button type="button" class="pill-item" data-grupo="climaSonoro" data-valor="som_baixo" role="radio" aria-checked="false">Som baixo</button>
-              <button type="button" class="pill-item" data-grupo="climaSonoro" data-valor="silencio" role="radio" aria-checked="false">Silêncio</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 2. Sons e vibracao -->
       <div class="card-opcao ativo" data-card="sonsVibracao">
         <div class="card-linha-estatica">
@@ -802,11 +815,39 @@
         <button type="button" class="chip-acao" id="btn-abrir-limpar">Limpar</button>
       </div>
     </div>
+
+    <h2 class="secao-titulo">Aparece no seu perfil</h2>
+    <p class="nota-secao">Outras pessoas do app veem o que você escolher aqui. Os ajustes acima ficam só neste aparelho.</p>
+    <div class="lista-opcoes">
+      <!-- 7. Clima sonoro no carro (publico: fica no perfil, nao no aparelho) -->
+      <div class="card-opcao" id="card-climaSonoro">
+        <div class="card-linha-estatica">
+          <div class="icone-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 17.5V6.5l10-2v11"></path>
+              <path d="M9 10l10-2"></path>
+              <circle cx="6.8" cy="17.8" r="2.2"></circle>
+              <circle cx="16.8" cy="15.8" r="2.2"></circle>
+            </svg>
+          </div>
+          <div class="info-opcao">
+            <div class="titulo-opcao">Clima sonoro no carro</div>
+            <div class="pills-grupo" role="radiogroup" aria-label="Clima sonoro no carro">
+              <button type="button" class="pill-item" data-som="musica" role="radio" aria-checked="false">Música</button>
+              <button type="button" class="pill-item" data-som="som_baixo" role="radio" aria-checked="false">Som baixo</button>
+              <button type="button" class="pill-item" data-som="silencio" role="radio" aria-checked="false">Silêncio</button>
+            </div>
+          </div>
+        </div>
+        <p class="no-perfil" id="som-no-perfil" role="status">Carregando...</p>
+        <button type="button" class="btn-tirar" id="btn-tirar-som" hidden>Tirar do meu perfil</button>
+      </div>
+    </div>
   </main>
 
   <div class="barra-inferior">
     <div class="barra-inferior-inner">
-      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+      <button type="button" class="btn-salvar" id="btn-salvar">Salvar ajustes</button>
     </div>
   </div>
 
@@ -865,7 +906,6 @@
       var timerToast = null;
 
       var configPadrao = {
-        climaSonoro: "musica",
         sonsVibracao: true,
         qualidadeFotos: "economica",
         modoEstrada: true,
@@ -874,13 +914,16 @@
       };
 
       var config = {
-        climaSonoro: configPadrao.climaSonoro,
         sonsVibracao: configPadrao.sonsVibracao,
         qualidadeFotos: configPadrao.qualidadeFotos,
         modoEstrada: configPadrao.modoEstrada,
         baixarMidia4G: configPadrao.baixarMidia4G,
         ultimoCacheLimpo: ""
       };
+
+      // Clima sonoro no carro: vem do perfil e so muda quando a pessoa toca nele
+      var mudarNoPerfil = null;
+      var estadoSom = { dono: null, pronto: false, motivo: "Carregando...", valor: null, situacao: "confirmada" };
 
       function aplicarAcessibilidadeSalva() {
         try {
@@ -938,8 +981,32 @@
         } catch (e) {}
       }
 
+      function mostrarSom() {
+        var somNoCarro = estadoSom.valor;
+        var pills = document.querySelectorAll("[data-som]");
+        for (var i = 0; i < pills.length; i++) {
+          var ativo = pills[i].getAttribute("data-som") === somNoCarro;
+          pills[i].classList.toggle("ativo", ativo);
+          pills[i].setAttribute("aria-checked", ativo ? "true" : "false");
+          pills[i].disabled = !estadoSom.pronto;
+        }
+        $("card-climaSonoro").classList.toggle("ativo", Boolean(somNoCarro));
+        $("btn-tirar-som").hidden = !somNoCarro || !estadoSom.pronto;
+        $("som-no-perfil").textContent = !estadoSom.pronto ? estadoSom.motivo
+          : TEXTOS_DA_SITUACAO[estadoSom.situacao] ? TEXTOS_DA_SITUACAO[estadoSom.situacao]
+          : somNoCarro ? "No seu perfil: " + NOMES_SOM[somNoCarro] + "."
+          : "Nada disso aparece no seu perfil.";
+      }
+
+      // Grava no perfil na hora do toque (null tira do perfil)
+      function mudarSom(novo) {
+        // Tocar de novo na mesma opção só serve para insistir quando ainda não foi salva
+        if (novo === estadoSom.valor && estadoSom.situacao === "confirmada") return;
+        mudarNoPerfil(novo);
+      }
+
       function atualizarUI() {
-        var pills = document.querySelectorAll(".pill-item");
+        var pills = document.querySelectorAll(".pill-item[data-grupo]");
         for (var i = 0; i < pills.length; i++) {
           var grupo = pills[i].getAttribute("data-grupo");
           var valor = pills[i].getAttribute("data-valor");
@@ -977,8 +1044,6 @@
         try {
           localStorage.setItem(CHAVE_MULTIMIDIA, JSON.stringify(config));
         } catch (e) {}
-        // O clima sonoro aparece no seu perfil
-        guardarPreferenciasNoPerfil({ som_no_carro: config.climaSonoro });
       }
 
       function carregar() {
@@ -987,9 +1052,6 @@
           if (bruto) {
             var salvo = JSON.parse(bruto);
             if (salvo && typeof salvo === "object") {
-              if (salvo.climaSonoro === "musica" || salvo.climaSonoro === "som_baixo" || salvo.climaSonoro === "silencio") {
-                config.climaSonoro = salvo.climaSonoro;
-              }
               if (salvo.qualidadeFotos === "economica" || salvo.qualidadeFotos === "padrao" || salvo.qualidadeFotos === "alta") {
                 config.qualidadeFotos = salvo.qualidadeFotos;
               }
@@ -997,6 +1059,8 @@
               if (typeof salvo.modoEstrada === "boolean") config.modoEstrada = salvo.modoEstrada;
               if (typeof salvo.baixarMidia4G === "boolean") config.baixarMidia4G = salvo.baixarMidia4G;
               if (typeof salvo.ultimoCacheLimpo === "string") config.ultimoCacheLimpo = salvo.ultimoCacheLimpo;
+              // Versoes antigas guardavam o clima sonoro aqui, sem saber de qual conta era
+              if ("climaSonoro" in salvo) salvarNoStorage();
             }
           }
         } catch (e) {}
@@ -1063,7 +1127,7 @@
       }
 
       // Eventos das pilulas
-      var pills = document.querySelectorAll(".pill-item");
+      var pills = document.querySelectorAll(".pill-item[data-grupo]");
       for (var p = 0; p < pills.length; p++) {
         (function (pill) {
           pill.addEventListener("click", function () {
@@ -1075,6 +1139,14 @@
           });
         })(pills[p]);
       }
+
+      var pillsSom = document.querySelectorAll("[data-som]");
+      for (var s = 0; s < pillsSom.length; s++) {
+        (function (pill) {
+          pill.addEventListener("click", function () { mudarSom(pill.getAttribute("data-som")); });
+        })(pillsSom[s]);
+      }
+      $("btn-tirar-som").addEventListener("click", function () { mudarSom(null); });
 
       // Eventos dos toggles
       toggleSonsVibracao.addEventListener("change", function () {
@@ -1118,7 +1190,7 @@
       btnSalvar.addEventListener("click", function () {
         salvarNoStorage();
         tocarFeedbackAlerta();
-        mostrarToast("Preferências de multimídia salvas!");
+        mostrarToast("Ajustes salvos neste aparelho.");
       });
 
       document.addEventListener("keydown", function (e) {
@@ -1129,6 +1201,10 @@
 
       aplicarAcessibilidadeSalva();
       carregar();
+      mudarNoPerfil = ligarPreferenciaDoPerfil("som_no_carro", null, function (estado) {
+        estadoSom = estado;
+        mostrarSom();
+      }, mostrarToast);
     })();
   </script>
 </body>
