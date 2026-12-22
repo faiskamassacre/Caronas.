@@ -292,6 +292,13 @@
     }
 
     /* Estado vazio */
+    .nota-lista-antiga {
+      margin: 18px 4px 0;
+      color: #9A9A9E;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
     .vazio-outros {
       padding: 22px 18px;
       border-radius: 18px;
@@ -739,6 +746,8 @@
 
     <h2 class="secao-titulo">Outros pontos salvos</h2>
     <div class="lista-enderecos" id="lista-outros"></div>
+
+    <p class="nota-lista-antiga" id="nota-lista-antiga" hidden></p>
   </main>
 
   <div class="barra-inferior">
@@ -837,7 +846,6 @@
   <script src="comum.js"></script>
   <script>
     (function () {
-      var CHAVE_ENDERECOS = "lite_enderecos_salvos";
       var CIDADES_PADRAO = [
         "Ibirapitanga",
         "Itamaraty",
@@ -889,10 +897,6 @@
       var excluindoId = null;
       var timerToast = null;
 
-      function exemplosIniciais() {
-        return [];
-      }
-
       function mostrarToast(texto) {
         toastAviso.textContent = texto;
         toastAviso.classList.add("visivel");
@@ -910,25 +914,19 @@
           .replace(/"/g, "&quot;");
       }
 
-      function salvar() {
-        try {
-          localStorage.setItem(CHAVE_ENDERECOS, JSON.stringify(enderecos));
-        } catch (e) {}
+      // A lista é da conta que está no aparelho (comum.js). Se não der para guardar,
+      // a tela continua mostrando o que está guardado de verdade.
+      function salvar(nova) {
+        if (!gravarLista("enderecos", nova)) {
+          mostrarToast(TEXTO_NAO_SALVOU);
+          return false;
+        }
+        enderecos = nova;
+        return true;
       }
 
       function carregar() {
-        try {
-          var bruto = localStorage.getItem(CHAVE_ENDERECOS);
-          if (bruto === null) {
-            enderecos = exemplosIniciais();
-            salvar();
-          } else {
-            var parsed = JSON.parse(bruto);
-            enderecos = Array.isArray(parsed) ? parsed : exemplosIniciais();
-          }
-        } catch (e) {
-          enderecos = exemplosIniciais();
-        }
+        enderecos = lerLista("enderecos");
       }
 
       function iconeSVG(tipo) {
@@ -1106,10 +1104,7 @@
 
       function confirmarExclusao() {
         if (!excluindoId) return;
-        enderecos = enderecos.filter(function (e) {
-          return e.id !== excluindoId;
-        });
-        salvar();
+        if (!salvar(enderecos.filter(function (e) { return e.id !== excluindoId; }))) return;
         renderizar();
         fecharModalExcluir();
         mostrarToast("Endereço excluído.");
@@ -1181,42 +1176,22 @@
 
         var eraEdicao = Boolean(editandoId);
 
-        if (editandoId) {
-          if (tipoSelecionado === "casa" || tipoSelecionado === "trabalho") {
-            enderecos = enderecos.filter(function (item) {
-              return item.id === editandoId || item.tipo !== tipoSelecionado;
-            });
-          }
-          for (var i = 0; i < enderecos.length; i++) {
-            if (enderecos[i].id === editandoId) {
-              enderecos[i] = {
-                id: editandoId,
-                tipo: tipoSelecionado,
-                apelido: apelido,
-                cidade: cidade,
-                logradouro: logradouro,
-                referencia: referencia
-              };
-              break;
-            }
-          }
-        } else {
-          if (tipoSelecionado === "casa" || tipoSelecionado === "trabalho") {
-            enderecos = enderecos.filter(function (item) {
-              return item.tipo !== tipoSelecionado;
-            });
-          }
-          enderecos.unshift({
-            id: "end-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-            tipo: tipoSelecionado,
-            apelido: apelido,
-            cidade: cidade,
-            logradouro: logradouro,
-            referencia: referencia
-          });
-        }
+        var registro = {
+          id: editandoId || ("end-" + Date.now() + "-" + Math.floor(Math.random() * 1000)),
+          tipo: tipoSelecionado,
+          apelido: apelido,
+          cidade: cidade,
+          logradouro: logradouro,
+          referencia: referencia
+        };
+        // Casa e Trabalho são um só de cada: o novo toma o lugar do que havia
+        var nova = enderecos.filter(function (item) {
+          return item.id === editandoId || tipoSelecionado === "outro" || item.tipo !== tipoSelecionado;
+        });
+        if (eraEdicao) nova = nova.map(function (item) { return item.id === editandoId ? registro : item; });
+        else nova.unshift(registro);
 
-        salvar();
+        if (!salvar(nova)) return;
         renderizar();
         fecharModal();
         mostrarToast(eraEdicao ? "Endereço atualizado!" : "Endereço salvo!");
@@ -1231,6 +1206,10 @@
 
       carregar();
       renderizar();
+      explicarListaSemDono("enderecos", $("nota-lista-antiga"));
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted) { carregar(); renderizar(); }
+      });
 
       (async function () {
         try {

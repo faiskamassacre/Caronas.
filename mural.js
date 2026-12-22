@@ -180,7 +180,7 @@ async function carregar() {
   url.searchParams.set('data', filtro.dia);
   filtro.texto ? url.searchParams.set('q', filtro.texto) : url.searchParams.delete('q');
   filtro.ordem === 'recentes' ? url.searchParams.set('ordem', 'recentes') : url.searchParams.delete('ordem');
-  history.replaceState(null, '', url);
+  history.replaceState(estadoDaTela(), '', url);
   document.querySelectorAll('#abas a').forEach(function (a) {
     const destino = new URL(url);
     destino.searchParams.set('tipo', a.dataset.tipo);
@@ -572,10 +572,10 @@ function criarCartao(perfil) {
   topo.href = 'perfil.html?id=' + (perfil ? perfil.id : '');
   const foto = document.createElement('img');
   foto.className = 'foto-pequena';
-  foto.src = enderecoDaFoto(perfil && perfil.foto);
   foto.alt = '';
   foto.width = 56; foto.height = 56;
   foto.loading = 'lazy';
+  porFoto(foto, perfil && perfil.foto);
   const nomes = document.createElement('span');
   const nome = document.createElement('strong');
   nome.textContent = perfil ? perfil.nome : 'Pessoa';

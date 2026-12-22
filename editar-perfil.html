@@ -1088,9 +1088,9 @@
       el.textContent = "";
       if (fotoAtual) {
         const img = document.createElement("img");
-        img.src = fotoAtual;
         img.alt = "Foto de perfil";
         el.appendChild(img);
+        porFoto(img, fotoAtual, () => { el.textContent = iniciais(nome); });
       } else {
         el.textContent = iniciais(nome);
       }

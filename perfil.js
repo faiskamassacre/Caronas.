@@ -18,13 +18,13 @@ const $ = function (id) { return document.getElementById(id); };
 
     let perfil = eu.perfil;
     if (!ehMeu) {
-      const r = await banco.from('perfil').select('*').eq('id', idPedido).maybeSingle();
+      const r = await banco.from('perfil').select(CAMPOS_PUBLICOS_DO_PERFIL).eq('id', idPedido).maybeSingle();
       if (r.error) throw r.error;
       if (!r.data) { $('carregando').textContent = 'Perfil não encontrado.'; return; }
       perfil = r.data;
     }
 
-    const rv = await banco.from('veiculo').select('*').eq('dono', perfil.id).maybeSingle();
+    const rv = await banco.from('veiculo').select('tipo, modelo, cor').eq('dono', perfil.id).maybeSingle();
     if (rv.error) throw rv.error;
 
     if (ehMeu) {
@@ -61,12 +61,13 @@ const $ = function (id) { return document.getElementById(id); };
 
 function mostrarCartao(perfil, veiculo, telefone) {
   // Sem foto: círculo com a primeira letra do nome
-  $('ver-foto').hidden = !perfil.foto;
-  $('ver-inicial').hidden = !!perfil.foto;
+  function semFoto() { $('ver-foto').hidden = true; $('ver-inicial').hidden = false; }
+  semFoto();
   $('ver-inicial').textContent = (perfil.nome || '?').trim().charAt(0).toUpperCase();
   if (perfil.foto) {
-    $('ver-foto').src = enderecoDaFoto(perfil.foto);
     $('ver-foto').alt = 'Foto de ' + perfil.nome;
+    $('ver-foto').onload = function () { $('ver-foto').hidden = false; $('ver-inicial').hidden = true; };
+    porFoto($('ver-foto'), perfil.foto, semFoto);
   }
   $('ver-nome').textContent = perfil.nome;
   $('ver-bio').textContent = perfil.bio || '';
@@ -157,14 +158,16 @@ $('botao-excluir').addEventListener('click', async function () {
   // Daqui em diante a conta não existe mais. Uma falha não pode parecer que a exclusão
   // não aconteceu: as fotos que sobrarem são apagadas pelo Supabase (função limpar-fotos).
   await Promise.all([comPrazo(apagarMinhasFotos()), comPrazo(desligarAvisosNoCelular())]);
+  saindo = true;
   await comPrazo(banco.auth.signOut({ scope: 'local' }));
   // Sem sinal, o signOut não consegue terminar: tira o login do aparelho mesmo assim
-  localStorage.removeItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token');
+  localStorage.removeItem(CHAVE_DO_LOGIN);
   await apagarDadosGuardados();
   localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
   localStorage.removeItem('lite_suporte_textos_' + eu.usuario.id);  // suporte.html
+  apagarListasDaConta(eu.usuario.id);
   await mostrarAviso('Conta excluída', 'Sua conta foi apagada. Se sobrar alguma foto sua, a limpeza automática apaga depois.\n' +
-    'Favoritos, endereços salvos e preferências continuam neste aparelho. A Privacidade explica como apagar.');
+    'Seus favoritos e endereços salvos também saíram deste aparelho. As preferências continuam: a Privacidade explica como apagar.');
   location.href = './';
 });
 
@@ -244,17 +247,18 @@ function prepararFavorito(perfil) {
     $('botao-favorito').classList.toggle('favorito-ligado', ja);
   }
   $('botao-favorito').onclick = function () {
+    let salvou;
     if (ehFavorito(perfil.id)) {
-      tirarFavorito(perfil.id);
+      salvou = tirarFavorito(perfil.id);
     } else {
-      guardarFavorito({
+      salvou = guardarFavorito({
         perfilId: perfil.id,
         nome: perfil.nome,
-        foto: perfil.foto || '',
         veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
         nota: $('ver-nota').textContent.replace(/^★\s*/, '')
       });
     }
+    if (!salvou && !largando) mostrarAviso('Não salvou', TEXTO_NAO_SALVOU);
     mostrar();
   };
   mostrar();
@@ -284,7 +288,7 @@ async function mostrarBloqueados() {
     a.href = 'perfil.html?id=' + pessoa.id;
     const foto = document.createElement('img');
     foto.className = 'foto-pequena';
-    foto.src = enderecoDaFoto(pessoa.foto);
+    porFoto(foto, pessoa.foto);
     foto.alt = '';
     const nome = document.createElement('strong');
     nome.textContent = pessoa.nome;

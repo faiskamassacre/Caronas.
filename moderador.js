@@ -49,7 +49,7 @@ function cartaoDaPessoa(pessoa, legenda) {
   a.href = 'perfil.html?id=' + pessoa.id;
   const foto = document.createElement('img');
   foto.className = 'foto-pequena';
-  foto.src = enderecoDaFoto(pessoa.foto);
+  porFoto(foto, pessoa.foto);
   foto.alt = '';
   const nomes = document.createElement('span');
   const nome = document.createElement('strong');
@@ -211,7 +211,7 @@ async function carregarDenuncias() {
   const { data, error } = await banco.from('denuncia')
     .select('id, motivo, criada_em, viagem, quem_denunciou, quem_foi_denunciado, ' +
             'msg:mensagem!denuncia_mensagem_fkey(texto), ' +
-            'denunciado:perfil!denuncia_quem_foi_denunciado_fkey(id, nome, foto, suspenso), ' +
+            'denunciado:perfil!denuncia_quem_foi_denunciado_fkey(id, nome, foto), ' +
             'denunciante:perfil!denuncia_quem_denunciou_fkey(nome)')
     .eq('situacao', 'aberta')
     .order('criada_em');
@@ -316,7 +316,10 @@ function cartaoDenuncia(pessoa, itens) {
 // ---------- Contas suspensas ----------
 
 async function carregarSuspensos() {
-  const { data, error } = await banco.from('perfil').select('id, nome, foto').eq('suspenso', true).order('nome');
+  const consulta = await bancoPreparado()
+    ? banco.rpc('contas_suspensas')
+    : banco.from('perfil').select('id, nome, foto').eq('suspenso', true);
+  const { data, error } = await consulta.order('nome');
   if (error) throw error;
   const lista = $('lista-suspensos');
   lista.innerHTML = '';

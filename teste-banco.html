@@ -26,6 +26,8 @@
   <script>
     // Tabelas que qualquer um pode ler, e quantas linhas devem ter
     const PUBLICAS = { lugar: 'lugares', rota: 'rotas', configuracao: 'configuração' };
+    // De lugar, só as colunas da busca são públicas (script 36)
+    const COLUNAS = { lugar: 'id,nome,tipo,cidade_de_referencia,latitude,longitude' };
     const PRIVADAS = ['perfil', 'contato', 'veiculo', 'viagem', 'pedido_mural', 'reserva',
                       'avaliacao', 'denuncia', 'bloqueio', 'aviso'];
 
@@ -41,7 +43,7 @@
 
     // Busca uma tabela sem login. Devolve { linhas } ou { bloqueado }.
     async function ler(tabela) {
-      const resposta = await fetch(SUPABASE_URL + '/rest/v1/' + tabela + '?select=*&limit=50', {
+      const resposta = await fetch(SUPABASE_URL + '/rest/v1/' + tabela + '?select=' + (COLUNAS[tabela] || '*') + '&limit=50', {
         headers: { apikey: SUPABASE_CHAVE_PUBLICA }
       });
       if (!resposta.ok) return { bloqueado: true, codigo: resposta.status };
@@ -62,7 +64,7 @@
           const ok = r.linhas && r.linhas.length > 0;
           if (!ok) problemas++;
           linha(tabela + ': ' + (ok ? r.linhas.length + ' ' + nome + ' (certo, é público)'
-                                    : r.bloqueado ? 'bloqueada (erro ' + r.codigo + '). Rode o 03-permissoes.sql.'
+                                    : r.bloqueado ? 'bloqueada (erro ' + r.codigo + '). Mande um print desta tela no chat.'
                                     : 'vazia. Rode o 02-dados-iniciais.sql.'), ok);
         }
         for (const tabela of PRIVADAS) {
