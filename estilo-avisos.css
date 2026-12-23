@@ -407,3 +407,6 @@ background: rgba(255, 90, 95, 0.12);
 .atalho-endereco { border: 1px solid var(--borda); background: transparent; color: inherit; border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .9rem; cursor: pointer; }
 .tela-viva .atalho-endereco { border-color: #3a3a3a; color: #f2f2f2; }
 .atalho-endereco::before { content: '📍 '; }
+
+/* Só com o "Leva pra mim?" ligado (a mesma regra do estilo.css) */
+html:not(.com-leva-pra-mim) .so-leva-pra-mim { display: none !important; }

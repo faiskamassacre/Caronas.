@@ -30,7 +30,7 @@ const pedido = { vagas: 1 };
     irPara(1);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
 
@@ -64,7 +64,9 @@ function atualizarVagas() {
   $('vagas').textContent = pedido.vagas;
   $('vagas-menos').disabled = pedido.vagas <= 1;
   $('vagas-mais').disabled = pedido.vagas >= MAX_VAGAS;
+  atualizarTotal();
 }
+function atualizarTotal() { mostrarConta($('valor-total'), $('valor'), pedido.vagas); }
 $('vagas-menos').addEventListener('click', function () { pedido.vagas--; atualizarVagas(); });
 $('vagas-mais').addEventListener('click', function () { pedido.vagas++; atualizarVagas(); });
 
@@ -95,10 +97,11 @@ async function atualizarPreco() {
     $('valor-ajuda').textContent = 'Essa rota não tem preço sugerido (por exemplo, dentro da mesma cidade). ' +
       'Ofereça um valor justo. ' + TEXTO_A_COMBINAR;
   }
+  atualizarTotal();
 }
 $('origem').addEventListener('change', atualizarPreco);
 $('destino').addEventListener('change', atualizarPreco);
-$('valor').addEventListener('input', function () { valorMexido = true; });
+$('valor').addEventListener('input', function () { valorMexido = true; atualizarTotal(); });
 
 // ---------- Continuar ----------
 $('passo-1').addEventListener('submit', function (e) {
@@ -108,7 +111,7 @@ $('passo-1').addEventListener('submit', function (e) {
 
   const origem = Number($('origem').value);
   const destino = Number($('destino').value);
-  if (!origem || !destino) { erro.textContent = 'Escolha de onde sai e para onde vai.'; return; }
+  if (!origem || !destino) { erro.textContent = erroDaRota($('origem'), $('destino')); return; }
   if (origem === destino) { erro.textContent = 'A saída e o destino precisam ser diferentes.'; return; }
   if (!$('data').value) { erro.textContent = 'Escolha o dia.'; return; }
   if ($('data').value < dataLocal(new Date())) { erro.textContent = 'Esse dia já passou.'; return; }
@@ -130,7 +133,7 @@ $('passo-1').addEventListener('submit', function (e) {
     ['Rota', nomeDoLugar(origem) + ' → ' + nomeDoLugar(destino)],
     ['Dia', dia],
     ['Vagas', pedido.vagas + (pedido.vagas === 1 ? ' vaga' : ' vagas')],
-    ['Quero pagar por vaga', dinheiro(valor)],
+    ['Quero pagar', textoDoValor(valor, pedido.vagas)],
     ['Levo carga', pedido.carga ? 'Sim' : 'Não'],
     ['Observações', pedido.obs || 'Nenhuma']
   ]);
@@ -138,13 +141,27 @@ $('passo-1').addEventListener('submit', function (e) {
 });
 
 // ---------- Publicar ----------
+// Depois de um envio sem resposta: o pedido aberto igual a este, se o banco gravou
+let semConfirmacao = false;
+async function pedidoGravado() {
+  let consulta = banco.from('pedido_mural').select('id').eq('passageiro', eu.usuario.id).eq('situacao', 'aberto')
+    .eq('origem', pedido.origem).eq('destino', pedido.destino).eq('data', pedido.data).eq('vagas', pedido.vagas)
+    .eq('leva_carga', pedido.carga).limit(1);
+  consulta = pedido.valor == null ? consulta.is('valor_oferecido', null) : consulta.eq('valor_oferecido', pedido.valor);
+  consulta = pedido.obs ? consulta.eq('observacoes', pedido.obs) : consulta.is('observacoes', null);
+  const { data, error } = await lerDoBancoAgora(consulta);
+  if (error) throw error;
+  return data.length > 0;
+}
+
 $('publicar').addEventListener('click', async function () {
   if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para publicar.'); return; }
   const botao = this;
   botao.disabled = true;
   botao.textContent = 'Publicando...';
   try {
-    const { error } = await banco.from('pedido_mural').insert({
+    const jaFoi = semConfirmacao && await pedidoGravado();
+    const { error } = jaFoi ? {} : await banco.from('pedido_mural').insert({
       passageiro: eu.usuario.id,
       origem: pedido.origem,
       destino: pedido.destino,
@@ -161,6 +178,7 @@ $('publicar').addEventListener('click', async function () {
   } catch (erro) {
     botao.disabled = false;
     botao.textContent = 'Publicar pedido';
-    mostrarErro(erro);
+    semConfirmacao = semConfirmacao || semRespostaDoBanco(erro);
+    mostrarErro(erro, { enviando: true });
   }
 });

@@ -46,7 +46,7 @@ const viagem = { paradas: [], vagas: 1 };
     irPara(1);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
 
@@ -122,7 +122,9 @@ function ordenarParadas(origem) {
 function montarParadas() {
   const origem = Number($('origem').value), destino = Number($('destino').value);
   const caixa = $('caixa-paradas');
-  if (!origem || !destino || origem === destino) { caixa.hidden = true; viagem.paradas = []; return; }
+  // Sem os dois lugares (a pessoa está trocando um deles): esconde, mas não perde as paradas
+  if (!origem || !destino) { caixa.hidden = true; return; }
+  if (origem === destino) { caixa.hidden = true; viagem.paradas = []; return; }
   caixa.hidden = false;
   viagem.paradas = viagem.paradas.filter(function (p) { return p !== origem && p !== destino; });
   ordenarParadas(origem);
@@ -189,7 +191,7 @@ $('passo-1').addEventListener('submit', async function (e) {
 
   const origem = Number($('origem').value);
   const destino = Number($('destino').value);
-  if (!origem || !destino) { erro.textContent = 'Escolha de onde sai e para onde vai.'; return; }
+  if (!origem || !destino) { erro.textContent = erroDaRota($('origem'), $('destino')); return; }
   if (origem === destino) { erro.textContent = 'A saída e o destino precisam ser diferentes.'; return; }
   if (!$('data').value || !$('hora').value) { erro.textContent = 'Escolha o dia e a hora.'; return; }
 
@@ -293,53 +295,122 @@ function mostrarResumo() {
   preencherResumo($('resumo'), linhas);
 }
 
+// Cada publicação tem um número, guardado neste aparelho até o banco confirmar. Se a resposta
+// se perder, o envio seguinte leva o mesmo número, e o banco devolve a mesma viagem.
+const UM_DIA = 86400000;
+function lugarDoEnvio() { return 'lite_envio_viagem_' + eu.usuario.id; }
+function envioPendente() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(lugarDoEnvio()));
+    if (guardado && Date.now() - guardado.em < UM_DIA) return guardado.chave;
+  } catch (erro) { console.log(erro); }
+  return null;
+}
+let envioDaTela = null;   // vale mesmo se o aparelho não deixar guardar
+function chaveDoEnvio() {
+  envioDaTela = envioDaTela || envioPendente() || numeroDoEnvio();
+  try { localStorage.setItem(lugarDoEnvio(), JSON.stringify({ chave: envioDaTela, em: Date.now() })); }
+  catch (erro) { console.log(erro); }
+  return envioDaTela;
+}
+function encerrarEnvio() {
+  envioDaTela = null;
+  try { localStorage.removeItem(lugarDoEnvio()); } catch (erro) { console.log(erro); }
+}
+
+// Devolve { id, repetida, igual, cancelada }
+async function gravarViagem() {
+  const { data, error } = await banco.rpc('publicar_viagem', {
+    p_envio: chaveDoEnvio(),
+    p_veiculo_tipo: viagem.veiculo.tipo,
+    p_veiculo_modelo: viagem.veiculo.modelo,
+    p_veiculo_cor: viagem.veiculo.cor,
+    p_origem: viagem.origem,
+    p_destino: viagem.destino,
+    p_paradas: viagem.paradas,
+    p_data_hora: viagem.dataHora.toISOString(),
+    p_vagas: viagem.vagas,
+    p_ponto_encontro: viagem.ponto || null,
+    p_preco: viagem.preco,
+    p_leva_carga: viagem.carga,
+    p_observacoes: viagem.obs || null
+  });
+  if (!error) return data;
+  if (error.code !== 'PGRST202') throw error;
+  return gravarSemNumero();   // o banco ainda não tem o 39-publicar-e-aceitar.sql
+}
+
+async function gravarSemNumero() {
+  // Guarda o veículo escolhido (cada pessoa tem um; ele é atualizado)
+  const rv = await banco.from('veiculo').upsert(
+    { dono: eu.usuario.id, tipo: viagem.veiculo.tipo, modelo: viagem.veiculo.modelo, cor: viagem.veiculo.cor },
+    { onConflict: 'dono' }).select('id').single();
+  if (rv.error) throw rv.error;
+  const { error } = await banco.from('viagem').insert({
+    motorista: eu.usuario.id,
+    veiculo: rv.data.id,
+    origem: viagem.origem,
+    destino: viagem.destino,
+    paradas: viagem.paradas,
+    data_hora: viagem.dataHora.toISOString(),
+    vagas_total: viagem.vagas,
+    vagas_livres: viagem.vagas,
+    ponto_encontro: viagem.ponto || null,
+    preco_vaga: viagem.preco,
+    leva_carga: viagem.carga,
+    observacoes: viagem.obs || null
+  });
+  if (error) throw error;
+  return { repetida: false, igual: true, cancelada: false };
+}
+
 $('publicar').addEventListener('click', async function () {
   if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para publicar.'); return; }
   const botao = this;
   botao.disabled = true;
   botao.textContent = 'Publicando...';
   try {
-    // Guarda o veículo escolhido (cada pessoa tem um; ele é atualizado)
-    const rv = await banco.from('veiculo').upsert(
-      { dono: eu.usuario.id, tipo: viagem.veiculo.tipo, modelo: viagem.veiculo.modelo, cor: viagem.veiculo.cor },
-      { onConflict: 'dono' }).select('id').single();
-    if (rv.error) throw rv.error;
-    veiculo = Object.assign({ id: rv.data.id }, viagem.veiculo);
-
-    const { error } = await banco.from('viagem').insert({
-      motorista: eu.usuario.id,
-      veiculo: veiculo.id,
-      origem: viagem.origem,
-      destino: viagem.destino,
-      paradas: viagem.paradas,
-      data_hora: viagem.dataHora.toISOString(),
-      vagas_total: viagem.vagas,
-      vagas_livres: viagem.vagas,
-      ponto_encontro: viagem.ponto || null,
-      preco_vaga: viagem.preco,
-      leva_carga: viagem.carga,
-      observacoes: viagem.obs || null
-    });
-    if (error) throw error;
-    $('passo-3').hidden = true;
-    $('passo-texto').textContent = 'Pronto';
-    $('ver-pedidos').href = 'mural.html?tipo=pedidos&origem=' + viagem.origem + '&destino=' + viagem.destino +
-      '&data=' + dataLocal(viagem.dataHora);
-    $('ver-coisas').href = 'mural.html?tipo=coisas&origem=' + viagem.origem + '&destino=' + viagem.destino +
-      '&data=' + dataLocal(viagem.dataHora);
-    // Veio de "Oferecer vaga" num pedido? Volta para terminar a oferta
-    const pedidoId = new URLSearchParams(location.search).get('pedido');
-    if (pedidoId) {
-      $('ver-pedidos').href = 'oferecer.html?pedido=' + encodeURIComponent(pedidoId);
-      $('ver-pedidos').textContent = 'Continuar: oferecer a vaga';
+    let gravada = await gravarViagem();
+    // O envio anterior tinha sido gravado, mas com outros dados (ou já foi cancelado)
+    if (gravada.repetida && (!gravada.igual || gravada.cancelada)) {
+      const outra = await mostrarAviso('Você já publicou uma viagem',
+        gravada.igual ? 'Essa viagem já tinha sido publicada e depois cancelada. Quer publicar de novo?'
+          : 'O envio anterior deu certo, com os dados de antes da mudança. Quer publicar esta também, como outra viagem?',
+        [{ texto: 'Ver em Minhas viagens', valor: 'ver', principal: true }, { texto: 'Publicar esta também', valor: 'publicar' }]);
+      encerrarEnvio();
+      if (outra === 'ver') { location.href = 'minhas-viagens.html'; return; }
+      gravada = await gravarViagem();
     }
-    $('pronto').hidden = false;
+    encerrarEnvio();
+    mostrarPublicada();
   } catch (erro) {
     botao.disabled = false;
     botao.textContent = 'Publicar viagem';
-    mostrarErro(erro);
+    if (!semRespostaDoBanco(erro)) { mostrarErro(erro); return; }
+    console.error(erro);
+    const denovo = await mostrarAviso('Envio sem confirmação',
+      'A conexão caiu. Confira em Minhas viagens se o envio foi concluído.\nSe preferir, tente de novo: a viagem não vai aparecer duas vezes.',
+      [{ texto: 'Ver em Minhas viagens', valor: 'ver', principal: true }, { texto: 'Tentar de novo', valor: 'tentar' }, { texto: 'Voltar', valor: false }]);
+    if (denovo === 'ver') location.href = 'minhas-viagens.html';
+    if (denovo === 'tentar') botao.click();
   }
 });
+
+function mostrarPublicada() {
+  $('passo-3').hidden = true;
+  $('passo-texto').textContent = 'Pronto';
+  $('ver-pedidos').href = 'mural.html?tipo=pedidos&origem=' + viagem.origem + '&destino=' + viagem.destino +
+    '&data=' + dataLocal(viagem.dataHora);
+  $('ver-coisas').href = 'mural.html?tipo=coisas&origem=' + viagem.origem + '&destino=' + viagem.destino +
+    '&data=' + dataLocal(viagem.dataHora);
+  // Veio de "Oferecer vaga" num pedido? Volta para terminar a oferta
+  const pedidoId = new URLSearchParams(location.search).get('pedido');
+  if (pedidoId) {
+    $('ver-pedidos').href = 'oferecer.html?pedido=' + encodeURIComponent(pedidoId);
+    $('ver-pedidos').textContent = 'Continuar: oferecer a vaga';
+  }
+  $('pronto').hidden = false;
+}
 
 // Endereços salvos (Perfil > Endereços salvos) como atalho no ponto de encontro
 atalhosDeEnderecos(document.getElementById('ponto'));

@@ -14,67 +14,78 @@
     <h1>Minhas viagens</h1>
   </header>
 
-  <!-- Foto do topo: Navi no Unsplash (licença Unsplash, uso grátis; crédito em Termos de uso) -->
-  <div class="foto-topo" role="img" aria-label="Amigos viajando juntos num carro"></div>
-  <section class="chamada">
-    <h2>Suas viagens, tudo num lugar</h2>
-    <p>Reservas, viagens que você vai dirigir, pedidos e coisas no mural.</p>
-    <a class="botao-ok botao-link" href="viagem-nova.html">Oferecer uma carona</a>
-    <a class="chamada-link" href="mural.html?tipo=viagens">Procurar carona</a>
-  </section>
-  <div class="divisa" aria-hidden="true"></div>
+  <main>
+    <div id="situacao-da-lista" class="pagina">
+      <p id="carregando" class="destaque" role="status">Carregando...</p>
+      <button type="button" id="tentar" class="botao-secundario" hidden>Tentar de novo</button>
+    </div>
 
-  <main class="pagina">
-    <p id="carregando" class="destaque" role="status">Carregando...</p>
+    <!-- O que espera resposta e as confirmadas vêm antes da foto -->
+    <div id="primeiro" class="pagina" hidden>
+      <section id="secao-responder" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Esperando sua resposta</h2>
+        <ul id="lista-responder" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-responder" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Esperando sua resposta</h2>
-      <ul id="lista-responder" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-aceitas" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#circle-check"></use></svg> Confirmadas</h2>
+        <ul id="lista-aceitas" class="lista-cartoes"></ul>
+      </section>
+    </div>
 
-    <section id="secao-avaliar" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#star"></use></svg> Como foi a viagem?</h2>
-      <ul id="lista-avaliar" class="lista-cartoes"></ul>
-    </section>
+    <!-- Começa escondida: aparece junto com a lista, para nada pular de lugar -->
+    <div id="apresentacao" hidden>
+      <!-- Foto do topo: Navi no Unsplash (licença Unsplash, uso grátis; crédito em Termos de uso) -->
+      <div class="foto-topo" role="img" aria-label="Amigos viajando juntos num carro"></div>
+      <section class="chamada">
+        <h2>Suas viagens, tudo num lugar</h2>
+        <p>Reservas, viagens que você vai dirigir e seus pedidos<span class="so-leva-pra-mim"> e coisas</span> no mural.</p>
+        <a class="botao-ok botao-link" href="viagem-nova.html">Oferecer uma carona</a>
+        <a class="chamada-link" href="mural.html?tipo=viagens">Procurar carona</a>
+      </section>
+      <div class="divisa" aria-hidden="true"></div>
+    </div>
 
-    <section id="secao-dirigir" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg> Viagens que vou dirigir</h2>
-      <ul id="lista-dirigir" class="lista-cartoes"></ul>
-    </section>
+    <div class="pagina">
+      <section id="secao-avaliar" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#star"></use></svg> Como foi a viagem?</h2>
+        <ul id="lista-avaliar" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-levar" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg> Coisas que vou levar</h2>
-      <ul id="lista-levar" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-dirigir" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg> Viagens que vou dirigir</h2>
+        <ul id="lista-dirigir" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-aceitas" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#circle-check"></use></svg> Confirmadas</h2>
-      <ul id="lista-aceitas" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-levar" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg> Coisas que vou levar</h2>
+        <ul id="lista-levar" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-esperando" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#hourglass"></use></svg> Esperando a outra pessoa</h2>
-      <ul id="lista-esperando" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-esperando" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#hourglass"></use></svg> Esperando a outra pessoa</h2>
+        <ul id="lista-esperando" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-pedidos" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#clipboard-list"></use></svg> Meus pedidos no mural</h2>
-      <ul id="lista-pedidos" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-pedidos" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#clipboard-list"></use></svg> Meus pedidos no mural</h2>
+        <ul id="lista-pedidos" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-mandei" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg> Coisas que mandei</h2>
-      <ul id="lista-mandei" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-mandei" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg> Coisas que mandei</h2>
+        <ul id="lista-mandei" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="secao-passadas" hidden>
-      <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#history"></use></svg> Passadas e encerradas</h2>
-      <ul id="lista-passadas" class="lista-cartoes"></ul>
-    </section>
+      <section id="secao-passadas" hidden>
+        <h2 class="titulo-secao"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#history"></use></svg> Passadas e encerradas</h2>
+        <ul id="lista-passadas" class="lista-cartoes"></ul>
+      </section>
 
-    <section id="vazio" class="cartao-perfil" hidden>
-      <p class="destaque">Você ainda não tem viagens nem reservas.</p>
-    </section>
+      <section id="vazio" class="cartao-perfil" hidden>
+        <p class="destaque">Você ainda não tem viagens nem reservas.</p>
+      </section>
+    </div>
   </main>
 
   <!-- Barra de baixo -->

@@ -110,7 +110,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     $('conteudo').hidden = false;
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar a viagem.';
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
 
@@ -121,7 +121,9 @@ function atualizarVagas() {
   $('vagas').textContent = vagas;
   $('vagas-menos').disabled = vagas <= 1;
   $('vagas-mais').disabled = vagas >= maxVagas();
+  atualizarTotal();
 }
+function atualizarTotal() { mostrarConta($('valor-total'), $('valor'), vagas); }
 $('vagas-menos').addEventListener('click', function () { vagas--; atualizarVagas(); });
 $('vagas-mais').addEventListener('click', function () { vagas++; atualizarVagas(); });
 
@@ -157,7 +159,7 @@ function trechoEscolhido() {
 }
 $('embarque').addEventListener('change', function () { montarDescida(Number($('descida').value)); atualizarValor(); });
 $('descida').addEventListener('change', atualizarValor);
-$('valor').addEventListener('input', function () { valorMexido = true; });
+$('valor').addEventListener('input', function () { valorMexido = true; atualizarTotal(); });
 
 // Valor sugerido: o preço do motorista ou, num trecho menor, a sugestão pela distância
 let contaDoValor = 0;   // evita mostrar a resposta de um trecho que já mudou
@@ -171,6 +173,7 @@ async function atualizarValor() {
     ? 'O horário da viagem é o da saída. Combine o ponto e a hora do seu embarque com o motorista.' : '';
   if (!valorMexido) $('valor').value = valorNoCampo(viagem.preco_vaga);
   $('valor-ajuda').textContent = doMotorista + fim;
+  atualizarTotal();
   if (!t.parcial) return;
   let sugerido = null;
   try {
@@ -180,6 +183,7 @@ async function atualizarValor() {
   if (minha !== contaDoValor || sugerido == null) return;
   if (viagem.preco_vaga != null) sugerido = Math.min(sugerido, Number(viagem.preco_vaga));
   if (!valorMexido) $('valor').value = valorNoCampo(sugerido);
+  atualizarTotal();
   $('valor-ajuda').textContent = doMotorista + 'Sugerido para o seu trecho: ' + dinheiro(sugerido) + '. ' + fim;
 }
 
@@ -219,8 +223,29 @@ $('formulario').addEventListener('submit', async function (e) {
     $('formulario').hidden = true;
     $('enviado').hidden = false;
   } catch (err) {
+    // Sem resposta, ou "você já tem uma reserva": pergunta ao banco o que ficou gravado
+    if (semRespostaDoBanco(err) || err.code === 'P0001' || err.code === '23505') {
+      if (await mostrarPedidoGravado(err)) return;
+    } else mostrarErro(err);
     botao.disabled = false;
     botao.textContent = 'Enviar pedido de vaga';
-    mostrarErro(err);
   }
 });
+
+// Procura o meu pedido nesta viagem. Achou: mostra e devolve true. Não achou: explica o erro.
+async function mostrarPedidoGravado(erroDoEnvio) {
+  const { data, error } = await lerDoBancoAgora(banco.from('reserva').select('vagas, valor_proposto')
+    .eq('viagem', viagem.id).eq('passageiro', eu.usuario.id)
+    .in('situacao', ['pendente', 'contraproposta', 'aceita']).limit(1));
+  if (!error && data.length) {
+    $('ja-enviado-texto').textContent = 'Está no app: ' + textoDasVagas(data[0].vagas) + ' · ' +
+      textoDoValor(data[0].valor_proposto, data[0].vagas) + '.';
+    $('formulario').hidden = true;
+    $('ja-enviado').hidden = false;
+    window.scrollTo(0, 0);
+    return true;
+  }
+  if (error || !semRespostaDoBanco(erroDoEnvio)) await mostrarErro(erroDoEnvio, { enviando: true });
+  else await mostrarAviso('Seu pedido não chegou', 'A conexão caiu antes. O que você escreveu continua aqui: toque de novo em "Enviar pedido de vaga".');
+  return false;
+}
