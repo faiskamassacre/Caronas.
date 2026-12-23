@@ -70,3 +70,8 @@
 }
 /* Avisos (popup): a caixa é branca, e o texto herdava o branco da tela */
 .mural-black .aviso-caixa { color: var(--texto); }
+/* Textos sobre o fundo escuro e a caixa clara do alerta: contraste de pelo menos 4,5 */
+#lista .cartao-pessoa small, #mb-painel small { color: var(--mb-suave); }
+#mb-painel .link-botao { color: var(--mb-ouro); }
+#mb-painel .digitar-lugar-dica { color: #ff9592; }
+.mural-black .caixa-alerta h2 { color: var(--texto); }

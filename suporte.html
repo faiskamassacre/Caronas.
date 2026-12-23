@@ -8,7 +8,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    // "Leva pra mim?" desligado (ou ainda sem saber): nada de encomendas nesta tela (comum.js guarda a chave)
+    try {
+      document.documentElement.classList.toggle('com-leva-pra-mim',
+        !!JSON.parse(localStorage.getItem('lite-funcionalidades') || '{}').leva_pra_mim);
+    } catch (erro) { console.log(erro); }
+  </script>
   <style>
+    html:not(.com-leva-pra-mim) .so-leva-pra-mim { display: none !important; }
+
     :root {
       --bg-app: #111111;
       --bg-card: #171719;
@@ -1004,7 +1013,7 @@
         </div>
         <div class="info-card">
           <div class="titulo-card">Relatar problema</div>
-          <div class="desc-card">Viagem, encomenda ou comportamento</div>
+          <div class="desc-card">Viagem<span class="so-leva-pra-mim">, encomenda</span> ou comportamento</div>
         </div>
         <span class="seta-dir" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1034,8 +1043,9 @@
           </span>
         </button>
         <div class="faq-conteudo">
-          <p><strong>O pagamento é feito diretamente entre motorista e passageiro.</strong> O Lite Caronas conecta quem vai viajar com quem precisa de carona ou envio de encomenda, sem cobrar taxas nem intermediar valores dentro do aplicativo.</p>
-          <p>Você e o motorista combinam o valor e a forma de pagamento — como <strong>Pix ou dinheiro</strong> — direto pelo chat antes de confirmar a viagem.</p>
+          <p><strong>O pagamento é feito diretamente entre motorista e passageiro.</strong> O Lite Caronas conecta quem vai viajar com quem precisa de carona<span class="so-leva-pra-mim"> ou envio de encomenda</span>, sem cobrar taxas nem intermediar valores dentro do aplicativo.</p>
+          <p>O valor é combinado no pedido de vaga. O chat abre depois da confirmação.</p>
+          <p>A forma de pagamento, como <strong>Pix ou dinheiro</strong>, vocês acertam direto.</p>
           <div class="faq-aviso-destaque">
             <strong>Dica importante:</strong> confirme sempre o valor combinado antes do embarque e evite pagamentos antecipados para desconhecidos.
           </div>
@@ -1043,7 +1053,7 @@
       </div>
 
       <!-- FAQ 2: Encomendas -->
-      <div class="card-faq" data-faq="encomenda">
+      <div class="card-faq so-leva-pra-mim" data-faq="encomenda">
         <button type="button" class="faq-gatilho" aria-expanded="false">
           <span class="icone-badge" aria-hidden="true">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1084,7 +1094,7 @@
         </button>
         <div class="faq-conteudo">
           <p>Antes de embarcar, confira o nome do motorista, o modelo do carro e o ponto de encontro combinado. Sempre que possível, avise um familiar sobre o trajeto.</p>
-          <p>Se surgir algum imprevisto, <strong>avise e cancele com antecedência</strong> pelo chat para liberar a vaga. Caso note qualquer conduta inadequada, use <strong>Relatar problema</strong> acima.</p>
+          <p><strong>Cancele em Minhas viagens.</strong> Se puder, avise antes pela conversa. Caso note qualquer conduta inadequada, use <strong>Relatar problema</strong> acima.</p>
         </div>
       </div>
     </div>
@@ -1138,7 +1148,7 @@
         <form id="form-relato" novalidate autocomplete="off">
           <div class="pills-motivo" role="radiogroup" aria-label="Tipo de problema">
             <button type="button" class="pill-motivo ativo" data-motivo="Viagem">Viagem</button>
-            <button type="button" class="pill-motivo" data-motivo="Encomenda">Encomenda</button>
+            <button type="button" class="pill-motivo so-leva-pra-mim" data-motivo="Encomenda">Encomenda</button>
             <button type="button" class="pill-motivo" data-motivo="Comportamento">Comportamento</button>
             <button type="button" class="pill-motivo" data-motivo="Erro no app">Erro no app</button>
           </div>

@@ -380,6 +380,8 @@ button:disabled { opacity: .6; }
 .campo { display: flex; flex-direction: column; gap: .35rem; border: none; padding: 0; margin: 0; min-width: 0; }
 .campo > span, .campo > legend { font-weight: 700; }
 .campo small { color: var(--texto-suave); font-size: .85rem; }
+.conta-do-rateio { font-size: 1.05rem; }
+.conta-do-rateio:empty { display: none; }
 .campo input[type=text], .campo input[type=search], .campo input[type=tel], .campo input[type=number],
 .campo input[type=date], .campo input[type=time], .campo select, .campo textarea {
   font: inherit;
@@ -535,6 +537,7 @@ input[type=checkbox], input[type=radio] { width: 1.4rem; height: 1.4rem; accent-
 }
 .cartao-parada { color: var(--texto-suave); font-size: .95rem; }
 .destaque-parada { color: var(--principal); font-weight: 700; }
+.tela-viva .destaque-parada { color: var(--destaque); }
 .cartao-info { font-size: 1rem; }
 .cartao-obs { font-style: italic; color: var(--texto-suave); }
 .cartao-preco {
@@ -1005,6 +1008,13 @@ body.tela-viva {
 .chamada .botao-ok { margin-top: 0; border-radius: 999px; }
 .chamada-link { display: inline-block; margin-top: .9rem; color: var(--destaque); font-weight: 700; text-decoration: none; padding: .3rem .6rem; }
 .divisa { height: .5rem; background: #1a1a1a; }
+/* O que espera resposta e as confirmadas ficam antes da foto */
+#primeiro { padding-bottom: 1.2rem; }
+#primeiro > section:first-child > .titulo-secao,
+#primeiro > section[hidden] + section > .titulo-secao { margin-top: 0; }
+#tentar { margin-bottom: 1.2rem; }
+#situacao-da-lista { padding-bottom: 0; }
+#situacao-da-lista > p { margin-top: 0; }
 .tela-viva .chamada, .tela-viva .foto-topo { animation: surgir .45s cubic-bezier(.2, .7, .3, 1) both; }
 
 /* Mapa que mexe (Leaflet) no topo do Início */
@@ -1139,6 +1149,8 @@ body.tela-viva {
 }
 .digitar-lugar-lista li { padding: .75rem .8rem; border-radius: .6rem; cursor: pointer; }
 .digitar-lugar-lista li.marcada, .digitar-lugar-lista li:hover { background: var(--destaque-suave); font-weight: 700; }
+.digitar-lugar-dica:empty { display: none; }
+.campo .digitar-lugar-dica { display: block; margin-top: .4rem; color: var(--erro); font-weight: 700; }
 .digitar-lugar-lista .digitar-lugar-nada { color: var(--texto-suave); cursor: default; }
 .digitar-lugar-lista .digitar-lugar-outro { font-weight: 700; border-top: 1px solid var(--borda-campo); border-radius: 0 0 .6rem .6rem; }
 .tela-viva .digitar-lugar-lista { background: #1c1c1c; color: #fff; border-color: #3a3a3a; }
@@ -1940,6 +1952,7 @@ html.botoes-ampliados .item-menu, html.botoes-ampliados .barra-item { min-height
 .tela-viva .atalho-endereco { border-color: #3a3a3a; color: #f2f2f2; }
 .atalho-endereco::before { content: '📍 '; }
 .sobre-app { text-align: center; }
+.menu-perfil .nota a { color: var(--destaque); }
 .sobre-app > p { color: #e6e6e6; line-height: 1.5; margin: .6rem .4rem; }
 .sobre-logo { display: block; margin: 1.5rem auto .5rem; max-width: 60%; height: auto; }
 .sobre-versao { color: var(--texto-suave) !important; font-size: .9rem; }

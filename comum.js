@@ -141,6 +141,13 @@ const guardaDoLogin = {
 const banco = supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA,
   { auth: { storage: guardaDoLogin }, global: { fetch: pedirAoBanco } });
 
+// Leitura que só vale se vier do banco agora: com "no-store", o sw.js não responde com o que está guardado
+function lerDoBancoAgora(consulta) {
+  const pedir = consulta.fetch;
+  consulta.fetch = function (endereco, opcoes) { return pedir(endereco, Object.assign({}, opcoes, { cache: 'no-store' })); };
+  return consulta;
+}
+
 // ---------- Login vencido ----------
 // O login vale 1 hora e a biblioteca o renova pela internet. Enquanto a renovação não vem:
 //   - sem sinal: responde na hora que não há login; os pedidos saem sem ele e o sw.js mostra
@@ -412,6 +419,7 @@ banco.auth.onAuthStateChange(function (evento) {
 
 // ---------- Aviso na tela (popup) ----------
 // mostrarAviso('Título', 'Texto', [{ texto: 'Sim', valor: true, principal: true }, { texto: 'Não', valor: false }])
+// O texto pode ser uma lista de parágrafos; { forte: 'texto' } sai em negrito.
 // Devolve o "valor" do botão tocado. "ate" é opcional: uma promessa que fecha o aviso sozinha.
 function mostrarAviso(titulo, texto, botoes, ate) {
   botoes = botoes || [{ texto: 'Entendi', valor: true, principal: true }];
@@ -428,9 +436,11 @@ function mostrarAviso(titulo, texto, botoes, ate) {
     h2.id = 'aviso-titulo-' + Date.now();
     fundo.setAttribute('aria-labelledby', h2.id);
     caixa.appendChild(h2);
-    String(texto).split('\n').forEach(function (paragrafo) {
+    (Array.isArray(texto) ? texto : String(texto).split('\n')).forEach(function (paragrafo) {
       const p = document.createElement('p');
-      p.textContent = paragrafo;
+      const forte = paragrafo.forte && document.createElement('strong');
+      if (forte) { forte.textContent = paragrafo.forte; p.appendChild(forte); }
+      else p.textContent = paragrafo;
       caixa.appendChild(p);
     });
     botoes.forEach(function (b) {
@@ -446,29 +456,76 @@ function mostrarAviso(titulo, texto, botoes, ate) {
       resolver(valor);
     }
     if (ate) ate.then(function () { if (fundo.isConnected) fechar(); }, function () {});
+    fundo.addEventListener('keydown', function (e) {
+      // Esc é o mesmo que tocar em "Voltar", quando a janela tem essa saída
+      const saida = botoes.find(function (b) { return b.valor === false || b.valor === null; });
+      if (e.key === 'Escape' && saida) { e.preventDefault(); fechar(saida.valor); return; }
+      if (e.key !== 'Tab') return;
+      // O foco dá a volta dentro da janela, sem passar para a tela de trás
+      const lista = caixa.querySelectorAll('button');
+      const ponta = e.shiftKey ? lista[0] : lista[lista.length - 1];
+      if (document.activeElement !== ponta) return;
+      e.preventDefault();
+      (e.shiftKey ? lista[lista.length - 1] : lista[0]).focus();
+    });
     fundo.appendChild(caixa);
     document.body.appendChild(fundo);
     caixa.querySelector('button').focus();
   });
 }
 
-// Mostra um erro de forma simples
-function mostrarErro(erro) {
+// A resposta não chegou inteira: não dá para saber se o banco gravou. Quando o banco
+// responde (mesmo recusando), o erro sempre traz um código. Login não confirmado: nem saiu.
+function semRespostaDoBanco(erro) {
+  return !(erro && erro.code) && !/confirmar o seu login/.test(erro && erro.message);
+}
+
+// Mostra um erro de forma simples. Os detalhes técnicos vão só para o console.
+//   opcoes.enviando: era um envio, que pode ter sido gravado mesmo sem a resposta
+//   opcoes.tentar:   era uma leitura; função do botão "Tentar de novo"
+async function mostrarErro(erro, opcoes) {
   console.error(erro);
+  opcoes = opcoes || {};
   // Regras do banco (ex.: "Só sobraram 2 vagas") já vêm com uma frase pronta
   if (erro && erro.code === 'P0001') return mostrarAviso('Não deu certo', erro.message);
   // Dois toques ao mesmo tempo no mesmo pedido: o banco guarda só uma reserva
   if (erro && erro.code === '23505' && String(erro.message).indexOf('reserva_ativa_unica') >= 0) {
     return mostrarAviso('Não deu certo', 'Já existe uma reserva dessa pessoa nessa viagem. Veja em Minhas viagens.');
   }
-  // A resposta não chegou a tempo (LIMITE_DA_LEITURA) ou o login vencido não se confirmou
-  if (navigator.onLine && /AbortError|confirmar o seu login/.test(erro && erro.message)) {
-    return mostrarAviso('Internet fraca', 'A resposta não chegou. Tente de novo daqui a pouco.');
+  if (opcoes.enviando && semRespostaDoBanco(erro)) {
+    const ver = await mostrarAviso('Envio sem confirmação', 'A conexão caiu. Confira em Minhas viagens se o envio foi concluído.', [
+      { texto: 'Ver em Minhas viagens', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+    if (ver) location.href = 'minhas-viagens.html';
+    return;
   }
-  const semInternet = !navigator.onLine;
-  return mostrarAviso('Algo deu errado',
-    semInternet ? 'Precisa de internet. Tente de novo quando tiver sinal.'
-                : 'Tente de novo. Se continuar, mande esta mensagem para o responsável:\n' + (erro.message || erro));
+  let titulo = 'Algo deu errado';
+  let texto = 'Não deu certo agora. Tente de novo daqui a pouco. Se continuar, fale com o Suporte.';
+  if (!navigator.onLine) {
+    titulo = 'Sem internet';
+    texto = 'Precisa de internet. Tente de novo quando tiver sinal.';
+  } else if (/AbortError|confirmar o seu login/.test(erro && erro.message)) {
+    // A resposta não chegou a tempo (LIMITE_DA_LEITURA) ou o login vencido não se confirmou
+    titulo = 'Internet fraca';
+    texto = 'A resposta não chegou. Tente de novo daqui a pouco.';
+  } else if (/fetch|network|load failed/i.test(erro && erro.message)) {
+    titulo = 'A conexão caiu';
+    texto = 'Confira a internet e tente de novo.';
+  }
+  if (!opcoes.tentar) return mostrarAviso(titulo, texto);
+  const denovo = await mostrarAviso(titulo, texto, [
+    { texto: 'Tentar de novo', valor: true, principal: true }, { texto: 'Fechar', valor: false }]);
+  if (denovo) opcoes.tentar();
+}
+function recarregarTela() { location.reload(); }
+
+// Número único de um envio
+function numeroDoEnvio() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = b[6] & 15 | 64;
+  b[8] = b[8] & 63 | 128;
+  const h = Array.from(b, function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
 }
 
 // ---------- Ícones (Lucide, desenhados em icons/icones.svg) ----------
@@ -605,10 +662,26 @@ function dataLocal(d) {
 // Valor no campo com vírgula: 12.5 vira "12,5" (no Brasil o teclado do celular usa vírgula)
 function valorNoCampo(n) { return n == null || n === '' ? '' : String(Number(n)).replace('.', ','); }
 
-// 30 vira "R$ 30,00"
+// 30 vira "R$ 30,00" e 1200 vira "R$ 1.200,00"
 function dinheiro(valor) {
   if (valor == null || valor === '') return 'A combinar';
-  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
+  return 'R$ ' + Number(valor).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
+}
+
+// Total do rateio. A conta é feita em centavos inteiros, para não sobrar fração.
+function totalDoRateio(valorPorVaga, vagas) { return Math.round(Number(valorPorVaga) * 100) * vagas / 100; }
+function textoDasVagas(vagas) { return vagas + (vagas === 1 ? ' vaga' : ' vagas'); }
+// "R$ 12,00 por vaga · Total: R$ 24,00" (o total só aparece com mais de uma vaga)
+function textoDoValor(valor, vagas) {
+  if (valor == null || valor === '') return 'Valor a combinar';
+  const texto = dinheiro(valor) + ' por vaga' + (vagas > 1 ? ' · Total: ' + dinheiro(totalDoRateio(valor, vagas)) : '');
+  return texto.replace(/R\$ /g, 'R$\u00a0');   // o número não se separa do "R$" na quebra de linha
+}
+// Conta que aparece enquanto a pessoa escreve o valor: "2 vagas × R$ 12,00 = R$ 24,00 no total"
+function mostrarConta(lugar, campo, vagas) {
+  const valor = lerValor(campo);
+  lugar.textContent = valor == null || Number.isNaN(valor) || vagas < 2 ? ''
+    : textoDasVagas(vagas) + ' × ' + dinheiro(valor) + ' = ' + dinheiro(totalDoRateio(valor, vagas)) + ' no total';
 }
 
 // Lê um campo de valor em reais. Vazio = null ("a combinar"). Devolve NaN se estiver errado.
@@ -616,7 +689,8 @@ function lerValor(campo) {
   const texto = String(campo.value).trim();
   if (texto === '') return null;
   const n = Number(texto.replace(',', '.'));
-  return isNaN(n) || n < 0 ? NaN : n;
+  // Só centavos inteiros: o valor da tela é o mesmo que fica gravado
+  return isNaN(n) || n < 0 ? NaN : Math.round(n * 100) / 100;
 }
 const TEXTO_A_COMBINAR = 'Pode deixar em branco: aparece "A combinar" e vocês acertam o valor pelo WhatsApp.';
 
@@ -664,6 +738,14 @@ function semAcento(texto) {
   return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+const AVISO_ESCOLHA_O_LUGAR = 'Toque no nome da cidade na lista para confirmar.';
+
+// Frase para quando falta a rota: diz se é só tocar na lista
+function erroDaRota(origem, destino) {
+  return [origem, destino].some(function (s) { return !s.value && s._digitar && s._digitar.campo.value.trim(); })
+    ? AVISO_ESCOLHA_O_LUGAR : 'Escolha de onde sai e para onde vai.';
+}
+
 function campoDeDigitarLugar(select) {
   if (select._digitar) { select._digitar.sincronizar(); return; }
 
@@ -709,11 +791,27 @@ function campoDeDigitarLugar(select) {
   });
   select.addEventListener('change', function () { sincronizar(); });
 
+  const dica = document.createElement('small');
+  dica.className = 'digitar-lugar-dica';
+  dica.id = id + '-dica';
+  dica.setAttribute('role', 'status');
+  select.insertAdjacentElement('afterend', dica);
+
   let marcada = -1;
   let opcoesVisiveis = [];
+  let porEscolher = false;   // a pessoa digitou e ainda não escolheu: o texto dela fica
+  let editando = false;
 
+  function pedirEscolha(sim) {
+    dica.textContent = sim ? AVISO_ESCOLHA_O_LUGAR : '';
+    if (sim) { campo.setAttribute('aria-invalid', 'true'); campo.setAttribute('aria-describedby', dica.id); }
+    else { campo.removeAttribute('aria-invalid'); campo.removeAttribute('aria-describedby'); }
+  }
   function opcaoAtual() { return select.options[select.selectedIndex]; }
   function sincronizar() {
+    if (editando) return;
+    porEscolher = false;
+    pedirEscolha(false);
     const op = opcaoAtual();
     campo.placeholder = select.options[0] ? select.options[0].textContent.replace('Escolha...', 'Digite o nome da cidade') : '';
     campo.value = op && op.value && op.value !== 'outro' ? op.textContent : '';
@@ -722,17 +820,18 @@ function campoDeDigitarLugar(select) {
 
   function mostrar() {
     const busca = semAcento(campo.value);
-    const todas = Array.from(select.options).filter(function (o) { return o.value && o.value !== 'outro'; });
-    let achadas = todas;
-    if (busca) {
-      const comeco = [], meio = [];
-      todas.forEach(function (o) {
-        const nome = semAcento(o.textContent);
-        if (nome.startsWith(busca) || nome.split(/[\s(-]+/).some(function (p) { return p.startsWith(busca); })) comeco.push(o);
-        else if (nome.includes(busca)) meio.push(o);
-      });
-      achadas = comeco.concat(meio);
-    }
+    const todas = opcoesDeLugar();
+    // Primeiro o nome exato, depois quem começa assim, quem tem uma palavra assim e quem
+    // contém o texto. Por último, os lugares que só ficam "perto de" uma cidade com esse nome.
+    const grupos = [[], [], [], [], []];
+    if (busca) todas.forEach(function (o) {
+      const nome = nomeSemReferencia(o);
+      const grupo = nome === busca ? 0 : nome.startsWith(busca) ? 1
+        : nome.split(/[\s-]+/).some(function (p) { return p.startsWith(busca); }) ? 2
+        : nome.includes(busca) ? 3 : semAcento(o.textContent).includes(busca) ? 4 : -1;
+      if (grupo >= 0) grupos[grupo].push(o);
+    });
+    const achadas = busca ? [].concat.apply([], grupos) : todas;
     opcoesVisiveis = achadas.slice(0, 40);
     const temOutro = Array.from(select.options).some(function (o) { return o.value === 'outro'; });
     lista.innerHTML = '';
@@ -760,7 +859,8 @@ function campoDeDigitarLugar(select) {
       lista.appendChild(li);
       opcoesVisiveis = opcoesVisiveis.concat([{ value: 'outro' }]);
     }
-    marcada = busca && opcoesVisiveis.length && opcoesVisiveis[0].value !== 'outro' ? 0 : -1;
+    // Enter escolhe a marcada. Com dois lugares de nome igual, ou só "perto de", a pessoa escolhe.
+    marcada = busca && grupos[0].length < 2 && grupos[0].concat(grupos[1], grupos[2], grupos[3]).length ? 0 : -1;
     pintar();
     lista.hidden = false;
     campo.setAttribute('aria-expanded', 'true');
@@ -777,6 +877,36 @@ function campoDeDigitarLugar(select) {
       li.setAttribute('aria-selected', sim ? 'true' : 'false');
       if (sim) { campo.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
     });
+  }
+
+  function opcoesDeLugar() {
+    return Array.from(select.options).filter(function (o) { return o.value && o.value !== 'outro'; });
+  }
+  // "Faisqueira (perto de Ubaitaba)" vira "faisqueira"
+  function nomeSemReferencia(o) { return semAcento(o.textContent.replace(/ \(perto de .*\)$/, '')); }
+
+  // Mudou o texto: o lugar escolhido antes não vale mais
+  function soltarEscolha() {
+    porEscolher = !!campo.value.trim();
+    if (!select.value) return;
+    editando = true;
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    editando = false;
+  }
+  // O texto é o nome exato de um lugar só: vale como escolha. Senão, fica e pede para tocar na lista.
+  function resolverTexto() {
+    if (!porEscolher) return;
+    const busca = semAcento(campo.value);
+    const todas = opcoesDeLugar();
+    let iguais = todas.filter(function (o) { return semAcento(o.textContent) === busca; });
+    const mesmoNome = todas.filter(function (o) { return nomeSemReferencia(o) === busca; });
+    if (mesmoNome.length > 1 && !busca.includes('(')) iguais = [];
+    else if (!iguais.length) iguais = mesmoNome;
+    if (iguais.length !== 1) { pedirEscolha(true); return; }
+    esconder();
+    select.value = iguais[0].value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function escolher(valor) {
@@ -803,13 +933,13 @@ function campoDeDigitarLugar(select) {
   }
 
   campo.addEventListener('focus', function () { campo.select(); mostrar(); });
-  campo.addEventListener('input', function () { limpar.hidden = !campo.value; mostrar(); });
+  campo.addEventListener('input', function () { limpar.hidden = !campo.value; pedirEscolha(false); soltarEscolha(); mostrar(); });
   campo.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (lista.hidden) mostrar(); marcada = Math.min(marcada + 1, opcoesVisiveis.length - 1); pintar(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); marcada = Math.max(marcada - 1, 0); pintar(); }
     else if (e.key === 'Enter') {
       if (!lista.hidden && marcada >= 0 && opcoesVisiveis[marcada]) { e.preventDefault(); escolher(opcoesVisiveis[marcada].value); }
-    } else if (e.key === 'Escape') { esconder(); sincronizar(); }
+    } else if (e.key === 'Escape') esconder();
   });
   // pointerdown para escolher antes do campo perder o foco
   lista.addEventListener('pointerdown', function (e) {
@@ -822,25 +952,20 @@ function campoDeDigitarLugar(select) {
     setTimeout(function () {
       if (document.activeElement === campo) return;
       esconder();
-      // Apagou tudo: fica sem escolha. Senão, volta o nome do que está escolhido.
-      if (!campo.value.trim() && select.value && select.value !== 'outro') {
-        select.value = '';
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      sincronizar();
+      resolverTexto();
     }, 150);
   });
   limpar.addEventListener('click', function () {
-    if (select.value) {
-      select.value = '';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    campo.value = '';
-    limpar.hidden = true;
+    const tinha = select.value;
+    select.value = '';
+    if (tinha) select.dispatchEvent(new Event('change', { bubbles: true }));
     campo.focus();
   });
 
-  select._digitar = { sincronizar: sincronizar, campo: campo };
+  // Digitou e já tocou em Continuar: resolve antes de o formulário conferir
+  if (select.form) select.form.addEventListener('submit', resolverTexto, true);
+
+  select._digitar = { campo: campo, sincronizar: function () { if (!porEscolher) sincronizar(); } };
   sincronizar();
 }
 

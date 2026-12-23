@@ -33,7 +33,7 @@ const enderecosDasFotos = {}; // caminho -> endereço assinado
     }, 20000);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar as conversas.';
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
 
@@ -214,8 +214,8 @@ async function abrirConversa(idDaReserva, semHistorico) {
   $('banner-titulo').textContent = 'Carona ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
     ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + c.rota;
   $('banner-status').textContent = textoDaSituacao(c);
-  const valor = c.reserva.valor_proposto != null ? c.reserva.valor_proposto : c.viagem.preco_vaga;
-  $('banner-pagamento').textContent = 'Valor: ' + dinheiro(valor) + (valor != null ? ' por vaga' : '') +
+  // O valor combinado na reserva, o mesmo de Minhas viagens
+  $('banner-pagamento').textContent = textoDasVagas(c.reserva.vagas) + ' · ' + textoDoValor(c.reserva.valor_proposto, c.reserva.vagas) +
     ' · Pagamento direto entre motorista e passageiro';
   $('acao-ver-perfil').href = c.outra.id ? 'perfil.html?id=' + c.outra.id : '#';
   $('chat-mensagens-inner').innerHTML = '';
@@ -234,7 +234,7 @@ async function abrirConversa(idDaReserva, semHistorico) {
     ouvirMensagens();
     marcarAvisosComoLidos();
   } catch (erro) {
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 }
 

@@ -1094,7 +1094,7 @@
       <button type="button" class="chip-filtro ativo" data-filtro="todas" aria-pressed="true">Todas</button>
       <button type="button" class="chip-filtro" data-filtro="concluidas" aria-pressed="false">Concluídas</button>
       <button type="button" class="chip-filtro" data-filtro="canceladas" aria-pressed="false">Canceladas</button>
-      <button type="button" class="chip-filtro" data-filtro="encomendas" aria-pressed="false">Encomendas</button>
+      <button type="button" class="chip-filtro so-leva-pra-mim" data-filtro="encomendas" aria-pressed="false">Encomendas</button>
     </div>
   </nav>
 
@@ -1548,7 +1548,7 @@
         vazio.className = "estado-vazio";
 
         let titulo = "Suas viagens aparecerão aqui";
-        let desc = "Quando você concluir caronas ou enviar encomendas no Lite Caronas, todo o histórico fica salvo aqui.";
+        let desc = "Quando você concluir caronas" + (funcionalidadeLigada("leva_pra_mim") ? " ou enviar encomendas" : "") + " no Lite Caronas, todo o histórico fica salvo aqui.";
         if (filtroAtual === "canceladas") {
           titulo = "Nenhuma viagem cancelada";
           desc = "Ótima notícia — você não tem cancelamentos nos últimos 30 dias.";

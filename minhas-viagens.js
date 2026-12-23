@@ -25,41 +25,67 @@ function textoVeiculo(vei) {
   return vei ? [NOMES_VEICULO[vei.tipo], vei.modelo, vei.cor].filter(Boolean).join(' · ') : '';
 }
 
-(async function comecar() {
+async function comecar() {
+  mostrarSituacaoDaLista('Carregando...');
   try {
-    eu = await exigirCadastro();
+    if (!eu) eu = await exigirCadastro();
     if (!eu) return;
-    lugares = await carregarLugares();
-    await carregar();
+    if (!lugares.length) lugares = await carregarLugares();
+    await lerTudo();
   } catch (erro) {
-    $('carregando').textContent = 'Não consegui carregar.';
-    mostrarErro(erro);
+    console.error(erro);
+    mostrarSituacaoDaLista(navigator.onLine ? 'Não consegui carregar suas viagens agora.'
+      : 'Sem internet agora. Quando o sinal voltar, suas viagens carregam sozinhas.', true);
+    $('apresentacao').hidden = false;
   }
-})();
+}
+$('tentar').addEventListener('click', comecar);
+window.addEventListener('online', function () { if (!$('tentar').hidden) comecar(); });
+comecar();
 
-async function carregar() {
+function mostrarSituacaoDaLista(frase, falhou) {
+  $('carregando').textContent = frase;
+  $('situacao-da-lista').hidden = !frase;
+  $('tentar').hidden = !falhou;
+}
+
+// Atualiza a lista depois de uma ação. Se a leitura falhar, a lista de antes continua na tela, com
+// "Tentar de novo". Devolve true se leu. doBanco: não aceita a resposta guardada no aparelho.
+async function carregar(doBanco) {
+  try {
+    await lerTudo(doBanco === true);
+    return true;
+  } catch (erro) {
+    console.error(erro);
+    mostrarSituacaoDaLista('Não consegui atualizar a lista. Ela pode estar desatualizada.', true);
+    return false;
+  }
+}
+
+async function lerTudo(doBanco) {
+  const ler = doBanco ? lerDoBancoAgora : function (consulta) { return consulta; };
   const agora = new Date();
   const ha30dias = new Date(agora.getTime() - 30 * 86400000);
   const [rr, rv, rp, ra] = await Promise.all([
-    banco.from('reserva')
+    ler(banco.from('reserva')
       .select('*, passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto), pedido:pedido_mural(origem, destino), ' +
               'viagem(id, motorista, origem, destino, data_hora, ponto_encontro, cancelada_em, perfil(id, nome, foto), veiculo(tipo, modelo, cor))')
       .order('criada_em', { ascending: false })
-      .limit(150),
-    banco.from('viagem')
+      .limit(150)),
+    ler(banco.from('viagem')
       .select('id, origem, destino, paradas, data_hora, vagas_total, vagas_livres, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor)')
       .eq('motorista', eu.usuario.id)
       .gte('data_hora', ha30dias.toISOString())
-      .order('data_hora'),
-    banco.from('pedido_mural')
+      .order('data_hora')),
+    ler(banco.from('pedido_mural')
       .select('*')
       .eq('passageiro', eu.usuario.id)
       .eq('situacao', 'aberto')
       .gte('data', dataLocal(agora))
-      .order('data'),
-    banco.from('avaliacao')
+      .order('data')),
+    ler(banco.from('avaliacao')
       .select('reserva, estrelas')
-      .eq('quem_avaliou', eu.usuario.id)
+      .eq('quem_avaliou', eu.usuario.id))
   ]);
   if (rr.error) throw rr.error;
   if (rv.error) throw rv.error;
@@ -115,7 +141,10 @@ async function carregar() {
     total += n;
   });
   $('vazio').hidden = total > 0;
-  $('carregando').hidden = true;
+  // Primeiro o que espera resposta e as confirmadas; a foto vem depois (ou no topo, se não houver)
+  $('primeiro').hidden = $('secao-responder').hidden && $('secao-aceitas').hidden;
+  $('apresentacao').hidden = false;
+  mostrarSituacaoDaLista('');
 }
 
 // ---------- Partes comuns dos cartões ----------
@@ -198,14 +227,14 @@ function cartaoReserva(r, souMotorista, grupo) {
     texto(li, 'cartao-parada destaque-parada', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
       nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino));
   }
-  texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + r.vagas + (r.vagas === 1 ? ' vaga' : ' vagas'));
+  texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + textoDasVagas(r.vagas));
   if (r.situacao === 'aceita') {
     texto(li, 'cartao-info', textoDoEmbarque(v, trecho));
     if (v.veiculo) texto(li, 'cartao-info', textoVeiculo(v.veiculo));
   }
   if (r.observacoes) texto(li, 'cartao-obs', '“' + r.observacoes + '”');
 
-  const valor = r.valor_proposto != null ? dinheiro(r.valor_proposto) + ' por vaga' : 'Valor a combinar';
+  const valor = textoDoValor(r.valor_proposto, r.vagas);
   const quemPropos = r.proposto_por === 'motorista' ? (souMotorista ? 'Você' : 'O motorista') : (souMotorista ? 'O passageiro' : 'Você');
   if (r.situacao === 'aceita' || r.situacao === 'nao_apareceu') texto(li, 'cartao-preco', 'Combinado: ' + valor);
   else if (r.situacao === 'contraproposta') texto(li, 'cartao-preco', 'Contraproposta: ' + valor + ' (' + quemPropos.toLowerCase() + ')');
@@ -406,6 +435,7 @@ function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
       }
       await mostrarAviso('Obrigado!', 'Sua avaliação ajuda a comunidade a viajar com mais confiança.');
     } catch (erro) {
+      if (semRespostaDoBanco(erro)) { await mostrarEnvioIncerto(erro); return; }
       await mostrarErro(erro);
     }
     carregar();
@@ -459,8 +489,8 @@ function cartaoPedido(p) {
   li.className = 'cartao';
   texto(li, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
   texto(li, 'cartao-info', new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) +
-    ' · ' + p.vagas + (p.vagas === 1 ? ' vaga' : ' vagas'));
-  texto(li, 'cartao-preco', p.valor_oferecido != null ? 'Ofereço ' + dinheiro(p.valor_oferecido) + ' por vaga' : 'Valor a combinar');
+    ' · ' + textoDasVagas(p.vagas));
+  texto(li, 'cartao-preco', (p.valor_oferecido != null ? 'Ofereço ' : '') + textoDoValor(p.valor_oferecido, p.vagas));
   texto(li, 'cartao-situacao', 'Esperando ofertas dos motoristas.');
   const caixa = caixaDeBotoes(li);
   const procurar = document.createElement('a');
@@ -477,7 +507,8 @@ function cartaoPedido(p) {
 function botoesDeResposta(r) {
   const caixa = document.createElement('div');
   caixa.className = 'lista-botoes botoes-resposta';
-  caixa.appendChild(botao('Aceitar', 'botao-ok', function () { responder(r, 'aceitar'); }));
+  const aceitar = botao('Aceitar', 'botao-ok', function () { confirmarAceite(r); });
+  caixa.appendChild(aceitar);
 
   if (r.contrapropostas_feitas < 1) {
     const form = document.createElement('form');
@@ -493,53 +524,102 @@ function botoesDeResposta(r) {
     campo.min = '0';
     campo.step = '0.5';
     campo.value = valorNoCampo(r.valor_proposto);
+    const total = document.createElement('strong');
+    total.className = 'conta-do-rateio';
+    total.setAttribute('aria-live', 'polite');
+    const mostrarTotal = function () { mostrarConta(total, campo, r.vagas); };
+    campo.addEventListener('input', mostrarTotal);
     const dica = document.createElement('small');
     dica.textContent = 'Só dá para fazer uma contraproposta. Depois a outra pessoa aceita ou recusa.';
     rotulo.appendChild(span);
     rotulo.appendChild(campo);
+    rotulo.appendChild(total);
     rotulo.appendChild(dica);
     form.appendChild(rotulo);
     form.appendChild(botao('Enviar contraproposta', 'botao-ok', null, 'submit'));
+    form.appendChild(botao('Voltar', 'botao-secundario', function () { editar(false); contra.focus(); }));
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      const valor = Number(String(campo.value).replace(',', '.'));
-      if (campo.value === '' || isNaN(valor) || valor < 0) { mostrarAviso('Falta o valor', 'Escreva o novo valor por vaga.'); return; }
+      const valor = lerValor(campo);
+      if (valor === null || Number.isNaN(valor)) { mostrarAviso('Falta o valor', 'Escreva o novo valor por vaga.'); return; }
       responder(r, 'contraproposta', valor);
     });
-    const contra = botao('Contraproposta', 'botao-secundario', function () {
-      contra.hidden = true;
-      form.hidden = false;
-      campo.focus();
-    });
+    const contra = botao('Contraproposta', 'botao-secundario', function () { editar(true); campo.focus(); });
+    // Enquanto escreve outro valor, some o "Aceitar", que vale para o valor antigo, e o "Recusar"
+    const editar = function (sim) {
+      form.hidden = !sim;
+      [aceitar, contra, recusar].forEach(function (b) { b.hidden = sim; });
+      campo.value = valorNoCampo(r.valor_proposto);
+      mostrarTotal();
+    };
     caixa.appendChild(contra);
     caixa.appendChild(form);
   }
 
-  caixa.appendChild(botao('Recusar', 'botao-perigo', async function () {
+  const recusar = botao('Recusar', 'botao-perigo', async function () {
     const certeza = await mostrarAviso('Recusar?', 'A outra pessoa vai ver que você recusou.',
       [{ texto: 'Sim, recusar', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
     if (certeza) responder(r, 'recusar');
-  }));
+  });
+  caixa.appendChild(recusar);
   return caixa;
+}
+
+// Aceitar um valor sempre passa por aqui: trecho, vagas, valor por vaga e total
+async function confirmarAceite(r) {
+  const trecho = trechoDaReserva(r);
+  const semValor = r.valor_proposto == null;
+  const certeza = await mostrarAviso('Confirmar carona?', [
+    nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino),
+    textoDasVagas(r.vagas) + (semValor ? '' : ' × ' + dinheiro(r.valor_proposto) + ' por vaga'),
+    { forte: semValor ? 'Valor a combinar entre vocês' : 'Total do rateio de ' + dinheiro(totalDoRateio(r.valor_proposto, r.vagas)) }
+  ], [{ texto: 'Voltar', valor: false }, { texto: 'Confirmar carona', valor: true, principal: true }]);
+  if (certeza) await chamar(function () { return aceitarNoBanco(r, trecho); }, null, 'Reserva confirmada! Agora vocês podem conversar pelo app ou pelo WhatsApp.');
+}
+
+// O banco só aceita se a proposta ainda for a que estava na tela
+async function aceitarNoBanco(r, trecho) {
+  const resposta = await banco.rpc('aceitar_reserva', {
+    p_reserva: r.id, p_valor: r.valor_proposto, p_vagas: r.vagas, p_origem: trecho.origem, p_destino: trecho.destino });
+  if (!resposta.error || resposta.error.code !== 'PGRST202') return resposta;
+  // O banco ainda não tem o 39-publicar-e-aceitar.sql: a tela confere antes de aceitar
+  const agora = await lerDoBancoAgora(banco.from('reserva').select('situacao, valor_proposto, vagas, proposto_por').eq('id', r.id).maybeSingle());
+  if (agora.error) return agora;
+  if (!agora.data || !['pendente', 'contraproposta'].includes(agora.data.situacao)) {
+    return { error: { code: 'P0001', message: 'Essa proposta não está mais aberta. Veja a situação em Minhas viagens.' } };
+  }
+  const igual = ['situacao', 'valor_proposto', 'vagas', 'proposto_por'].every(function (k) { return agora.data[k] === r[k]; });
+  if (!igual) return { error: { code: 'P0001', message: 'A proposta mudou. Confira o valor e o trecho antes de confirmar.' } };
+  return banco.rpc('responder_reserva', { p_reserva: r.id, p_acao: 'aceitar', p_valor: null });
 }
 
 // ---------- Ações no banco ----------
 
+// funcao: o nome da função do banco, ou uma função que faz o pedido e devolve { data, error }
 async function chamar(funcao, parametros, mensagemPronto) {
   if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
   try {
-    const { data, error } = await banco.rpc(funcao, parametros);
+    const { data, error } = await (typeof funcao === 'function' ? funcao() : banco.rpc(funcao, parametros));
     if (error) throw error;
     await mostrarAviso('Pronto', typeof mensagemPronto === 'function' ? mensagemPronto(data) : mensagemPronto);
   } catch (erro) {
+    if (semRespostaDoBanco(erro)) { await mostrarEnvioIncerto(erro); return; }
     await mostrarErro(erro);
   }
   await carregar();
 }
 
+// O envio pode ter valido sem a resposta chegar: mostra a situação que está no banco agora
+async function mostrarEnvioIncerto(erro) {
+  console.error(erro);
+  const leu = await carregar(true);
+  await mostrarAviso('Envio sem confirmação', leu
+    ? 'A conexão caiu durante o envio. A lista já mostra a situação de agora: confira antes de tentar de novo.'
+    : 'A conexão caiu. Confira em Minhas viagens se o envio foi concluído.');
+}
+
 function responder(r, acao, valor) {
   const textos = {
-    aceita: 'Reserva confirmada! Agora vocês podem conversar pelo app ou pelo WhatsApp.',
     recusada: 'Você recusou.',
     contraproposta: 'Contraproposta enviada. Agora é a vez da outra pessoa.'
   };
@@ -585,6 +665,7 @@ async function cancelarPedido(p) {
     if (error) throw error;
     await mostrarAviso('Pronto', 'Pedido cancelado.');
   } catch (erro) {
+    if (semRespostaDoBanco(erro)) { await mostrarEnvioIncerto(erro); return; }
     await mostrarErro(erro);
   }
   carregar();

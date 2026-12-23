@@ -56,6 +56,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/36-preparar.sql` | Dados que cada pessoa vê, parte 1: lugares, avaliações e fotos com login. Funciona com a versão antiga e a nova do app. Para desfazer, `36-voltar.sql` |
 | `banco/37-campos-do-perfil.sql` | Parte 2: no perfil dos outros, só os campos que a tela mostra. Só depois da v75. Para desfazer, `37-voltar.sql` |
 | `banco/38-fotos-privadas.sql` | Fecha os links diretos das fotos de perfil e de encomendas. **Não faz nada até trocar `NAO` por `SIM`** |
+| `banco/39-publicar-e-aceitar.sql` | Publicar de novo depois de a internet cair não repete a viagem; aceitar confere o valor que a pessoa viu; avisos com trecho e total. **Antes** da v78, com cópia do banco conferida. Para desfazer, `39-voltar.sql` (os números de envio ficam guardados) |
 | `supabase/functions/limpar-fotos/index.ts` | Função do Supabase que apaga as fotos que ficaram sem dono |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
@@ -204,4 +205,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] O passageiro diz onde embarca e onde desce (rode `banco/32-trecho-da-reserva.sql` antes do merge)
 - [x] Proteção de contas (rode `banco/33-antes-copia.sql` e depois `banco/33-protecao-de-contas.sql`)
 - [x] Dados que cada pessoa vê e fotos com login (veja a seção com esse nome)
+- [x] Uma publicação por envio, confirmação com o total e avisos completos (rode `banco/39-publicar-e-aceitar.sql` antes do merge)
 - [x] Privacidade revista e limpeza de 12 meses (rode `banco/35-previa.sql` e depois `banco/35-limpeza-12-meses.sql`; fica desligada até você decidir)

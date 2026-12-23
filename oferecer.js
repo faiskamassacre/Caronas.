@@ -77,7 +77,7 @@ function nomeDoLugar(id) {
     atualizarAjuda();
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
-    mostrarErro(erro);
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
 
@@ -91,7 +91,10 @@ function atualizarAjuda() {
   $('valor-ajuda').textContent = 'O passageiro ofereceu ' +
     (pedido.valor_oferecido != null ? dinheiro(pedido.valor_oferecido) : 'um valor a combinar') + '.' +
     ' Você pode propor outro valor, maior ou menor.' + (rotaConhecida ? '' : ' ' + TEXTO_A_COMBINAR);
+  atualizarTotal();
 }
+function atualizarTotal() { mostrarConta($('valor-total'), $('valor'), pedido.vagas); }
+$('valor').addEventListener('input', atualizarTotal);
 
 function mostrarPedido() {
   const li = document.createElement('li');
@@ -144,6 +147,6 @@ $('formulario').addEventListener('submit', async function (e) {
   } catch (err) {
     botao.disabled = false;
     botao.textContent = 'Oferecer vaga';
-    mostrarErro(err);
+    mostrarErro(err, { enviando: true });
   }
 });

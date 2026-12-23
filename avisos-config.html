@@ -543,7 +543,7 @@
   </section>
 
   <main class="conteudo">
-    <h2 class="secao-titulo">Caronas e entregas</h2>
+    <h2 class="secao-titulo">Caronas<span class="so-leva-pra-mim"> e entregas</span></h2>
     <div class="lista-avisos">
       <!-- 1. Novas caronas na rota -->
       <div class="card-aviso ativo" data-card="novasCaronas">
@@ -594,7 +594,7 @@
       </div>
 
       <!-- 3. Encomendas -->
-      <div class="card-aviso ativo" data-card="encomendas">
+      <div class="card-aviso ativo so-leva-pra-mim" data-card="encomendas">
         <label class="card-linha" for="toggle-encomendas">
           <div class="icone-badge" aria-hidden="true">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -915,7 +915,8 @@
         btnSalvar.disabled = true;
         var foi = await salvarNoBanco(true);
         btnSalvar.disabled = false;
-        var algumAtivo = config.novasCaronas || config.atualizacoesViagem || config.encomendas || config.mensagensChat;
+        var algumAtivo = config.novasCaronas || config.atualizacoesViagem ||
+          (config.encomendas && funcionalidadeLigada("leva_pra_mim")) || config.mensagensChat;
         if (foi && algumAtivo && situacaoPush === "desligado") {
           var ligar = await mostrarAviso("Ligar avisos no celular?", "Suas escolhas foram salvas. Quer receber esses avisos mesmo com o app fechado?",
             [{ texto: "Sim, ligar", valor: true, principal: true }, { texto: "Agora não", valor: false }]);
