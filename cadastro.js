@@ -13,10 +13,11 @@ const textoErro = document.getElementById('erro');
 (async function comecar() {
   try {
     usuario = await usuarioDaTela();
-    if (!usuario) { location.href = 'entrar.html'; return; }
+    if (!usuario) { location.replace('entrar.html'); return; }
 
-    // Já tem cadastro? Vai para o início.
-    if (await meuPerfil(usuario)) { location.href = './'; return; }
+    // Já tem cadastro? Continua o que ia fazer antes de entrar, ou vai para o início.
+    const perfil = await meuPerfil(usuario);
+    if (perfil) { await seguirDepoisDeEntrar(perfil); return; }
 
     // Preenche com o que veio do Google
     const dados = usuario.user_metadata || {};
@@ -81,6 +82,7 @@ formulario.addEventListener('submit', async function (e) {
     sair();
     return;
   }
+  if (resposta !== 'sim') return;  // voltou sem escolher
 
   const botao = formulario.querySelector('[type=submit]');
   botao.disabled = true;
@@ -99,7 +101,7 @@ formulario.addEventListener('submit', async function (e) {
     if (r2.error) throw r2.error;
 
     await mostrarAviso('Pronto!', 'Seu cadastro foi feito. Boas viagens!');
-    location.href = './';
+    await seguirDepoisDeEntrar({ id: usuario.id });
   } catch (erro) {
     botao.disabled = false;
     botao.textContent = 'Continuar';

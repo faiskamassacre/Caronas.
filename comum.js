@@ -34,13 +34,21 @@ let contaDaTela = contaDoAparelho();
 let entradaDaTela = entradaDoAparelho();
 let saindo = false;    // esta tela está encerrando a própria sessão e ainda vai dar um recado
 let largando = false;
+const CHAVE_DESTINO = 'lite_depois_de_entrar';   // parte "Retomar a ação depois de entrar"
+const CHAVE_ULTIMA_CONTA = 'lite_ultima_conta';  // a conta que usou esta aba e não tocou em Sair
 let encerrada = false; // o login desta tela já foi encerrado: nada dela mexe mais no login do aparelho
 // Acessibilidade e Multimídia só têm escolhas da pessoa e já se atualizam sozinhas na troca
 const TROCA_SOZINHA = document.documentElement.dataset.troca === 'sozinha';
 
 // Marca o histórico do navegador: o "voltar" não pode reabrir para uma conta a tela de outra,
 // com a rota no endereço ou o formulário preenchido.
-function estadoDaTela(estado) { return Object.assign({}, estado, { conta: contaDaTela }); }
+// "pos" é o lugar desta entrada dentro da tela (parte "Voltar", mais abaixo).
+let lugarNoHistorico = lugarDoEstado(history.state);
+function lugarDoEstado(estado) {
+  const e = estado || {};
+  return { pos: e.pos || 0, janela: e.janela || 0, passo: e.passo || 1, endereco: location.href };
+}
+function estadoDaTela(estado) { return Object.assign({}, estado, { conta: contaDaTela, pos: lugarNoHistorico.pos }); }
 
 function largarTela() {
   if (largando) return;
@@ -50,6 +58,7 @@ function largarTela() {
   // mantém o estado do histórico, e a tela ficaria recarregando sem parar.
   history.replaceState(null, '');
   const limpar = contaDoAparelho() ? Promise.resolve() : apagarDadosGuardados();
+  esquecerDestino(true);
   limpar.then(function () { location.replace(PASTA_DO_APP); });
 }
 
@@ -286,13 +295,13 @@ const CAMPOS_PUBLICOS_DO_PERFIL = 'id, nome, foto, bio, apoio, som_no_carro';
 // Devolve { usuario, perfil }.
 async function exigirCadastro() {
   const usuario = await usuarioDaTela();
-  if (!usuario) { location.href = 'entrar.html'; return null; }
+  if (!usuario) { irParaEntrar(); return null; }
   const envios = await enviarPreferenciasDoPerfil(usuario.id);
   if (Object.values(envios).includes('recusada')) {
     mostrarAviso('Não foi possível salvar', 'Uma escolha que você fez para o seu perfil não foi aceita. Confira em Acessibilidade e em Multimídia.');
   }
   const perfil = await meuPerfil(usuario);
-  if (!perfil) { location.href = 'cadastro.html'; return null; }
+  if (!perfil) { irParaCadastro(); return null; }
   if (perfil.suspenso) {
     await encerrarConta();
     await mostrarAviso('Conta suspensa', 'Sua conta foi suspensa pelo moderador e não pode mais entrar no app.');
@@ -323,6 +332,7 @@ function ateOPrazo(promessa, ms) {
 // O que o servidor não confirmar não segura a saída. Devolve se o servidor confirmou.
 async function encerrarConta() {
   saindo = true;
+  esquecerDestino(true);
   let confirmou = false;
   const valendo = ninguemEntrouDepois();
   const avisos = Promise.all([esquecerContaParaUsoSemSinal(), desligarAvisosNoCelular(), fecharNotificacoes()]);
@@ -417,10 +427,208 @@ banco.auth.onAuthStateChange(function (evento) {
   conferirConta();
 });
 
+// ---------- Voltar: um caminho só ----------
+// A seta da tela, o gesto do Android e o "voltar" do navegador passam todos pelo histórico:
+//   - cada janela aberta (aviso, recorte de foto...) e cada passo de um formulário tem uma entrada
+//   - voltar fecha a janela de cima; sem janela, volta um passo; no primeiro passo, sai da tela
+// Janela fechada por um botão deixa a entrada dela sobrando. O app tira essa sobra logo depois e,
+// se a pessoa voltar antes disso, passa por ela sem gastar o toque.
+const janelas = [];            // funções que fecham as janelas abertas; a de cima é a última
+let passosDaTela = null;       // { atual, mostrar, base }, nas telas feitas em passos
+let aoChegar = null;           // o próximo popstate foi pedido pelo próprio app
+let indoEmbora = false;        // o navegador já está indo para outra tela
+window.addEventListener('beforeunload', function () { indoEmbora = true; });
+window.addEventListener('pageshow', function () { indoEmbora = false; });
+
+// Uma entrada nova ou, se a atual é sobra de uma janela já fechada, a própria sobra
+function entrarNoHistorico(extra, endereco) {
+  const sobra = lugarNoHistorico.janela > janelas.length;
+  if (!sobra) lugarNoHistorico = Object.assign({}, lugarNoHistorico, { pos: lugarNoHistorico.pos + 1 });
+  const estado = estadoDaTela(extra);
+  if (sobra) history.replaceState(estado, '', endereco || location.href);
+  else history.pushState(estado, '', endereco || location.href);
+  lugarNoHistorico = lugarDoEstado(estado);
+}
+
+// Troca a entrada atual, sem criar outra
+function marcarEntrada(extra, endereco) {
+  const estado = estadoDaTela(extra);
+  if (lugarNoHistorico.janela) estado.janela = lugarNoHistorico.janela;
+  history.replaceState(estado, '', endereco || location.href);
+  lugarNoHistorico = lugarDoEstado(estado);
+}
+
+// Avisa que abriu uma janela. fechar: o que fazer quando a pessoa volta.
+// Devolve a função que a janela chama quando fecha sozinha (por um botão).
+function abrirJanela(fechar) {
+  janelas.push(fechar);
+  if (lugarNoHistorico.janela < janelas.length) {
+    entrarNoHistorico(Object.assign({}, history.state, { janela: janelas.length }));
+  }
+  return function () {
+    const i = janelas.indexOf(fechar);
+    if (i < 0) return;
+    janelas.splice(i, 1);
+    setTimeout(tirarSobra, 300);  // dá tempo de o botão levar a outra tela ou abrir outra janela
+  };
+}
+function tirarSobra() {
+  const sobra = lugarNoHistorico.janela - janelas.length;
+  if (sobra <= 0 || indoEmbora || largando || aoChegar) return;
+  aoChegar = function () {
+    // Outra janela abriu bem nessa hora: devolve a entrada dela
+    if (janelas.length > lugarNoHistorico.janela) entrarNoHistorico(Object.assign({}, history.state, { janela: janelas.length }));
+  };
+  history.go(-sobra);
+}
+
+// Tela em passos. mostrar(passo) desenha o passo e devolve false se ele não vale mais
+// (os dados mudaram, ou a tela foi recarregada e o formulário está vazio).
+function ligarPassos(mostrar) {
+  passosDaTela = { atual: 1, mostrar: mostrar, base: lugarNoHistorico.pos };
+  if (lugarNoHistorico.passo !== 1) {
+    history.replaceState(estadoDaTela({ passo: 1 }), '');
+    lugarNoHistorico = lugarDoEstado(history.state);
+  }
+}
+function avancarPasso(passo) {
+  passosDaTela.atual = passo;
+  entrarNoHistorico({ passo: passo });
+  passosDaTela.mostrar(passo);
+}
+// Enviou: o formulário não reabre mais, nem voltando nem avançando.
+// guardar: o que a tela precisa para mostrar de novo o "Pronto" se for recarregada.
+function terminarPassos(guardar) {
+  passosDaTela.atual = 'pronto';
+  const marcar = function () {
+    history.replaceState(estadoDaTela({ passo: 'pronto', pronto: guardar || true }), '');
+    lugarNoHistorico = lugarDoEstado(history.state);
+  };
+  const volta = passosDaTela.base - lugarNoHistorico.pos;
+  if (!volta) { marcar(); return; }
+  aoChegar = marcar;
+  history.go(volta);
+}
+
+window.addEventListener('popstate', function (e) {
+  const dona = e.state && e.state.conta;
+  if (!conferirConta()) return;
+  if (dona && dona !== contaDaTela && !TROCA_SOZINHA) { largarTela(); return; }
+  const antes = lugarNoHistorico;
+  lugarNoHistorico = lugarDoEstado(e.state);
+  if (aoChegar) { const terminar = aoChegar; aoChegar = null; terminar(); return; }
+  const agora = lugarNoHistorico;
+  let mudou = agora.endereco !== antes.endereco;
+  let vale = true;
+  while (janelas.length > agora.janela) { mudou = true; janelas.pop()(); }
+  if (passosDaTela && agora.passo !== passosDaTela.atual) {
+    vale = passosDaTela.atual !== 'pronto' && passosDaTela.mostrar(agora.passo) !== false;
+    if (vale) { passosDaTela.atual = agora.passo; mudou = true; }
+  }
+  // Voltou por uma sobra, ou para um passo que não vale mais: segue voltando
+  if (!mudou && agora.pos < antes.pos) { history.back(); return; }
+  // Avançou para um passo que não vale mais: fica onde estava
+  if (!vale && agora.pos > antes.pos) { aoChegar = function () {}; history.go(antes.pos - agora.pos); }
+});
+
+// Tem tela do app antes desta? (Aberta por uma notificação, por exemplo, não tem.)
+function temParaOndeVoltar() {
+  return window.navigation ? window.navigation.canGoBack : history.length > 1;
+}
+document.addEventListener('click', function (e) {
+  const seta = e.target.closest && e.target.closest('a.voltar[href="javascript:history.back()"]');
+  if (!seta) return;
+  e.preventDefault();
+  if (temParaOndeVoltar()) history.back(); else location.replace('./');
+});
+
+// ---------- Retomar a ação depois de entrar ----------
+// Quem tocou em "Vou viajar" sem login volta para "Vou viajar" depois de entrar. Fica guardado
+// só nesta aba, só o nome da tela (desta lista) e números, datas e opções conferidos aqui.
+// Retomar abre a tela e mais nada: quem publica, pede ou confirma é a pessoa.
+const VALIDADE_DO_DESTINO = 30 * 60000;
+const NUMERO = /^[1-9]\d{0,14}$/;
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+const TELAS_PARA_RETOMAR = {
+  'viagem-nova.html': { origem: NUMERO, destino: NUMERO, data: DIA, pedido: NUMERO },
+  'pedido-novo.html': { origem: NUMERO, destino: NUMERO, data: DIA },
+  'mural.html': { tipo: /^(viagens|pedidos|coisas)$/, origem: NUMERO, destino: NUMERO, data: DIA, ordem: /^(proximas|recentes)$/ },
+  'viagem.html': { id: NUMERO, origem: NUMERO, destino: NUMERO },
+  'oferecer.html': { pedido: NUMERO },
+  'coisa-nova.html': {},
+  'minhas-viagens.html': {},
+  'conversas.html': {},
+  'avisos.html': {},
+  'perfil.html': {}
+};
+function nomeDaTela() { return location.pathname.split('/').pop() || 'index.html'; }
+
+// Só o que está na lista passa; o resto do endereço é jogado fora
+function destinoConferido(tela, valores) {
+  const regras = Object.prototype.hasOwnProperty.call(TELAS_PARA_RETOMAR, tela) && TELAS_PARA_RETOMAR[tela];
+  if (!regras) return null;
+  const certos = {};
+  Object.keys(regras).forEach(function (nome) {
+    const valor = valores[nome];
+    if (typeof valor === 'string' && regras[nome].test(valor)) certos[nome] = valor;
+  });
+  if (tela === 'viagem.html' && !certos.id) return null;
+  if (tela === 'oferecer.html' && !certos.pedido) return null;
+  return { tela: tela, valores: certos };
+}
+function guardarDestino() {
+  const destino = destinoConferido(nomeDaTela(), Object.fromEntries(new URLSearchParams(location.search)));
+  try {
+    if (!destino) { sessionStorage.removeItem(CHAVE_DESTINO); return; }
+    destino.em = Date.now();
+    destino.de = contaDaTela || sessionStorage.getItem(CHAVE_ULTIMA_CONTA);
+    sessionStorage.setItem(CHAVE_DESTINO, JSON.stringify(destino));
+  } catch (erro) { console.log(erro); }
+}
+// deConta: a conta saiu ou trocou; quem entrar depois começa do zero
+function esquecerDestino(deConta) {
+  try {
+    sessionStorage.removeItem(CHAVE_DESTINO);
+    if (deConta) sessionStorage.removeItem(CHAVE_ULTIMA_CONTA);
+  } catch (erro) { console.log(erro); }
+}
+// "replace": a tela fechada não fica no histórico, e o voltar não cai nela para ser mandado de novo a Entrar
+function irParaEntrar() { guardarDestino(); location.replace('entrar.html'); }
+function irParaCadastro() { guardarDestino(); location.replace('cadastro.html'); }
+
+// Usa o destino guardado (uma vez só). Devolve o endereço, ou null para ir ao Início.
+async function destinoDepoisDeEntrar(perfil) {
+  let guardado = null;
+  try { guardado = JSON.parse(sessionStorage.getItem(CHAVE_DESTINO) || 'null'); } catch (erro) { console.log(erro); }
+  esquecerDestino();
+  if (!guardado || perfil.suspenso || !(Math.abs(Date.now() - guardado.em) < VALIDADE_DO_DESTINO)) return null;
+  if (guardado.de && guardado.de !== perfil.id) return null;  // era de outra conta
+  const destino = destinoConferido(guardado.tela, guardado.valores || {});
+  if (!destino) return null;
+  if (destino.tela === 'viagem.html') {
+    const { data, error } = await lerDoBancoAgora(banco.from('viagem').select('id').eq('id', destino.valores.id).maybeSingle());
+    if (!error && !data) {
+      await mostrarAviso('Viagem indisponível', 'A viagem que você ia abrir não está mais disponível. Procure outra no mural.');
+      return null;
+    }
+  }
+  const busca = new URLSearchParams(destino.valores).toString();
+  return destino.tela + (busca ? '?' + busca : '');
+}
+async function seguirDepoisDeEntrar(perfil) { location.replace(await destinoDepoisDeEntrar(perfil) || './'); }
+
+(function vigiarDestino() {
+  // Abriu qualquer outra tela do app: desistiu de entrar
+  if (!['entrar.html', 'cadastro.html', 'termos.html', 'privacidade.html'].includes(nomeDaTela())) esquecerDestino();
+  try { if (contaDaTela) sessionStorage.setItem(CHAVE_ULTIMA_CONTA, contaDaTela); } catch (erro) { console.log(erro); }
+})();
+
 // ---------- Aviso na tela (popup) ----------
 // mostrarAviso('Título', 'Texto', [{ texto: 'Sim', valor: true, principal: true }, { texto: 'Não', valor: false }])
 // O texto pode ser uma lista de parágrafos; { forte: 'texto' } sai em negrito.
 // Devolve o "valor" do botão tocado. "ate" é opcional: uma promessa que fecha o aviso sozinha.
+// Voltar é o mesmo que tocar na saída (valor false ou null) ou no único botão. Se a janela só tem
+// escolhas, devolve undefined: quem chamou não pode tratar isso como uma escolha.
 function mostrarAviso(titulo, texto, botoes, ate) {
   botoes = botoes || [{ texto: 'Entendi', valor: true, principal: true }];
   return new Promise(function (resolver) {
@@ -450,15 +658,17 @@ function mostrarAviso(titulo, texto, botoes, ate) {
       botao.addEventListener('click', function () { fechar(b.valor); });
       caixa.appendChild(botao);
     });
+    const saida = botoes.find(function (b) { return b.valor === false || b.valor === null; }) || (botoes.length === 1 && botoes[0]);
+    const fechou = abrirJanela(function () { fechar(saida ? saida.valor : undefined); });
     function fechar(valor) {
+      if (!fundo.isConnected) return;
       fundo.remove();
+      fechou();
       if (anterior && anterior.focus) anterior.focus();
       resolver(valor);
     }
     if (ate) ate.then(function () { if (fundo.isConnected) fechar(); }, function () {});
     fundo.addEventListener('keydown', function (e) {
-      // Esc é o mesmo que tocar em "Voltar", quando a janela tem essa saída
-      const saida = botoes.find(function (b) { return b.valor === false || b.valor === null; });
       if (e.key === 'Escape' && saida) { e.preventDefault(); fechar(saida.valor); return; }
       if (e.key !== 'Tab') return;
       // O foco dá a volta dentro da janela, sem passar para a tela de trás
@@ -1024,8 +1234,11 @@ function escreverLugarNovo(lugares) {
       }
       botaoAqui.disabled = false;
     });
+    const fechou = abrirJanela(function () { fechar(null); });
     function fechar(valor) {
+      if (!fundo.isConnected) return;  // já voltou enquanto o lugar era criado
       fundo.remove();
+      fechou();
       if (anterior && anterior.focus) anterior.focus();
       resolver(valor);
     }
@@ -2111,8 +2324,11 @@ function recortarFoto(arquivo) {
       }, { passive: false });
       barra.addEventListener('input', function () { mudarZoom(Number(barra.value), ladoPalco / 2, ladoPalco / 2); });
 
+      const fechou = abrirJanela(function () { fechar(null); });
       function fechar(resultado) {
+        if (!fundo.isConnected) return;
         fundo.remove();
+        fechou();
         URL.revokeObjectURL(endereco);
         resolver(resultado);
       }

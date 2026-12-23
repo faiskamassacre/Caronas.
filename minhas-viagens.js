@@ -32,6 +32,7 @@ async function comecar() {
     if (!eu) return;
     if (!lugares.length) lugares = await carregarLugares();
     await lerTudo();
+    irParaOCartaoPedido();
   } catch (erro) {
     console.error(erro);
     mostrarSituacaoDaLista(navigator.onLine ? 'Não consegui carregar suas viagens agora.'
@@ -42,6 +43,24 @@ async function comecar() {
 $('tentar').addEventListener('click', comecar);
 window.addEventListener('online', function () { if (!$('tentar').hidden) comecar(); });
 comecar();
+
+// minhas-viagens.html?pedido=ID ou ?recusada=ID (reserva): leva até aquele cartão, uma vez
+let cartaoJaMostrado = false;
+function irParaOCartaoPedido() {
+  const q = new URLSearchParams(location.search);
+  const qual = ['pedido', 'recusada'].find(function (k) { return /^\d+$/.test(q.get(k) || ''); });
+  if (!qual || cartaoJaMostrado) return;
+  cartaoJaMostrado = true;
+  const cartao = document.getElementById((qual === 'pedido' ? 'pedido-' : 'reserva-') + q.get(qual));
+  if (!cartao) {
+    if (qual === 'pedido') mostrarAviso('Pedido encerrado', 'Esse pedido não está mais aberto. Veja abaixo as suas viagens e reservas.');
+    return;
+  }
+  cartao.classList.add('cartao-apontado');
+  cartao.tabIndex = -1;
+  cartao.focus({ preventScroll: true });
+  cartao.scrollIntoView({ block: 'center' });
+}
 
 function mostrarSituacaoDaLista(frase, falhou) {
   $('carregando').textContent = frase;
@@ -219,6 +238,7 @@ function cartaoReserva(r, souMotorista, grupo) {
   const legenda = (souMotorista ? 'Passageiro na sua viagem' : 'Motorista') +
     (grupo === 'responder' || grupo === 'esperando' ? ' · ' + textoDaPessoa(niveis[outra && outra.id]) : '');
   const li = cartaoComPessoa(outra, legenda);
+  li.id = 'reserva-' + r.id;
 
   texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
   // Quem não vai na viagem inteira: mostra onde embarca e onde desce
@@ -261,6 +281,16 @@ function cartaoReserva(r, souMotorista, grupo) {
   if (grupo === 'esperando') {
     caixaDeBotoes(li).appendChild(botao(souMotorista ? 'Retirar oferta' : 'Desistir do pedido', 'botao-perigo',
       function () { cancelarReserva(r, false); }));
+  }
+
+  // O motorista não aceitou o meu pedido: o próximo passo é procurar outra, no mesmo trecho e dia
+  if (r.situacao === 'recusada' && !souMotorista && r.proposto_por === 'passageiro' && new Date(v.data_hora) > new Date()) {
+    const outraCarona = document.createElement('a');
+    outraCarona.className = 'botao-secundario botao-link';
+    outraCarona.href = 'mural.html?tipo=viagens&origem=' + trecho.origem + '&destino=' + trecho.destino +
+      '&data=' + dataLocal(new Date(v.data_hora));
+    comIcone(outraCarona, 'search', 'Procurar outra carona');
+    caixaDeBotoes(li).appendChild(outraCarona);
   }
 
   if (grupo === 'avaliar') li.appendChild(formularioDeEstrelas(r, outra, souMotorista));
@@ -486,6 +516,7 @@ function cartaoMinhaViagem(v, passageiros) {
 
 function cartaoPedido(p) {
   const li = document.createElement('li');
+  li.id = 'pedido-' + p.id;
   li.className = 'cartao';
   texto(li, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
   texto(li, 'cartao-info', new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) +

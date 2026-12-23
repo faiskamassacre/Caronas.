@@ -10,7 +10,6 @@ let veiculo = null;
 let lugares = [];          // [{ id, nome, tipo }]
 let distancias = {};       // 'a-b' -> km entre duas cidades (tabela rota)
 let preco = null;          // { distancia_km, sugerido, rota_conhecida } ou null
-let passoAtual = 1;
 const viagem = { paradas: [], vagas: 1 };
 
 // ---------- Começo ----------
@@ -43,7 +42,11 @@ const viagem = { paradas: [], vagas: 1 };
     if (q.get('destino')) $('destino').value = q.get('destino');
     if (q.get('data') && q.get('data') >= hoje) $('data').value = q.get('data');
     montarParadas();
-    irPara(1);
+    const pronto = history.state && history.state.pronto;
+    ligarPassos(mostrarPasso);
+    // Tela recarregada depois de publicar: mostra o "Pronto", e não o formulário vazio
+    if (pronto) { terminarPassos(pronto); mostrarPronto(pronto); }
+    else mostrarPasso(1);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
     mostrarErro(erro, { tentar: recarregarTela });
@@ -65,17 +68,20 @@ ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares
 ligarOutroLugar($('parada-nova'), function () { return lugares; }, recarregarLugares);
 
 // ---------- Passos ----------
-function irPara(passo) {
-  passoAtual = passo;
+// Cada passo é uma entrada do histórico (ligarPassos, em comum.js): a seta, o gesto do Android e
+// o voltar do navegador fazem o mesmo caminho. Avançar pelo navegador só vale se nada mudou.
+const conferido = {};   // o que estava escrito quando cada passo foi aceito
+function escritoNo(passo) {
+  const campos = Array.from($('passo-' + passo).elements).filter(function (c) { return c.id || c.name; })
+    .map(function (c) { return c.type === 'checkbox' || c.type === 'radio' ? c.checked : c.value; });
+  return JSON.stringify([campos, passo === 1 ? viagem.paradas : viagem.vagas]);
+}
+function mostrarPasso(passo) {
+  for (let p = 1; p < passo; p++) if (conferido[p] !== escritoNo(p)) return false;
   ['passo-1', 'passo-2', 'passo-3'].forEach(function (id, i) { $(id).hidden = (i + 1 !== passo); });
   $('passo-texto').textContent = 'Passo ' + passo + ' de 3';
   window.scrollTo(0, 0);
 }
-
-// O botão de voltar do topo volta um passo
-$('voltar').addEventListener('click', function (e) {
-  if (passoAtual > 1 && $('pronto').hidden) { e.preventDefault(); irPara(passoAtual - 1); }
-});
 
 // ---------- Passo 1: rota ----------
 function montarListas() {
@@ -119,6 +125,18 @@ function ordenarParadas(origem) {
   });
 }
 
+// A rota mudou: a cidade que estava no caminho antigo e não está no novo sai da lista.
+// A que a pessoa escolheu fora do caminho sugerido fica: só ela sabe se ainda passa lá.
+let rotaDasParadas = null;
+function tirarParadasDaRotaAntiga(origem, destino) {
+  const antes = rotaDasParadas;
+  rotaDasParadas = { origem: origem, destino: destino };
+  if (!antes || (antes.origem === origem && antes.destino === destino)) return;
+  const ids = function (rota) { return cidadesNoCaminho(rota.origem, rota.destino).map(function (l) { return l.id; }); };
+  const eram = ids(antes), sao = ids(rotaDasParadas);
+  viagem.paradas = viagem.paradas.filter(function (p) { return !eram.includes(p) || sao.includes(p); });
+}
+
 function montarParadas() {
   const origem = Number($('origem').value), destino = Number($('destino').value);
   const caixa = $('caixa-paradas');
@@ -127,6 +145,7 @@ function montarParadas() {
   if (origem === destino) { caixa.hidden = true; viagem.paradas = []; return; }
   caixa.hidden = false;
   viagem.paradas = viagem.paradas.filter(function (p) { return p !== origem && p !== destino; });
+  tirarParadasDaRotaAntiga(origem, destino);
   ordenarParadas(origem);
 
   // Sugestões: cidades no caminho, para marcar com um toque
@@ -198,6 +217,11 @@ $('passo-1').addEventListener('submit', async function (e) {
   const dataHora = new Date($('data').value + 'T' + $('hora').value);
   if (dataHora < new Date()) { erro.textContent = 'Esse horário já passou.'; return; }
 
+  // O ponto de encontro escrito para a outra saída não serve mais
+  if (viagem.origem && viagem.origem !== origem && $('ponto').value.trim()) {
+    $('ponto').value = '';
+    $('ponto-ajuda').hidden = false;
+  }
   viagem.origem = origem;
   viagem.destino = destino;
   viagem.paradas = viagem.paradas.filter(function (p) { return p !== origem && p !== destino; });
@@ -212,7 +236,8 @@ $('passo-1').addEventListener('submit', async function (e) {
     return;
   }
   prepararPasso2();
-  irPara(2);
+  conferido[1] = escritoNo(1);
+  avancarPasso(2);
 });
 
 // ---------- Passo 2: detalhes ----------
@@ -220,6 +245,12 @@ function tipoEscolhido() {
   const marcado = document.querySelector('input[name=tipo]:checked');
   return marcado ? marcado.value : '';
 }
+
+// O valor sugerido acompanha a rota até a pessoa escrever outro; o que ela escreveu fica
+let precoMexido = false;
+$('preco').addEventListener('input', function () { precoMexido = this.value.trim() !== ''; });
+
+$('ponto').addEventListener('input', function () { $('ponto-ajuda').hidden = true; });
 
 function prepararPasso2() {
   // Já deixa marcado o último veículo usado
@@ -232,15 +263,16 @@ function prepararPasso2() {
   atualizarVagas();
 
   if (preco && preco.rota_conhecida) {
-    if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
+    if (!precoMexido) $('preco').value = valorNoCampo(preco.sugerido);
     $('preco-ajuda').textContent = 'Sugerido: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km). É só uma referência: vocês podem combinar outro valor.';
   } else if (preco) {
     // Zona rural / lugar escrito: só uma sugestão pela cidade de perto
-    if (!$('preco').value) $('preco').value = valorNoCampo(preco.sugerido);
+    if (!precoMexido) $('preco').value = valorNoCampo(preco.sugerido);
     $('preco-ajuda').textContent = 'Sugestão pela cidade mais perto: ' + dinheiro(preco.sugerido) +
       ' (' + Number(preco.distancia_km) + ' km). Combine o valor com o passageiro. ' + TEXTO_A_COMBINAR;
   } else {
+    if (!precoMexido) $('preco').value = '';
     $('preco-ajuda').textContent = 'Essa rota não tem preço sugerido (por exemplo, dentro da mesma cidade). ' +
       'Cobre só o suficiente para dividir os gastos. ' + TEXTO_A_COMBINAR;
   }
@@ -273,7 +305,8 @@ $('passo-2').addEventListener('submit', function (e) {
   viagem.carga = $('carga').checked;
   viagem.obs = $('obs').value.trim();
   mostrarResumo();
-  irPara(3);
+  conferido[2] = escritoNo(2);
+  avancarPasso(3);
 });
 
 // ---------- Passo 3: resumo ----------
@@ -397,6 +430,11 @@ $('publicar').addEventListener('click', async function () {
           : gravada.igual ? 'Essa viagem já tinha sido publicada e depois cancelada. Quer publicar de novo?'
           : 'O envio anterior deu certo, com os dados de antes da mudança. Quer publicar esta também, como outra viagem?',
         [{ texto: 'Ver em Minhas viagens', valor: 'ver', principal: true }, { texto: 'Publicar esta também', valor: 'publicar' }]);
+      if (!outra) {   // voltou sem escolher: nada é publicado, e a pergunta aparece de novo no próximo toque
+        botao.disabled = false;
+        botao.textContent = 'Publicar viagem';
+        return;
+      }
       encerrarEnvio();
       if (outra === 'ver') { location.href = 'minhas-viagens.html'; return; }
       gravada = await gravarViagem();
@@ -418,12 +456,16 @@ $('publicar').addEventListener('click', async function () {
 });
 
 function mostrarPublicada() {
-  $('passo-3').hidden = true;
+  const publicada = { origem: viagem.origem, destino: viagem.destino, data: dataLocal(viagem.dataHora) };
+  terminarPassos(publicada);
+  mostrarPronto(publicada);
+}
+function mostrarPronto(publicada) {
+  ['passo-1', 'passo-2', 'passo-3'].forEach(function (id) { $(id).hidden = true; });
   $('passo-texto').textContent = 'Pronto';
-  $('ver-pedidos').href = 'mural.html?tipo=pedidos&origem=' + viagem.origem + '&destino=' + viagem.destino +
-    '&data=' + dataLocal(viagem.dataHora);
-  $('ver-coisas').href = 'mural.html?tipo=coisas&origem=' + viagem.origem + '&destino=' + viagem.destino +
-    '&data=' + dataLocal(viagem.dataHora);
+  const busca = '&origem=' + publicada.origem + '&destino=' + publicada.destino + '&data=' + publicada.data;
+  $('ver-pedidos').href = 'mural.html?tipo=pedidos' + busca;
+  $('ver-coisas').href = 'mural.html?tipo=coisas' + busca;
   // Veio de "Oferecer vaga" num pedido? Volta para terminar a oferta
   const pedidoId = new URLSearchParams(location.search).get('pedido');
   if (pedidoId) {
@@ -431,6 +473,7 @@ function mostrarPublicada() {
     $('ver-pedidos').textContent = 'Continuar: oferecer a vaga';
   }
   $('pronto').hidden = false;
+  window.scrollTo(0, 0);
 }
 
 // Endereços salvos (Perfil > Endereços salvos) como atalho no ponto de encontro
