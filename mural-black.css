@@ -68,3 +68,5 @@
   #mb-painel .lado-a-lado { display: block; }
   .mb-linha h2 { font-size: 1rem; }
 }
+/* Avisos (popup): a caixa é branca, e o texto herdava o branco da tela */
+.mural-black .aviso-caixa { color: var(--texto); }

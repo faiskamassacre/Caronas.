@@ -1,35 +1,81 @@
 // Tela inicial.
 
-// Quem já fez o cadastro vê "Olá, Nome"
-(async function () {
+// Quem já fez o cadastro vê "Olá, Nome". Quem não entrou (visitante) fica com o "Olá!".
+abrirInicio();
+async function abrirInicio() {
+  let usuario, perfil;
   try {
-    const usuario = await usuarioLogado();
+    usuario = await usuarioDaTela(avisarNoInicio);
     if (!usuario) return;
-    const perfil = await meuPerfil(usuario);
-    if (!perfil) return;
-    document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
-    // Avisos que chegarem com o app aberto (as bolinhas ficam no ícone do Perfil)
-    ouvirAvisos(usuario);
-    // Viagens que saem hoje
-    mostrarSaindoHoje(usuario);
-    // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
-    prepararConviteDoPush();
-    conferirAvisosNoCelular();
-    // Recado do moderador (se houver)
-    await mostrarAvisosDoModerador();
-    // Moderador: atalho para o painel com o número de denúncias abertas
-    if (perfil.eh_moderador) {
-      document.getElementById('atalho-moderador').hidden = false;
-      const d = await denunciasAbertas();
-      if (d > 0) {
-        const bolinha = document.getElementById('contador-denuncias');
-        bolinha.textContent = d;
-        bolinha.setAttribute('aria-label', d + (d === 1 ? ' denúncia nova' : ' denúncias novas'));
-        bolinha.hidden = false;
-      }
-    }
-  } catch (erro) { console.log(erro); }
-})();
+    perfil = await meuPerfil(usuario);
+  } catch (erro) {
+    console.log(erro);
+    // Sem sinal, a faixa "Sem internet" já explica; quando ele volta, tenta sozinho
+    if (!navigator.onLine) window.addEventListener('online', abrirInicio, { once: true });
+    else mostrarRecado('wifi-off', 'Não consegui carregar o seu perfil.', 'Tentar de novo', function (faixa) { faixa.remove(); abrirInicio(); });
+    return;
+  }
+  if (!perfil) {
+    mostrarRecado('user', 'Falta completar o seu cadastro.', 'Completar', function () { location.href = 'cadastro.html'; });
+    return;
+  }
+  document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+  // Daqui em diante, o que falhar não mexe na saudação nem nas outras partes
+  ouvirAvisos(usuario);      // avisos com o app aberto (as bolinhas ficam no ícone do Perfil)
+  mostrarSaindoHoje(usuario);
+  // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
+  prepararConviteDoPush().catch(function (erro) { console.log(erro); });
+  conferirAvisosNoCelular().catch(function (erro) { console.log(erro); });
+  mostrarPartesDoModerador(perfil).catch(function (erro) { console.log(erro); });
+}
+
+async function mostrarPartesDoModerador(perfil) {
+  // Recado do moderador (se houver)
+  await mostrarAvisosDoModerador();
+  if (!perfil.eh_moderador) return;
+  // Moderador: atalho para o painel com o número de denúncias abertas
+  document.getElementById('atalho-moderador').hidden = false;
+  const d = await denunciasAbertas();
+  if (d > 0) {
+    const bolinha = document.getElementById('contador-denuncias');
+    bolinha.textContent = d;
+    bolinha.setAttribute('aria-label', d + (d === 1 ? ' denúncia nova' : ' denúncias novas'));
+    bolinha.hidden = false;
+  }
+}
+
+// Faixa no alto do Início, que não atrapalha a busca. Só uma de cada vez.
+function mostrarRecado(desenho, texto, nomeDoBotao, aoTocar) {
+  const velha = document.getElementById('recado-do-login');
+  if (velha) velha.remove();
+  const faixa = document.createElement('div');
+  faixa.id = 'recado-do-login';
+  faixa.className = 'faixa';
+  faixa.setAttribute('role', 'status');
+  comIcone(faixa, desenho, texto);
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'link-botao';
+  botao.textContent = nomeDoBotao;
+  botao.addEventListener('click', function () { aoTocar(faixa); });
+  faixa.appendChild(botao);
+  document.body.prepend(faixa);
+  return faixa;
+}
+
+// Login vencido e internet fraca
+function avisarNoInicio(confirmou) {
+  const faixa = mostrarRecado('wifi-off', 'Internet fraca: login não confirmado.', 'Tentar de novo', function () { location.reload(); });
+  confirmou.then(function () { faixa.remove(); }, function () {});
+}
+
+// Saiu sem o servidor confirmar (sair, em comum.js)
+if (sessionStorage.getItem('lite-saida-sem-resposta')) {
+  sessionStorage.removeItem('lite-saida-sem-resposta');
+  if (!contaDoAparelho()) {
+    mostrarRecado('wifi-off', 'Você saiu neste aparelho. O servidor não respondeu para confirmar.', 'Entendi', function (faixa) { faixa.remove(); });
+  }
+}
 
 // Mostra o convite só para quem ainda não decidiu (e some por 7 dias em "Agora não")
 async function prepararConviteDoPush() {
@@ -102,6 +148,11 @@ async function mostrarSaindoHoje(usuario) {
     if (!lista.children.length) {
       lista.innerHTML = '<p class="hoje-vazio">Nenhuma viagem saindo hoje ainda. <a href="mural.html?tipo=viagens">Ver o mural</a></p>';
     }
-    document.getElementById('saindo-hoje').hidden = false;
-  } catch (erro) { console.log(erro); }
+  } catch (erro) {
+    console.log(erro);
+    const lista = document.getElementById('lista-hoje');
+    lista.innerHTML = '<p class="hoje-vazio" role="status">Não consegui carregar as viagens de hoje. <button type="button" class="link-botao">Tentar de novo</button></p>';
+    lista.querySelector('button').addEventListener('click', function () { mostrarSaindoHoje(usuario); });
+  }
+  document.getElementById('saindo-hoje').hidden = false;
 }

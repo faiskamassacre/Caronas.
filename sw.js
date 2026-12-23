@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v76';
+const VERSAO = 'caronas-v77';
 
 const ARQUIVOS = [
   './',
@@ -75,18 +75,57 @@ const ARQUIVOS = [
   './icons/aviso-badge.png'
 ];
 
+// Guarda a versão nova inteira ou nada. Se a internet cair no meio, a versão que já está no
+// aparelho continua valendo e o download recomeça na próxima abertura ("no-cache": o que já
+// tinha chegado só é conferido, sem baixar de novo).
 self.addEventListener('install', function (evento) {
-  evento.waitUntil(
-    caches.open(VERSAO).then(function (cache) { return cache.addAll(ARQUIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); })); })
-  );
-  self.skipWaiting();
+  evento.waitUntil(baixarVersao());
+});
+
+async function baixarVersao() {
+  // Um arquivo que para no meio não pode prender a atualização: desiste e tenta em outra abertura
+  const controle = new AbortController();
+  const tempo = setTimeout(function () { controle.abort(); }, 4 * 60 * 1000);
+  const respostas = await Promise.all(ARQUIVOS.concat('./sw.js').map(async function (a) {
+    const resposta = await fetch(a, { cache: 'no-cache', signal: controle.signal });
+    if (!resposta.ok) throw new Error(a + ': ' + resposta.status);
+    // Lê o arquivo inteiro já: deixar para depois prende as conexões, e os outros não chegam
+    return semMemoriaDoNavegador(resposta, await resposta.blob());
+  })).finally(function () { clearTimeout(tempo); });
+  // Logo depois de publicar, o GitHub pode entregar uns arquivos novos e outros ainda velhos.
+  // Os da mesma publicação têm quase a mesma data: se não tiverem, tenta de novo depois.
+  const datas = respostas.map(function (r) { return Date.parse(r.headers.get('last-modified')); })
+    .filter(function (d) { return d; });
+  if (datas.length && Math.max.apply(null, datas) - Math.min.apply(null, datas) > 60000) {
+    throw new Error('A publicação ainda não terminou.');
+  }
+  const cache = await caches.open(VERSAO);
+  await Promise.all(ARQUIVOS.map(function (a, i) { return cache.put(a, respostas[i]); }));
+  // Até a v76 as telas não mandam o "pode-trocar" abaixo: nessa passagem, entra logo
+  const velha = (await caches.keys()).some(function (n) { return Number((/^caronas-v(\d+)$/.exec(n) || [])[1]) <= 76; });
+  if (velha) self.skipWaiting();
+}
+
+// O GitHub deixa o navegador reaproveitar cada arquivo por 10 minutos sem perguntar. Logo depois
+// de uma atualização, isso juntava a página nova com código velho. Assim ele sempre pergunta
+// aqui, que responde na hora com o arquivo da versão certa.
+function semMemoriaDoNavegador(resposta, conteudo) {
+  const cabecalhos = new Headers(resposta.headers);
+  cabecalhos.set('cache-control', 'no-cache');
+  return new Response(conteudo, { status: resposta.status, statusText: resposta.statusText, headers: cabecalhos });
+}
+
+// A versão nova espera a tela terminar de abrir (comum.js avisa) para não misturar
+// arquivos de duas versões na mesma tela.
+self.addEventListener('message', function (evento) {
+  if (evento.data === 'pode-trocar') self.skipWaiting();
 });
 
 // Apaga as versões antigas guardadas
 self.addEventListener('activate', function (evento) {
   evento.waitUntil(
     caches.keys().then(function (nomes) {
-      return Promise.all(nomes.filter(function (n) { return n !== VERSAO && n !== DADOS; })
+      return Promise.all(nomes.filter(function (n) { return n !== VERSAO && n !== DADOS && n !== AVISOS; })
         .map(function (n) { return caches.delete(n); }));
     })
   );
@@ -140,9 +179,9 @@ function aparar(cache) {
   });
 }
 
-// Tenta a internet primeiro; se não tiver sinal, usa o que está guardado.
-//   - arquivos do app: sempre pedindo a versão mais nova
-//   - dados do banco: a última resposta que chegou
+//   - arquivos do app: os guardados desta versão, sem esperar a internet. Quando sai uma
+//     versão nova, o navegador percebe pelo sw.js, baixa tudo e ela vale na tela seguinte
+//   - dados do banco: a internet primeiro; sem sinal, a última resposta que chegou
 //   - o resto (login do Google, avisos ao vivo): passa direto
 self.addEventListener('fetch', function (evento) {
   if (evento.request.method !== 'GET') return;
@@ -173,60 +212,93 @@ self.addEventListener('fetch', function (evento) {
   }
 
   if (url.origin !== self.location.origin) return;
-  evento.respondWith(
-    fetch(evento.request, { cache: 'no-cache' })
-      .then(function (resposta) {
-        if (resposta.ok) {
-          const copia = resposta.clone();
-          caches.open(VERSAO).then(function (cache) { cache.put(evento.request, copia); });
-        }
-        return resposta;
-      })
-      .catch(function () {
-        return caches.match(evento.request, { ignoreSearch: true }).then(function (guardado) {
-          return guardado || caches.match('./index.html');
-        });
-      })
-  );
+  evento.respondWith(arquivoDoApp(evento.request));
 });
 
+async function arquivoDoApp(pedido) {
+  const cache = await caches.open(VERSAO);
+  const guardado = await cache.match(pedido, { ignoreSearch: true, ignoreVary: true });
+  if (guardado) return guardado;
+  try {
+    return await fetch(pedido, { cache: 'no-cache' });
+  } catch (erro) {
+    const inicio = pedido.mode === 'navigate' && await cache.match('./index.html');
+    if (inicio) return inicio;
+    throw erro;
+  }
+}
+
 // ---------- Avisos com o app fechado (notificação no celular) ----------
-// A função enviar-push (Supabase) manda { titulo, texto, link }.
+// A função enviar-push (Supabase) manda { titulo, texto, link, para }. "para" é a conta de quem
+// o aviso é. Um aviso pode chegar atrasado, com outra pessoa já no aparelho. Então:
+//   - "para" é a conta do aparelho: mostra o aviso inteiro
+//   - "para" é outra conta, ou ninguém entrou: não mostra
+//   - sem "para" (função antiga): mostra só que há uma notificação, sem dizer qual
+const AVISOS = 'caronas-avisos';  // de que login é cada inscrição (comum.js)
+
 self.addEventListener('push', function (evento) {
   let dados = {};
   try { dados = evento.data ? evento.data.json() : {}; }
-  catch (e) { dados = { texto: evento.data ? evento.data.text() : '' }; }
-  const titulo = dados.titulo || 'Lite Caronas';
-  const opcoes = {
-    body: dados.texto || 'Você tem uma notificação nova.',
+  catch (e) { console.log(e); }
+  evento.waitUntil(mostrarAvisoDoCelular(dados));
+});
+
+async function mostrarAvisoDoCelular(dados) {
+  const conta = await contaDoAparelho();
+  if (!conta || (dados.para && dados.para !== conta)) return;
+  const certo = dados.para === conta;
+  if (!certo && await inscricaoDeOutraConta(conta)) return;
+  // Com o app aberto na frente, o aviso já aparece dentro dele
+  const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; })) return;
+  const tag = certo ? 'aviso-' + (dados.id || Date.now()) : 'aviso-novo';
+  if (await contaDoAparelho() !== conta) return;
+  await self.registration.showNotification(certo && dados.titulo || 'Lite Caronas', {
+    body: certo && dados.texto || 'Você tem uma notificação nova. Abra o app para ver.',
     icon: './icons/icone-192.png',
     badge: './icons/aviso-badge.png',
     lang: 'pt-BR',
-    tag: 'aviso-' + (dados.id || Date.now()),
-    data: { link: dados.link || 'avisos.html' }
-  };
-  evento.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
-      // Com o app aberto na frente, o aviso já aparece dentro dele
-      const aberto = janelas.some(function (j) { return j.visibilityState === 'visible' && j.focused; });
-      if (aberto) return;
-      return self.registration.showNotification(titulo, opcoes);
-    })
-  );
-});
+    tag: tag,
+    renotify: true,
+    data: certo ? { conta: conta, link: dados.link || 'avisos.html' } : {}
+  });
+  // A conta saiu bem nessa hora: tira da barra
+  if (await contaDoAparelho() !== conta) {
+    (await self.registration.getNotifications({ tag: tag })).forEach(function (n) { n.close(); });
+  }
+}
 
-// Tocar na notificação abre o app na tela certa
+// Recado que o app deixa na caixa (comum.js). null: ninguém entrou, ou está saindo.
+async function contaDoAparelho() {
+  const recado = await caches.match('conta-do-aparelho', { cacheName: DADOS });
+  return recado ? recado.text() : null;
+}
+
+// Só lê. Quem desliga a sobra de outra conta é o app, que confere tudo de novo antes.
+async function inscricaoDeOutraConta(conta) {
+  const inscricao = await self.registration.pushManager.getSubscription();
+  if (!inscricao) return false;
+  const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(inscricao.endpoint));
+  const chave = 'dono-' + Array.from(new Uint8Array(resumo), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+  const dono = await caches.match(chave, { cacheName: AVISOS });
+  return !!dono && (await dono.text()).split(' ')[0] !== conta;
+}
+
+// Tocar na notificação abre o app. Só vai à tela do aviso se ele é da conta que está no aparelho.
 self.addEventListener('notificationclick', function (evento) {
   evento.notification.close();
-  const destino = new URL(evento.notification.data && evento.notification.data.link || 'avisos.html', self.registration.scope).href;
-  evento.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
-      for (const j of janelas) {
-        if (j.url.indexOf(self.registration.scope) === 0 && 'navigate' in j) {
-          return j.navigate(destino).then(function (k) { return (k || j).focus(); });
-        }
-      }
-      return self.clients.openWindow(destino);
-    })
-  );
+  evento.waitUntil(abrirAviso(evento.notification.data || {}));
 });
+
+async function abrirAviso(aviso) {
+  const certo = aviso.conta && aviso.conta === await contaDoAparelho();
+  const destino = new URL(certo ? aviso.link : './', self.registration.scope).href;
+  const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const j of janelas) {
+    if (j.url.indexOf(self.registration.scope) === 0 && 'navigate' in j) {
+      const k = await j.navigate(destino);
+      return (k || j).focus();
+    }
+  }
+  return self.clients.openWindow(destino);
+}

@@ -116,6 +116,7 @@ async function enviarAviso(id: number) {
     titulo: TITULO,
     texto: aviso.texto,
     link: aviso.link || 'avisos.html',
+    para: aviso.para_quem,  // o celular só mostra o aviso inteiro para esta conta
   });
 
   let enviados = 0;

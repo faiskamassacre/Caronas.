@@ -11,6 +11,7 @@ const NOMES_TAMANHO = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' };
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
+let meuId = null;
 let lugares = [];
 let niveis = {};
 
@@ -50,9 +51,17 @@ for (const id of ['mb-dia', 'mb-filtros']) {
   // Busca e ordem valem para viagens e pedidos
   if (TIPO === 'coisas') document.querySelectorAll('.nao-coisas').forEach(function (el) { el.hidden = true; });
   try {
+    // O perfil, os lugares e a primeira página não dependem um do outro: vêm ao mesmo tempo.
+    // Nada aparece antes de o cadastro ser conferido.
+    const usuario = await usuarioDaTela();
+    if (!usuario) { location.href = 'entrar.html'; return; }
+    const vindoLugares = carregarLugares();
+    vindoLugares.catch(function () {});  // se falhar, o erro aparece no await abaixo
+    meuId = usuario.id;
+    adiantarPrimeiraPagina();
     eu = await exigirCadastro();
     if (!eu) return;
-    lugares = await carregarLugares();
+    lugares = await vindoLugares;
     preencherLugares($('origem'), lugares);
     preencherLugares($('destino'), lugares);
     $('origem').options[0].textContent = 'Qualquer lugar';
@@ -88,6 +97,10 @@ function mostrarEstado(qual, filtro) {
   } else if (qual === 'erro') {
     texto = pagina && pagina.mostrados ? 'Não consegui carregar o resto agora.' : 'Não consegui carregar o mural agora.';
     acao = ['Tentar de novo', lugares.length ? tentarDeNovo : function () { location.reload(); }];
+  } else if (qual === 'pausado') {
+    texto = TIPO === 'viagens' ? 'Ainda não achei viagem para essa busca, mas tem mais para olhar.'
+      : 'Ainda não achei nada para essa busca, mas tem mais para olhar.';
+    acao = ['Continuar busca', continuarBusca];
   } else if (qual === 'sem-resultado') {
     texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
       : TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
@@ -197,7 +210,7 @@ async function carregar() {
   $('ver-mais').hidden = true;
   for (const id of ['caixa-alerta', 'publicar-pedido', 'publicar-coisa', 'publicar-viagem']) $(id).hidden = true;
   $('lista').innerHTML = '';
-  pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, vistos: new Set(), mostrados: 0 };
+  pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, pausada: false, vistos: new Set(), mostrados: 0 };
   niveis = {};
   await buscarMais(pagina);
 }
@@ -208,6 +221,7 @@ async function buscarMais(p) {
   if (!p || p !== pagina || p.buscando || p.acabou) return;
   if (!navigator.onLine) { $('ver-mais').hidden = true; mostrarEstado('sem-internet'); return; }
   p.buscando = true;
+  p.pausada = false;
   $('vazio').hidden = true;
   mostrarProcurando(p);
   let falha = null;
@@ -221,10 +235,11 @@ async function buscarMais(p) {
   if (p !== pagina) return;  // a pessoa já fez outra busca
   mostrarCarregando(false);
   $('ver-mais').disabled = false;
-  $('ver-mais').textContent = 'Ver mais';
-  $('ver-mais').hidden = !!falha || p.acabou;
+  $('ver-mais').textContent = p.pausada ? 'Continuar busca' : 'Ver mais';
+  $('ver-mais').hidden = !!falha || p.acabou || (p.pausada && !p.mostrados);
   if (falha) { mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet'); return; }
-  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
+  if (p.pausada && !p.mostrados) mostrarEstado('pausado');
+  else if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
   mostrarBotaoDoFim(p.filtro);
   seguirSePerto();
 }
@@ -237,8 +252,17 @@ function mostrarProcurando(p) {
   $('ver-mais').textContent = 'Procurando mais...';
 }
 
+// Só o toque da pessoa continua uma busca pausada
+function continuarBusca() {
+  if (navigator.onLine && loginVencido()) { location.reload(); return; }
+  return buscarMais(pagina);
+}
+
 // Depois de uma falha: continua do mesmo ponto, sem perder o que já apareceu
-function tentarDeNovo() { return pagina ? buscarMais(pagina) : carregar(); }
+function tentarDeNovo() {
+  if (navigator.onLine && loginVencido()) { location.reload(); return; }  // o filtro está no endereço
+  return pagina ? buscarMais(pagina) : carregar();
+}
 
 function lerFiltro() {
   const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
@@ -257,18 +281,19 @@ const PAGINAS_POR_VEZ = 5;
 let pagina = null;
 
 // Busca as próximas viagens ou pedidos e põe os cartões no fim da lista.
-// Nas viagens, a ordem das paradas é conferida aqui no aparelho. Se uma página vier
-// toda fora da rota, busca a seguinte: só para quando achar algo ou quando acabar.
-// (Com algo na tela, lê até 5 páginas por vez; o "Ver mais" continua dali.)
+// Nas viagens, parte do que vem é descartada aqui no aparelho (paradas fora de ordem, horário
+// que já passou). Se faltar cartão, busca a página seguinte, até 5 por vez. Depois disso a
+// busca fica pausada: o cursor continua guardado e a pessoa decide se segue.
 async function carregarLote(p) {
   let novos = 0;
-  for (let volta = 0; !p.acabou && novos < PAGINA && (volta < PAGINAS_POR_VEZ || !novos); volta++) {
+  for (let volta = 0; !p.acabou && novos < PAGINA; volta++) {
+    if (volta === PAGINAS_POR_VEZ) { p.pausada = true; return; }
+    if (volta && !p.mostrados) $('carregando').textContent = 'Procurando em mais páginas...';
     const linhas = await buscarPagina(p.filtro, p.cursor);
     if (p !== pagina) return;
+    const ultima = linhas[linhas.length - 1];
+    if (p.cursor && ultima && ultima.id === p.cursor.id) throw new Error('A busca não saiu do lugar.');
     const itens = filtrarItens(linhas, p.filtro).filter(function (i) { return !p.vistos.has(i.id); });
-    const notas = itens.length ? await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; })) : {};
-    if (p !== pagina) return;
-    Object.assign(niveis, notas);
     itens.forEach(function (item) {
       p.vistos.add(item.id);
       $('lista').appendChild(TIPO === 'viagens' ? cartaoViagem(item, p.filtro)
@@ -276,13 +301,45 @@ async function carregarLote(p) {
     });
     novos += itens.length;
     p.mostrados += itens.length;
-    if (linhas.length) p.cursor = linhas[linhas.length - 1];
+    if (ultima) p.cursor = ultima;
     if (linhas.length < PAGINA || TIPO === 'coisas') p.acabou = true;  // coisas: vem tudo de uma vez
-    if (itens.length) mostrarProcurando(p);
+    if (itens.length) { mostrarProcurando(p); mostrarNotas(p, itens); }
   }
 }
 
+// As estrelas chegam logo depois dos cartões, para a pessoa não esperar por elas
+async function mostrarNotas(p, itens) {
+  const notas = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
+  if (p !== pagina) return;
+  Object.assign(niveis, notas);
+  $('lista').querySelectorAll('small[data-nota]').forEach(function (nota) {
+    if (!itens.some(function (i) { return i.perfil && i.perfil.id === nota.dataset.nota; })) return;
+    nota.textContent = textoDaPessoa(niveis[nota.dataset.nota]);
+    nota.removeAttribute('data-nota');
+  });
+}
+
+// A primeira página é pedida junto com o perfil e os lugares, com o filtro que está no endereço.
+// Só é usada se o filtro da tela for o mesmo na hora de mostrar.
+let adiantada = null;
+function adiantarPrimeiraPagina() {
+  if (TIPO === 'coisas' || !navigator.onLine) return;
+  const texto = (parametros.get('q') || '').trim();
+  const filtro = {
+    origem: Number(parametros.get('origem')) || null,
+    destino: Number(parametros.get('destino')) || null,
+    dia: parametros.get('data') || '',
+    texto: texto.length >= 2 ? texto : '',
+    ordem: parametros.get('ordem') === 'recentes' ? 'recentes' : 'proximas'
+  };
+  adiantada = { filtro: JSON.stringify(filtro), linhas: buscarPagina(filtro, null) };
+  adiantada.linhas.catch(function () {});  // se falhar, o erro aparece quando a página for usada
+}
+
 function buscarPagina(filtro, cursor) {
+  const pronta = adiantada;
+  adiantada = null;
+  if (pronta && !cursor && pronta.filtro === JSON.stringify(filtro)) return pronta.linhas;
   return TIPO === 'viagens' ? buscarViagens(filtro, cursor)
     : TIPO === 'pedidos' ? buscarPedidos(filtro, cursor) : buscarCoisas(filtro);
 }
@@ -311,16 +368,23 @@ function ordenarEContinuar(consulta, filtro, cursor, campoData, campoCriado) {
   return consulta.limit(PAGINA);
 }
 
-$('ver-mais').addEventListener('click', function () { buscarMais(pagina); });
+$('ver-mais').addEventListener('click', continuarBusca);
 // Se o "Ver mais" continua à vista depois de carregar, busca a próxima também
 function seguirSePerto() {
-  const botao = $('ver-mais');
-  if (!botao.hidden && botao.getBoundingClientRect().top < innerHeight + 300) setTimeout(function () { botao.click(); }, 50);
+  const p = pagina;
+  // Olha a posição só depois: com a pessoa rolando rápido, o observador não vê o botão sair e voltar
+  setTimeout(function () {
+    if ($('ver-mais').getBoundingClientRect().top < innerHeight + 300) seguirSozinho(p);
+  }, 100);
+}
+// Continua sem a pessoa tocar: nunca uma busca antiga nem uma que está pausada
+function seguirSozinho(p) {
+  if (p && p === pagina && !p.pausada && !$('ver-mais').hidden) buscarMais(p);
 }
 // Chegou perto do fim da lista: carrega mais sozinho
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(function (entradas) {
-    if (entradas.some(function (e) { return e.isIntersecting; }) && !$('ver-mais').hidden) $('ver-mais').click();
+    if (entradas.some(function (e) { return e.isIntersecting; })) seguirSozinho(pagina);
   }, { rootMargin: '300px' }).observe($('ver-mais'));
 }
 
@@ -404,7 +468,7 @@ async function buscarViagens(filtro, cursor) {
     .is('cancelada_em', null)
     .gt('vagas_livres', 0)
     .gte('data_hora', agora.toISOString())
-    .neq('motorista', eu.usuario.id);
+    .neq('motorista', meuId);
   if (filtro.dia) {
     const dia = limitesDoDia(filtro.dia);
     consulta = consulta.gte('data_hora', (dia.inicio > agora ? dia.inicio : agora).toISOString()).lt('data_hora', dia.fim.toISOString());
@@ -465,7 +529,7 @@ async function buscarPedidos(filtro, cursor) {
     .select('id, passageiro, origem, destino, data, criado_em, situacao, vagas, valor_oferecido, leva_carga, observacoes, perfil(id, nome, foto)')
     .eq('situacao', 'aberto')
     .gte('data', dataLocal(new Date()))
-    .neq('passageiro', eu.usuario.id);
+    .neq('passageiro', meuId);
   if (filtro.dia) consulta = consulta.eq('data', filtro.dia);
   if (filtro.origem) consulta = consulta.eq('origem', filtro.origem);
   if (filtro.destino) consulta = consulta.eq('destino', filtro.destino);
@@ -502,7 +566,7 @@ async function buscarCoisas(filtro) {
     .select('id, remetente, origem, destino, data, descricao, tamanho, foto, quem_recebe, onde_entregar, valor, perfil:perfil!encomenda_remetente_fkey(id, nome, foto)')
     .eq('situacao', 'aberta')
     .gte('data', dataLocal(new Date()))
-    .neq('remetente', eu.usuario.id)
+    .neq('remetente', meuId)
     .order('data')
     .order('criada_em')
     .limit(200);
@@ -580,7 +644,10 @@ function criarCartao(perfil) {
   const nome = document.createElement('strong');
   nome.textContent = perfil ? perfil.nome : 'Pessoa';
   const nota = document.createElement('small');
-  nota.textContent = textoDaPessoa(perfil && niveis[perfil.id]);
+  if (perfil && !niveis[perfil.id]) {
+    nota.dataset.nota = perfil.id;     // mostrarNotas preenche
+    nota.textContent = '\u00a0';
+  } else nota.textContent = textoDaPessoa(perfil && niveis[perfil.id]);
   nomes.appendChild(nome);
   nomes.appendChild(nota);
   topo.appendChild(foto);

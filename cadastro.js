@@ -12,7 +12,7 @@ const textoErro = document.getElementById('erro');
 
 (async function comecar() {
   try {
-    usuario = await usuarioLogado();
+    usuario = await usuarioDaTela();
     if (!usuario) { location.href = 'entrar.html'; return; }
 
     // Já tem cadastro? Vai para o início.

@@ -34,7 +34,8 @@
   <script src="comum.js"></script>
   <script>
     // Se já estiver logado, segue direto
-    usuarioLogado().then(function (usuario) { if (usuario) location.href = 'cadastro.html'; });
+    usuarioLogado().then(function (usuario) { if (usuario) location.href = 'cadastro.html'; })
+      .catch(function (erro) { console.log(erro); });
 
     document.getElementById('entrar-google').addEventListener('click', async function () {
       if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para entrar.'); return; }
