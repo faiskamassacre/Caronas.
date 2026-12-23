@@ -27,7 +27,11 @@ const pedido = { vagas: 1 };
     atualizarPreco();
     atualizarVagas();
     $('carregando').hidden = true;
-    irPara(1);
+    const pronto = history.state && history.state.pronto;
+    ligarPassos(mostrarPasso);
+    // Tela recarregada depois de publicar: mostra o "Pronto", e não o formulário vazio
+    if (pronto) { terminarPassos(pronto); mostrarPronto(pronto); }
+    else mostrarPasso(1);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar.';
     mostrarErro(erro, { tentar: recarregarTela });
@@ -48,16 +52,19 @@ ligarMinhaLocalizacao($('origem'), function () { return lugares; });
 ligarOutroLugar($('origem'), function () { return lugares; }, recarregarLugares);
 ligarOutroLugar($('destino'), function () { return lugares; }, recarregarLugares);
 
-function irPara(passo) {
+// Os passos ficam no histórico (ligarPassos, em comum.js). Avançar pelo navegador só vale se nada mudou.
+let conferido = null;   // o que estava escrito quando o passo 1 foi aceito
+function escrito() {
+  return JSON.stringify([['origem', 'destino', 'data', 'valor', 'obs'].map(function (id) { return $(id).value; }),
+    $('carga').checked, pedido.vagas]);
+}
+function mostrarPasso(passo) {
+  if (passo === 2 && conferido !== escrito()) return false;
   $('passo-1').hidden = passo !== 1;
   $('passo-2').hidden = passo !== 2;
   $('passo-texto').textContent = 'Passo ' + passo + ' de 2';
   window.scrollTo(0, 0);
 }
-
-$('voltar').addEventListener('click', function (e) {
-  if (!$('passo-2').hidden) { e.preventDefault(); irPara(1); }
-});
 
 // ---------- Vagas ----------
 function atualizarVagas() {
@@ -137,21 +144,22 @@ $('passo-1').addEventListener('submit', function (e) {
     ['Levo carga', pedido.carga ? 'Sim' : 'Não'],
     ['Observações', pedido.obs || 'Nenhuma']
   ]);
-  irPara(2);
+  conferido = escrito();
+  avancarPasso(2);
 });
 
 // ---------- Publicar ----------
-// Depois de um envio sem resposta: o pedido aberto igual a este, se o banco gravou
+// Depois de um envio sem resposta: o número do pedido aberto igual a este, se o banco gravou
 let semConfirmacao = false;
 async function pedidoGravado() {
   let consulta = banco.from('pedido_mural').select('id').eq('passageiro', eu.usuario.id).eq('situacao', 'aberto')
     .eq('origem', pedido.origem).eq('destino', pedido.destino).eq('data', pedido.data).eq('vagas', pedido.vagas)
-    .eq('leva_carga', pedido.carga).limit(1);
+    .eq('leva_carga', pedido.carga).order('id', { ascending: false }).limit(1);
   consulta = pedido.valor == null ? consulta.is('valor_oferecido', null) : consulta.eq('valor_oferecido', pedido.valor);
   consulta = pedido.obs ? consulta.eq('observacoes', pedido.obs) : consulta.is('observacoes', null);
   const { data, error } = await lerDoBancoAgora(consulta);
   if (error) throw error;
-  return data.length > 0;
+  return data.length ? data[0].id : null;
 }
 
 $('publicar').addEventListener('click', async function () {
@@ -160,8 +168,8 @@ $('publicar').addEventListener('click', async function () {
   botao.disabled = true;
   botao.textContent = 'Publicando...';
   try {
-    const jaFoi = semConfirmacao && await pedidoGravado();
-    const { error } = jaFoi ? {} : await banco.from('pedido_mural').insert({
+    let id = semConfirmacao ? await pedidoGravado() : null;
+    const { data, error } = id ? {} : await banco.from('pedido_mural').insert({
       passageiro: eu.usuario.id,
       origem: pedido.origem,
       destino: pedido.destino,
@@ -170,11 +178,11 @@ $('publicar').addEventListener('click', async function () {
       valor_oferecido: pedido.valor,
       leva_carga: pedido.carga,
       observacoes: pedido.obs || null
-    });
+    }).select('id').single();
     if (error) throw error;
-    $('passo-2').hidden = true;
-    $('passo-texto').textContent = 'Pronto';
-    $('pronto').hidden = false;
+    if (!id) id = data.id;
+    terminarPassos(id);
+    mostrarPronto(id);
   } catch (erro) {
     botao.disabled = false;
     botao.textContent = 'Publicar pedido';
@@ -182,3 +190,11 @@ $('publicar').addEventListener('click', async function () {
     mostrarErro(erro, { enviando: true });
   }
 });
+
+function mostrarPronto(id) {
+  $('passo-1').hidden = $('passo-2').hidden = true;
+  $('passo-texto').textContent = 'Pronto';
+  $('ver-pedido').href = 'minhas-viagens.html?pedido=' + id;
+  $('pronto').hidden = false;
+  window.scrollTo(0, 0);
+}

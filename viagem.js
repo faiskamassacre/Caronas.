@@ -74,6 +74,8 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
       });
     }
 
+    await mostrarTrechoDaReserva(v, nomeDoLugar);
+
     const minha = v.motorista === eu.usuario.id;
     const acabou = v.cancelada_em || v.vagas_livres < 1 || quando < new Date();
     if (!minha) {
@@ -105,6 +107,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
       const rp = await banco.rpc('rota_conhecida_da_viagem', { p_viagem: v.id });
       rotaConhecida = !rp.error && rp.data === true;
     }
+    ligarPassos(mostrarPasso);
 
     $('carregando').hidden = true;
     $('conteudo').hidden = false;
@@ -113,6 +116,21 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
+
+// Veio de uma conversa: mostra o trecho daquela reserva, que pode ser menor que a viagem
+async function mostrarTrechoDaReserva(v, nomeDoLugar) {
+  const id = Number(new URLSearchParams(location.search).get('reserva'));
+  if (!id) return;
+  const { data, error } = await banco.from('reserva').select('origem, destino, pedido:pedido_mural(origem, destino)')
+    .eq('id', id).eq('viagem', v.id).maybeSingle();
+  if (error || !data) { console.log(error); return; }
+  const t = trechoDaReserva(Object.assign({ viagem: v }, data));
+  if (!t.parcial) return;
+  const dt = document.createElement('dt'); dt.textContent = 'Trecho da reserva';
+  const dd = document.createElement('dd'); dd.textContent = nomeDoLugar(t.origem) + ' → ' + nomeDoLugar(t.destino);
+  $('detalhes').insertBefore(dt, $('detalhes').children[2]);
+  $('detalhes').insertBefore(dd, $('detalhes').children[3]);
+}
 
 // ---------- Pedir vaga ----------
 
@@ -187,21 +205,36 @@ async function atualizarValor() {
   $('valor-ajuda').textContent = doMotorista + 'Sugerido para o seu trecho: ' + dinheiro(sugerido) + '. ' + fim;
 }
 
+// O formulário é o passo 2 desta tela (ligarPassos, em comum.js): voltar fecha o formulário e
+// só depois sai da viagem. O que a pessoa escreveu continua lá se ela abrir de novo.
+let formularioPronto = false;
+function mostrarPasso(passo) {
+  if (passo === 2) {
+    if ($('pedir-vaga').disabled || $('pedir-vaga').dataset.ir) return false;
+    if (!formularioPronto) {
+      formularioPronto = true;
+      atualizarValor();
+    }
+    vagas = Math.min(vagas, maxVagas());
+    atualizarVagas();
+  }
+  $('conteudo').hidden = passo === 2;
+  $('formulario').hidden = passo !== 2;
+  window.scrollTo(0, 0);
+}
+
 $('pedir-vaga').addEventListener('click', function () {
   if (this.dataset.ir) { location.href = this.dataset.ir; return; }
-  vagas = 1;
-  atualizarVagas();
-  valorMexido = false;
-  atualizarValor();
-  $('conteudo').hidden = true;
-  $('formulario').hidden = false;
+  avancarPasso(2);
+});
+$('cancelar').addEventListener('click', function () { history.back(); });
+// Enviou: o formulário não abre mais nesta tela
+function mostrarEnvio(qual) {
+  $('conteudo').hidden = $('formulario').hidden = true;
+  $(qual).hidden = false;
+  terminarPassos();
   window.scrollTo(0, 0);
-});
-
-$('cancelar').addEventListener('click', function () {
-  $('formulario').hidden = true;
-  $('conteudo').hidden = false;
-});
+}
 
 $('formulario').addEventListener('submit', async function (e) {
   e.preventDefault();
@@ -220,8 +253,7 @@ $('formulario').addEventListener('submit', async function (e) {
     if (t.parcial) { pedido.p_origem = t.origem; pedido.p_destino = t.destino; }
     const { error } = await banco.rpc('pedir_vaga', pedido);
     if (error) throw error;
-    $('formulario').hidden = true;
-    $('enviado').hidden = false;
+    mostrarEnvio('enviado');
   } catch (err) {
     // Sem resposta, ou "você já tem uma reserva": pergunta ao banco o que ficou gravado
     if (semRespostaDoBanco(err) || err.code === 'P0001' || err.code === '23505') {
@@ -240,9 +272,7 @@ async function mostrarPedidoGravado(erroDoEnvio) {
   if (!error && data.length) {
     $('ja-enviado-texto').textContent = 'Está no app: ' + textoDasVagas(data[0].vagas) + ' · ' +
       textoDoValor(data[0].valor_proposto, data[0].vagas) + '.';
-    $('formulario').hidden = true;
-    $('ja-enviado').hidden = false;
-    window.scrollTo(0, 0);
+    mostrarEnvio('ja-enviado');
     return true;
   }
   if (error || !semRespostaDoBanco(erroDoEnvio)) await mostrarErro(erroDoEnvio, { enviando: true });

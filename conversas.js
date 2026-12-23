@@ -77,8 +77,10 @@ function nomeDoDia(data) {
   return d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function previaDa(m) {
-  if (!m) return 'Toque para mandar a primeira mensagem';
+const SEM_MENSAGENS = 'Vocês não trocaram mensagens nessa viagem.';
+function previaDa(c) {
+  const m = c.ultima;
+  if (!m) return estaEncerrada(c) ? SEM_MENSAGENS : 'Toque para mandar a primeira mensagem';
   const quem = m.autor === eu.usuario.id ? 'Você: ' : '';
   if (m.foto && !m.texto) return quem + '📷 Foto';
   return quem + (m.foto ? '📷 ' : '') + m.texto;
@@ -88,6 +90,29 @@ const svgCarro = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" st
 const svgChecks = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1.5 13 6 17.5 15.5 7.5"></polyline><polyline points="8.5 13 13 17.5 22.5 7.5"></polyline></svg>';
 
 // ---------- Lista ----------
+
+// As mesmas regras de motivo_sem_conversa, no banco. As que dependem de bloqueio só o banco sabe:
+// quando a pessoa abre a conversa, a resposta dele fica anotada em fechadasPeloBanco.
+const DOIS_DIAS = 2 * 86400000;
+const fechadasPeloBanco = new Set();
+function estaEncerrada(c) {
+  return c.reserva.situacao !== 'aceita' || !!c.viagem.cancelada_em ||
+    new Date(c.viagem.data_hora) < Date.now() - DOIS_DIAS || fechadasPeloBanco.has(c.reserva.id);
+}
+// 0: viagem confirmada que ainda vai sair; 1: já saiu, mas a conversa continua aberta; 2: encerrada
+function grupoDa(c) {
+  if (estaEncerrada(c)) return 2;
+  return new Date(c.viagem.data_hora) > new Date() ? 0 : 1;
+}
+// As próximas viagens no alto, a que sai antes primeiro. Nos outros grupos, a mensagem mais recente.
+// O número da reserva decide o empate completo, para a ordem nunca mudar sozinha.
+function compararConversas(a, b) {
+  const grupo = grupoDa(a);
+  if (grupo !== grupoDa(b)) return grupo - grupoDa(b);
+  const saida = new Date(a.viagem.data_hora) - new Date(b.viagem.data_hora);
+  const mensagem = (b.ultima ? b.ultima.id : 0) - (a.ultima ? a.ultima.id : 0);
+  return (grupo === 0 ? saida || mensagem : mensagem || -saida) || b.reserva.id - a.reserva.id;
+}
 
 async function carregarLista() {
   const ha60dias = new Date(Date.now() - 60 * 86400000);
@@ -129,12 +154,7 @@ async function carregarLista() {
       nova: naoLidas.has('conversa.html?reserva=' + r.id)
     };
   });
-  // As com mensagem mais recente no alto; depois as outras, pela data da viagem
-  conversas.sort(function (a, b) {
-    if (a.ultima && b.ultima) return b.ultima.id - a.ultima.id;
-    if (a.ultima || b.ultima) return a.ultima ? -1 : 1;
-    return new Date(a.viagem.data_hora) - new Date(b.viagem.data_hora);
-  });
+  conversas.sort(compararConversas);
   $('carregando').hidden = true;
   mostrarLista();
 }
@@ -144,7 +164,7 @@ function mostrarLista() {
   $('btn-limpar-busca').classList.toggle('oculto', !termo);
   const filtradas = conversas.filter(function (c) {
     if (!termo) return true;
-    return semAcento((c.outra.nome + ' ' + c.papel + ' ' + c.rota + ' ' + previaDa(c.ultima)).toLowerCase()).indexOf(termo) !== -1;
+    return semAcento((c.outra.nome + ' ' + c.papel + ' ' + c.rota + ' ' + previaDa(c)).toLowerCase()).indexOf(termo) !== -1;
   });
   const lista = $('lista-conversas');
   lista.innerHTML = '';
@@ -162,7 +182,7 @@ function mostrarLista() {
         '<div class="conversa-rota-linha">' + svgCarro +
           '<span class="conversa-rota-texto">' + escapar(c.papel + ' • ' + c.rota) + '</span></div>' +
         '<div class="conversa-linha-base">' +
-          '<span class="conversa-previa">' + escapar(previaDa(c.ultima)) + '</span>' +
+          '<span class="conversa-previa">' + escapar(previaDa(c)) + '</span>' +
           (c.nova ? '<span class="badge-nao-lida" aria-label="Mensagem nova">1</span>' : '') +
         '</div>' +
       '</div>';
@@ -223,13 +243,15 @@ async function abrirConversa(idDaReserva, semHistorico) {
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
-  if (!semHistorico) history.pushState(estadoDaTela({ reserva: c.reserva.id }), '', 'conversas.html?reserva=' + c.reserva.id);
-  else history.replaceState(estadoDaTela({ reserva: c.reserva.id }), '', 'conversas.html?reserva=' + c.reserva.id);
+  if (!semHistorico) entrarNoHistorico({ reserva: c.reserva.id }, 'conversas.html?reserva=' + c.reserva.id);
+  else marcarEntrada({ reserva: c.reserva.id }, 'conversas.html?reserva=' + c.reserva.id);
 
   try {
     await buscarMensagensNovas();
-    if (!mostradas.size) mostrarDica('Nenhuma mensagem ainda. Combine o ponto de encontro e o horário por aqui.');
     await conferirSePodeEnviar();
+    if (aberta === c && !mostradas.size) {
+      mostrarDica(estaEncerrada(c) ? SEM_MENSAGENS : 'Nenhuma mensagem ainda. Combine o ponto de encontro e o horário por aqui.');
+    }
     rolarParaOFim();
     ouvirMensagens();
     marcarAvisosComoLidos();
@@ -245,7 +267,7 @@ function fecharConversa(semHistorico) {
   $('tela-chat').classList.remove('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sem-rolagem');
-  if (!semHistorico) history.pushState(estadoDaTela(), '', 'conversas.html');
+  if (!semHistorico) marcarEntrada(null, 'conversas.html');
   carregarLista().catch(function (e) { console.log(e); });
 }
 
@@ -256,7 +278,7 @@ window.addEventListener('popstate', function (e) {
   else if (!r && aberta) fecharConversa(true);
 });
 $('btn-voltar-lista').addEventListener('click', function () {
-  if (history.state && history.state.reserva && history.length > 1) history.back();
+  if (history.state && history.state.reserva && temParaOndeVoltar()) history.back();
   else fecharConversa();
 });
 
@@ -372,11 +394,15 @@ function rolarParaOFim() {
 
 async function conferirSePodeEnviar() {
   if (!aberta) return;
-  const { data, error } = await banco.rpc('motivo_sem_conversa', { p_reserva: aberta.reserva.id });
+  const reserva = aberta.reserva.id;
+  const { data, error } = await banco.rpc('motivo_sem_conversa', { p_reserva: reserva });
   if (error) { console.log(error); return; }
   const fechada = !!data;
+  if (fechada) fechadasPeloBanco.add(reserva); else fechadasPeloBanco.delete(reserva);
+  if (!aberta || aberta.reserva.id !== reserva) return;
   $('chat-fechada').textContent = data || '';
   $('chat-fechada').classList.toggle('oculto', !fechada);
+  $('ver-viagem-fechada').classList.toggle('oculto', !fechada);
   $('form-enviar').classList.toggle('oculto', fechada);
   document.querySelector('.chips-rapidos').classList.toggle('oculto', fechada);
   // Bloqueio com viagem confirmada: conversa aberta só para o essencial
@@ -519,6 +545,25 @@ $('acao-ponto-encontro').addEventListener('click', async function () {
   enviar('📍 Ponto de encontro: ' + ponto + ' (' + nomeDoLugar(aberta.viagem.origem) + ')');
 });
 
+// Abre a viagem desta reserva, no trecho dela. Se a viagem sumiu, a conversa continua na tela.
+async function verViagem() {
+  fecharModal('modal-mais');
+  if (!aberta) return;
+  const c = aberta;
+  const { data, error } = await lerDoBancoAgora(banco.from('viagem').select('id').eq('id', c.viagem.id).maybeSingle());
+  if (aberta !== c) return;
+  if (error) { mostrarErro(error, { tentar: verViagem }); return; }
+  if (!data) {
+    await mostrarAviso('Viagem indisponível', 'Essa viagem não está mais disponível para você. A conversa continua aqui.');
+    return;
+  }
+  location.href = 'viagem.html?id=' + c.viagem.id + '&origem=' + c.trecho.origem + '&destino=' + c.trecho.destino +
+    '&reserva=' + c.reserva.id;
+}
+$('acao-ver-viagem').addEventListener('click', verViagem);
+$('ver-viagem-fechada').addEventListener('click', verViagem);
+$('acao-ver-perfil').addEventListener('click', function () { fecharModal('modal-mais'); });
+
 // Contato: ligar ou WhatsApp (o telefone só aparece com a reserva aceita)
 $('btn-ligar-contato').addEventListener('click', async function () {
   if (!aberta || !aberta.outra.id) return;
@@ -537,13 +582,22 @@ $('btn-ligar-contato').addEventListener('click', async function () {
   abrirModal('modal-contato');
 });
 
+const modaisAbertos = {};   // id -> função que avisa o histórico que a janela fechou
 function abrirModal(id) {
+  if (modaisAbertos[id]) return;
+  const antes = document.activeElement;
+  const fechou = abrirJanela(function () { fecharModal(id); });
+  modaisAbertos[id] = function () { fechou(); if (antes && antes.focus) antes.focus(); };
   $(id).classList.add('aberto');
   $(id).setAttribute('aria-hidden', 'false');
 }
 function fecharModal(id) {
+  if (!modaisAbertos[id]) return;
+  const fechou = modaisAbertos[id];
+  delete modaisAbertos[id];
   $(id).classList.remove('aberto');
   $(id).setAttribute('aria-hidden', 'true');
+  fechou();
 }
 document.querySelectorAll('[data-fechar]').forEach(function (botao) {
   botao.addEventListener('click', function () { fecharModal(botao.dataset.fechar); });

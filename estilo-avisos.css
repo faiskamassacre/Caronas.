@@ -410,3 +410,14 @@ background: rgba(255, 90, 95, 0.12);
 
 /* Só com o "Leva pra mim?" ligado (a mesma regra do estilo.css) */
 html:not(.com-leva-pra-mim) .so-leva-pra-mim { display: none !important; }
+
+/* ---------- Tamanho do texto escolhido em Acessibilidade ----------
+   Os mesmos tamanhos de Acessibilidade e Conversas. As telas novas usam rem, então tudo acompanha. */
+html.fonte-grande { font-size: 18px; }
+html.fonte-extra { font-size: 20px; }
+/* Nada cortado com reticências: o texto quebra a linha */
+html .cidade-nome, html .motorista-nome, html .nome-endereco, html .detalhe-endereco, html .detalhe-referencia,
+html .titulo-favorito, html .sub-favorito-texto {
+  white-space: normal; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere;
+}
+html.fonte-grande .barra-filtros, html.fonte-extra .barra-filtros { flex-wrap: wrap; }

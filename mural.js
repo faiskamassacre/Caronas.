@@ -54,7 +54,7 @@ for (const id of ['mb-dia', 'mb-filtros']) {
     // O perfil, os lugares e a primeira página não dependem um do outro: vêm ao mesmo tempo.
     // Nada aparece antes de o cadastro ser conferido.
     const usuario = await usuarioDaTela();
-    if (!usuario) { location.href = 'entrar.html'; return; }
+    if (!usuario) { irParaEntrar(); return; }
     const vindoLugares = carregarLugares();
     vindoLugares.catch(function () {});  // se falhar, o erro aparece no await abaixo
     meuId = usuario.id;
@@ -193,7 +193,7 @@ async function carregar() {
   url.searchParams.set('data', filtro.dia);
   filtro.texto ? url.searchParams.set('q', filtro.texto) : url.searchParams.delete('q');
   filtro.ordem === 'recentes' ? url.searchParams.set('ordem', 'recentes') : url.searchParams.delete('ordem');
-  history.replaceState(estadoDaTela(), '', url);
+  marcarEntrada(null, url);
   document.querySelectorAll('#abas a').forEach(function (a) {
     const destino = new URL(url);
     destino.searchParams.set('tipo', a.dataset.tipo);

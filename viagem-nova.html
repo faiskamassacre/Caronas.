@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="topo topo-com-voltar">
-    <a class="voltar" id="voltar" href="./" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
+    <a class="voltar" href="javascript:history.back()" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Vou viajar</h1>
     <p class="subtitulo" id="passo-texto">Passo 1 de 3</p>
   </header>
@@ -91,6 +91,7 @@
       <label class="campo">
         <span>Ponto de encontro</span>
         <input id="ponto" type="text" maxlength="120" placeholder="Ex.: Praça da Matriz, em frente à farmácia">
+        <small id="ponto-ajuda" role="status" hidden>A saída mudou. Escreva o ponto de encontro no novo lugar.</small>
       </label>
 
       <label class="campo">

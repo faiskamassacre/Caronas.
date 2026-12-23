@@ -117,7 +117,7 @@ function mostrarOndeEstou(mapa) {
   botao.setAttribute('aria-label', 'Mostrar onde estou no mapa');
   botao.innerHTML = '<svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#locate-fixed"></use></svg>';
   botao.addEventListener('click', function () { pedirOndeEstou(mapa, botao); });
-  document.querySelector('.topo-inicio').appendChild(botao);
+  document.querySelector('.busca-com-credito').appendChild(botao);
 
   if (!navigator.geolocation) return;
   // Espera a abertura do app sumir antes de pedir a localização

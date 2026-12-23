@@ -1061,17 +1061,18 @@ body.tela-viva {
 @keyframes ab-some { to { opacity: 0; } }
 .abertura-calma, .abertura-calma * { animation: none !important; }
 
-/* Botão "onde estou" no mapa do Início */
-.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
-  position: absolute; right: 1rem; bottom: 1.6rem; z-index: 2;
+/* Botão "onde estou" do Início: mora em cima da busca, à direita, e rola junto com ela.
+   Assim nunca fica por cima do sino, dos atalhos ou da barra de baixo. */
+.busca-com-credito > .botao-onde-estou {
+  position: absolute; right: 0; bottom: 100%; margin-bottom: .75rem; z-index: 4;
   width: 2.9rem; height: 2.9rem; border-radius: 50%;
   border: 1px solid #333; background: #1c1c1c; color: #fff;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer;
 }
-.topo-inicio .botao-onde-estou .icone { width: 1.35rem; height: 1.35rem; }
-.topo-inicio .botao-onde-estou:active { transform: scale(.92); }
-.topo-inicio .botao-onde-estou.procurando .icone { color: #4da3ff; animation: ab-pisca 1s ease-in-out infinite; }
+.botao-onde-estou .icone { width: 1.35rem; height: 1.35rem; }
+.botao-onde-estou:active { transform: scale(.92); }
+.botao-onde-estou.procurando .icone { color: #4da3ff; animation: ab-pisca 1s ease-in-out infinite; }
 @keyframes ab-pisca { 50% { opacity: .35; } }
 .tela-viva .topo-inicio > .aviso-localizacao:not(.mapa-regiao):not(.mapa-creditos) {
   position: absolute; left: 1rem; right: 4.6rem; bottom: 1.3rem; z-index: 2; margin: 0;
@@ -1267,7 +1268,7 @@ body.tela-viva:has(.mapa-fundo) {
 .home-topbar { display:flex; align-items:center; justify-content:space-between; min-height:2.8rem; margin-bottom:2.1rem; }
 .home-logo { display:inline-flex; align-items:center; width:5.1rem; height:2.7rem; }
 .home-logo img { width:100%; height:100%; object-fit:contain; object-position:left center; }
-.home-perfil { display:flex; align-items:center; justify-content:center; width:2.65rem; height:2.65rem; border:1px solid rgba(255,255,255,.22); border-radius:50%; background:rgba(25,25,25,.78); color:#fff; text-decoration:none; }
+.home-perfil { display:flex; align-items:center; justify-content:center; width:2.75rem; height:2.75rem; flex-shrink:0; border:1px solid rgba(255,255,255,.22); border-radius:50%; background:rgba(25,25,25,.78); color:#fff; text-decoration:none; }
 .home-perfil .icone { width:1.25rem; height:1.25rem; }
 .tela-viva .topo-inicio .subtitulo { margin:0 0 .45rem; color:#d0d0d0; font-size:.96rem; font-weight:600; }
 .tela-viva .topo-inicio h1 { display:flex; flex-direction:column; gap:.08rem; margin:0; color:#fff; font-size:clamp(2rem, 8vw, 2.65rem); line-height:1.04; letter-spacing:-.045em; font-weight:800; }
@@ -1292,7 +1293,6 @@ body.tela-viva:has(.mapa-fundo) {
 .tela-viva .busca-com-credito { position:relative; }
 .tela-viva .mapa-creditos { right:auto; left:.6rem; bottom:100%; margin:0 0 .35rem; z-index:1; color:#d0d0d0; font-size:.58rem; white-space:nowrap; }
 .mapa-creditos a { color:inherit; text-decoration:none; }
-.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) { position:fixed; top:auto; right:1rem; bottom:calc(var(--altura-barra, 4rem) + env(safe-area-inset-bottom) + 2rem); z-index:4; }
 .tela-viva .topo-inicio > .aviso-localizacao { position:fixed; left:1rem; right:4.5rem; bottom:calc(var(--altura-barra, 4rem) + env(safe-area-inset-bottom) + 1.5rem); z-index:5; }
 .tela-viva #saindo-hoje { position:relative; z-index:2; }
 @media (max-width:360px) {
@@ -1420,16 +1420,12 @@ body.tela-viva:has(.mapa-fundo) {
 .tela-viva .inicio {
   min-height: calc(100svh - 13.5rem - var(--altura-barra, 5rem) - env(safe-area-inset-bottom));
   justify-content: flex-end;
-  padding-top: 10rem;
+  /* O espaço livre do mapa encolhe em tela baixa: busca e atalhos não ficam atrás da barra */
+  padding-top: clamp(4.4rem, calc(100svh - 27.5rem - env(safe-area-inset-bottom)), 10rem);
   padding-bottom: 1.2rem;
   gap: .85rem;
 }
 
-/* Botão "onde estou" e crédito do mapa flutuando logo acima da barra de busca */
-.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
-  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 16.5rem);
-  right: 1.1rem;
-}
 /* ===== Cards: tamanho compacto (A) + estilo Destaque Moderno (C) ===== */
 .tela-viva .atalhos-inicio {
   gap: .55rem;
@@ -1476,10 +1472,6 @@ body.tela-viva:has(.mapa-fundo) {
   line-height: 1.18;
 }
 
-/* Reajusta o botão de localização e o crédito do mapa para a nova altura dos cards */
-.tela-viva .topo-inicio > .botao-onde-estou:not(.mapa-regiao):not(.mapa-creditos) {
-  bottom: calc(var(--altura-barra, 5rem) + env(safe-area-inset-bottom) + 14rem);
-}
 /* ===== Barra de baixo estilo Waymo (4 botões com ícone + texto) ===== */
 .tela-viva .barra-baixo,
 .barra-baixo {
@@ -1976,3 +1968,28 @@ html:not(.com-leva-pra-mim) .tela-viva .atalhos-inicio { grid-template-columns: 
 .estado-mural { text-align: center; }
 .estado-mural p { margin: 0 0 .8rem; }
 .estado-mural button { width: auto; min-width: 12rem; margin: 0 auto; }
+
+@media (min-width:700px) {
+  .tela-viva .inicio { padding-top: clamp(4.4rem, calc(100svh - 31rem - env(safe-area-inset-bottom)), 10rem); }
+}
+/* Celular deitado: título numa linha, busca e atalhos lado a lado, tudo acima da barra de baixo */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home-topbar { margin-bottom: .3rem; }
+  .tela-viva .topo-inicio { min-height: 0; padding-top: max(.5rem, env(safe-area-inset-top)); }
+  .tela-viva .topo-inicio .subtitulo { margin-bottom: .1rem; }
+  .tela-viva .topo-inicio h1 { flex-direction: row; flex-wrap: wrap; column-gap: .35em; padding-right: 4rem; font-size: 1.7rem; }
+  .tela-viva .inicio { display: grid; grid-template-columns: 1fr 2fr; align-content: start; align-items: stretch; gap: .6rem; min-height: 0; padding-top: .6rem; padding-bottom: 1.6rem; }
+  .tela-viva .inicio > :nth-child(n+3) { grid-column: 1 / -1; }
+  .tela-viva .busca-com-credito { position: static; }
+  .tela-viva .busca-com-credito .busca { height: 100%; padding-left: .8rem; gap: .5rem; }
+  .busca-com-credito > .botao-onde-estou { right: max(1.1rem, env(safe-area-inset-right)); margin-bottom: 0; }
+  .tela-viva .mapa-creditos { bottom: .3rem; margin: 0; }
+  .tela-viva .atalhos-inicio .botao-grande, .tela-viva .atalhos-inicio .botao-motorista,
+  .tela-viva .atalhos-inicio .botao-passageiro, .tela-viva .atalhos-inicio .botao-coisa {
+    min-height: 4.6rem; padding: .5rem .5rem .5rem .8rem; flex-direction: row; justify-content: flex-start; text-align: left;
+  }
+  .tela-viva .atalhos-inicio .botao-texto { align-items: flex-start; }
+}
+
+/* Minhas viagens: cartão que a pessoa veio ver (depois de publicar um pedido ou tocar num aviso) */
+.cartao-apontado, .tela-viva .cartao-apontado { border: 2px solid var(--destaque); outline: none; }

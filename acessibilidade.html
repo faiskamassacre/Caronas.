@@ -23,7 +23,7 @@
       --accent-soft: rgba(255, 210, 63, 0.13);
       --accent-border: rgba(255, 210, 63, 0.24);
       --btn-height: 52px;
-      --pill-height: 36px;
+      --pill-height: 44px;
       --card-pad-y: 14px;
     }
 
@@ -131,6 +131,7 @@
       align-items: center;
       justify-content: center;
       min-height: 44px;
+      gap: 10px;
     }
 
     .botao-voltar {
@@ -141,8 +142,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: rgba(34, 34, 38, 0.88);
       border: 1px solid var(--border-strong);
@@ -165,13 +166,20 @@
 
     .hero-titulo {
       margin: 0;
-      padding: 0 48px;
+      padding: 0 54px;
       font-size: 1.48rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text-primary);
       text-align: center;
       line-height: 1.2;
+    }
+
+    /* Tela estreita com letra grande: a seta sai de cima do título e fica ao lado */
+    @media (max-width: 400px) {
+      html.fonte-grande .botao-voltar, html.fonte-extra .botao-voltar { position: static; transform: none; flex-shrink: 0; }
+      html.fonte-grande .botao-voltar:active, html.fonte-extra .botao-voltar:active { transform: scale(0.94); }
+      html.fonte-grande .hero-titulo, html.fonte-extra .hero-titulo { flex: 1; min-width: 0; padding: 0; }
     }
 
     .subtitulo-pagina {
@@ -360,13 +368,14 @@
 
     /* Seletor de tamanho de texto (Padrao / Grande / Extra) */
     .pills-tamanho {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
     }
 
     .pill-tamanho {
+      flex: 1 0 auto;
       min-height: var(--pill-height);
       padding: 6px 8px;
       border-radius: 999px;

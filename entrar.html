@@ -34,7 +34,7 @@
   <script src="comum.js"></script>
   <script>
     // Se já estiver logado, segue direto
-    usuarioLogado().then(function (usuario) { if (usuario) location.href = 'cadastro.html'; })
+    usuarioLogado().then(function (usuario) { if (usuario) location.replace('cadastro.html'); })
       .catch(function (erro) { console.log(erro); });
 
     document.getElementById('entrar-google').addEventListener('click', async function () {
