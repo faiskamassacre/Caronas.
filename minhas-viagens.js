@@ -585,7 +585,10 @@ async function aceitarNoBanco(r, trecho) {
   // O banco ainda não tem o 39-publicar-e-aceitar.sql: a tela confere antes de aceitar
   const agora = await lerDoBancoAgora(banco.from('reserva').select('situacao, valor_proposto, vagas, proposto_por').eq('id', r.id).maybeSingle());
   if (agora.error) return agora;
-  const igual = agora.data && ['situacao', 'valor_proposto', 'vagas', 'proposto_por'].every(function (k) { return agora.data[k] === r[k]; });
+  if (!agora.data || !['pendente', 'contraproposta'].includes(agora.data.situacao)) {
+    return { error: { code: 'P0001', message: 'Essa proposta não está mais aberta. Veja a situação em Minhas viagens.' } };
+  }
+  const igual = ['situacao', 'valor_proposto', 'vagas', 'proposto_por'].every(function (k) { return agora.data[k] === r[k]; });
   if (!igual) return { error: { code: 'P0001', message: 'A proposta mudou. Confira o valor e o trecho antes de confirmar.' } };
   return banco.rpc('responder_reserva', { p_reserva: r.id, p_acao: 'aceitar', p_valor: null });
 }

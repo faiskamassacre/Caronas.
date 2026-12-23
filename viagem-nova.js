@@ -302,26 +302,30 @@ function lugarDoEnvio() { return 'lite_envio_viagem_' + eu.usuario.id; }
 function envioPendente() {
   try {
     const guardado = JSON.parse(localStorage.getItem(lugarDoEnvio()));
-    if (guardado && Date.now() - guardado.em < UM_DIA) return guardado.chave;
+    if (guardado && Date.now() - guardado.em < UM_DIA) return guardado;
   } catch (erro) { console.log(erro); }
   return null;
 }
+// { chave, em, semResposta }. semResposta: rota e hora de cada envio que ficou sem resposta
 let envioDaTela = null;   // vale mesmo se o aparelho não deixar guardar
-function chaveDoEnvio() {
-  envioDaTela = envioDaTela || envioPendente() || numeroDoEnvio();
-  try { localStorage.setItem(lugarDoEnvio(), JSON.stringify({ chave: envioDaTela, em: Date.now() })); }
-  catch (erro) { console.log(erro); }
+function guardarEnvio(mudanca) {
+  envioDaTela = Object.assign(envioDaTela || envioPendente() || { chave: numeroDoEnvio() }, { em: Date.now() }, mudanca);
+  try { localStorage.setItem(lugarDoEnvio(), JSON.stringify(envioDaTela)); } catch (erro) { console.log(erro); }
   return envioDaTela;
+}
+function anotarSemResposta() {
+  const este = { origem: viagem.origem, destino: viagem.destino, quando: viagem.dataHora.getTime() };
+  guardarEnvio({ semResposta: (guardarEnvio().semResposta || []).concat(este) });
 }
 function encerrarEnvio() {
   envioDaTela = null;
   try { localStorage.removeItem(lugarDoEnvio()); } catch (erro) { console.log(erro); }
 }
 
-// Devolve { id, repetida, igual, cancelada }
+// Devolve { id, repetida, igual, cancelada }, ou { parecida: true } se não gravou por já haver uma igual
 async function gravarViagem() {
   const { data, error } = await banco.rpc('publicar_viagem', {
-    p_envio: chaveDoEnvio(),
+    p_envio: guardarEnvio().chave,
     p_veiculo_tipo: viagem.veiculo.tipo,
     p_veiculo_modelo: viagem.veiculo.modelo,
     p_veiculo_cor: viagem.veiculo.cor,
@@ -340,7 +344,22 @@ async function gravarViagem() {
   return gravarSemNumero();   // o banco ainda não tem o 39-publicar-e-aceitar.sql
 }
 
+// Sem o número no banco, a garantia é menor: depois de um envio sem resposta, confere antes de
+// gravar se a viagem daquele envio já está publicada, e quem decide é a pessoa.
 async function gravarSemNumero() {
+  const anteriores = envioDaTela.semResposta || [];
+  if (anteriores.length) {
+    const { data, error } = await lerDoBancoAgora(banco.from('viagem').select('origem, destino, data_hora')
+      .eq('motorista', eu.usuario.id).is('cancelada_em', null)
+      .in('data_hora', anteriores.map(function (a) { return new Date(a.quando).toISOString(); })));
+    if (error) throw error;
+    const achou = data.some(function (v) {
+      return anteriores.some(function (a) {
+        return a.origem === v.origem && a.destino === v.destino && a.quando === new Date(v.data_hora).getTime();
+      });
+    });
+    if (achou) return { parecida: true };
+  }
   // Guarda o veículo escolhido (cada pessoa tem um; ele é atualizado)
   const rv = await banco.from('veiculo').upsert(
     { dono: eu.usuario.id, tipo: viagem.veiculo.tipo, modelo: viagem.veiculo.modelo, cor: viagem.veiculo.cor },
@@ -371,10 +390,11 @@ $('publicar').addEventListener('click', async function () {
   botao.textContent = 'Publicando...';
   try {
     let gravada = await gravarViagem();
-    // O envio anterior tinha sido gravado, mas com outros dados (ou já foi cancelado)
-    if (gravada.repetida && (!gravada.igual || gravada.cancelada)) {
+    // O envio anterior tinha sido gravado, mas com outros dados, ou já foi cancelado, ou só dá para ver que é parecido
+    if (gravada.parecida || (gravada.repetida && (!gravada.igual || gravada.cancelada))) {
       const outra = await mostrarAviso('Você já publicou uma viagem',
-        gravada.igual ? 'Essa viagem já tinha sido publicada e depois cancelada. Quer publicar de novo?'
+        gravada.parecida ? 'O envio anterior parece ter dado certo: a viagem já está em Minhas viagens. Quer publicar esta também, como outra viagem?'
+          : gravada.igual ? 'Essa viagem já tinha sido publicada e depois cancelada. Quer publicar de novo?'
           : 'O envio anterior deu certo, com os dados de antes da mudança. Quer publicar esta também, como outra viagem?',
         [{ texto: 'Ver em Minhas viagens', valor: 'ver', principal: true }, { texto: 'Publicar esta também', valor: 'publicar' }]);
       encerrarEnvio();
@@ -388,8 +408,9 @@ $('publicar').addEventListener('click', async function () {
     botao.textContent = 'Publicar viagem';
     if (!semRespostaDoBanco(erro)) { mostrarErro(erro); return; }
     console.error(erro);
+    anotarSemResposta();
     const denovo = await mostrarAviso('Envio sem confirmação',
-      'A conexão caiu. Confira em Minhas viagens se o envio foi concluído.\nSe preferir, tente de novo: a viagem não vai aparecer duas vezes.',
+      'A conexão caiu. Confira em Minhas viagens se o envio foi concluído.\nSe tentar de novo, o app confere antes se ela já foi publicada.',
       [{ texto: 'Ver em Minhas viagens', valor: 'ver', principal: true }, { texto: 'Tentar de novo', valor: 'tentar' }, { texto: 'Voltar', valor: false }]);
     if (denovo === 'ver') location.href = 'minhas-viagens.html';
     if (denovo === 'tentar') botao.click();
