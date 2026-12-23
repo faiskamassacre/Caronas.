@@ -39,6 +39,7 @@
 
     document.getElementById('entrar-google').addEventListener('click', async function () {
       if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para entrar.'); return; }
+      levarDestinoAoGoogle();
       const { error } = await banco.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: PASTA_DO_APP + 'cadastro.html' }
