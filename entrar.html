@@ -41,7 +41,7 @@
       if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para entrar.'); return; }
       const { error } = await banco.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: PASTA_DO_APP + 'cadastro.html' }
+        options: { redirectTo: voltaDoGoogle() }
       });
       if (error) mostrarErro(error);
     });

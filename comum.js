@@ -34,8 +34,12 @@ let contaDaTela = contaDoAparelho();
 let entradaDaTela = entradaDoAparelho();
 let saindo = false;    // esta tela está encerrando a própria sessão e ainda vai dar um recado
 let largando = false;
+// O endereço da volta do Google traz o login, ou o erro. A biblioteca apaga isso logo que lê.
+const voltandoDoGoogle = /[#?&](access_token|code|error)=/.test(location.search + location.hash);
 const CHAVE_DESTINO = 'lite_depois_de_entrar';   // parte "Retomar a ação depois de entrar"
 const CHAVE_ULTIMA_CONTA = 'lite_ultima_conta';  // a conta que usou esta aba e não tocou em Sair
+const TENTATIVA = 'lite_tentativa_';              // + número: o destino de cada toque em "Entrar com Google"
+const CHAVE_SAIDA = 'lite_ultima_saida';          // muda cada vez que alguém toca em Sair neste aparelho
 let encerrada = false; // o login desta tela já foi encerrado: nada dela mexe mais no login do aparelho
 // Acessibilidade e Multimídia só têm escolhas da pessoa e já se atualizam sozinhas na troca
 const TROCA_SOZINHA = document.documentElement.dataset.troca === 'sozinha';
@@ -333,6 +337,7 @@ function ateOPrazo(promessa, ms) {
 async function encerrarConta() {
   saindo = true;
   esquecerDestino(true);
+  avisarSaida();
   let confirmou = false;
   const valendo = ninguemEntrouDepois();
   const avisos = Promise.all([esquecerContaParaUsoSemSinal(), desligarAvisosNoCelular(), fecharNotificacoes()]);
@@ -544,7 +549,7 @@ document.addEventListener('click', function (e) {
 
 // ---------- Retomar a ação depois de entrar ----------
 // Quem tocou em "Vou viajar" sem login volta para "Vou viajar" depois de entrar. Fica guardado
-// só nesta aba, só o nome da tela (desta lista) e números, datas e opções conferidos aqui.
+// só o nome da tela (desta lista) e números, datas e opções conferidos aqui.
 // Retomar abre a tela e mais nada: quem publica, pede ou confirma é a pessoa.
 const VALIDADE_DO_DESTINO = 30 * 60000;
 const NUMERO = /^[1-9]\d{0,14}$/;
@@ -582,16 +587,79 @@ function guardarDestino() {
     if (!destino) { sessionStorage.removeItem(CHAVE_DESTINO); return; }
     destino.em = Date.now();
     destino.de = contaDaTela || sessionStorage.getItem(CHAVE_ULTIMA_CONTA);
+    anotarSaidaVista();
     sessionStorage.setItem(CHAVE_DESTINO, JSON.stringify(destino));
   } catch (erro) { console.log(erro); }
 }
 // deConta: a conta saiu ou trocou; quem entrar depois começa do zero
 function esquecerDestino(deConta) {
   try {
+    // A tentativa que saiu desta aba vai junto; as de outras abas, não
+    localStorage.removeItem(TENTATIVA + sessionStorage.getItem(TENTATIVA));
+    sessionStorage.removeItem(TENTATIVA);
     sessionStorage.removeItem(CHAVE_DESTINO);
     if (deConta) sessionStorage.removeItem(CHAVE_ULTIMA_CONTA);
   } catch (erro) { console.log(erro); }
 }
+
+// A volta do Google pode abrir em outra janela (com o app instalado, o Android a entrega ao app) e
+// pode haver mais de um login começado, em abas diferentes. Por isso cada toque em "Entrar com
+// Google" é uma tentativa com número próprio: o destino fica no aparelho com esse número, e o
+// endereço da volta traz o número, e só ele. Quem recebe a volta usa o destino daquela tentativa,
+// nunca o que a aba guardava. Sem número, ou com um que não está aqui, vai para o Início.
+function voltaDoGoogle() {
+  const endereco = PASTA_DO_APP + 'cadastro.html';
+  try {
+    const numero = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    apagarTentativas(true);
+    localStorage.removeItem(TENTATIVA + sessionStorage.getItem(TENTATIVA));  // o toque anterior desta aba
+    const guardado = sessionStorage.getItem(CHAVE_DESTINO);
+    if (guardado) localStorage.setItem(TENTATIVA + numero, guardado);
+    sessionStorage.setItem(TENTATIVA, numero);
+    return endereco + '?tentativa=' + numero;
+  } catch (erro) { console.log(erro); return endereco; }
+}
+function receberDestinoDoGoogle() {
+  const chave = TENTATIVA + new URLSearchParams(location.search).get('tentativa');
+  const guardado = localStorage.getItem(chave);
+  localStorage.removeItem(chave);   // uma vez só, use ou não
+  esquecerDestino();                // o que esta aba guardava pode ser de outra tentativa
+  if (!guardado) return;
+  const destino = JSON.parse(guardado);
+  // Vale só para a conta que entrou nesta tentativa. Se dois logins chegam juntos, o aparelho fica com um.
+  const conta = lerToken(new URLSearchParams(location.hash.slice(1)).get('access_token') || '').sub;
+  if (conta && destino.de && destino.de !== conta) return;
+  if (conta) destino.de = conta;
+  sessionStorage.setItem(CHAVE_DESTINO, JSON.stringify(destino));
+  anotarSaidaVista();
+}
+// Todas, ou só as que passaram da validade
+function apagarTentativas(soVencidas) {
+  Object.keys(localStorage).forEach(function (chave) {
+    if (chave.indexOf(TENTATIVA) !== 0) return;
+    let em = 0;
+    try { em = JSON.parse(localStorage.getItem(chave)).em; } catch (erro) { console.log(erro); }
+    if (!soVencidas || !(Math.abs(Date.now() - em) < VALIDADE_DO_DESTINO)) localStorage.removeItem(chave);
+  });
+}
+
+// Quem toca em Sair numa aba sai do aparelho todo. As outras abas podem não estar no app nessa
+// hora para saber. Quando voltam, a marca mudou: o que elas guardavam da conta não vale mais, e
+// o link aberto dali em diante é de quem entrar.
+function avisarSaida() {
+  try {
+    localStorage.setItem(CHAVE_SAIDA, String(Date.now()));
+    apagarTentativas();
+  } catch (erro) { console.log(erro); }
+}
+function anotarSaidaVista() { sessionStorage.setItem(CHAVE_SAIDA, localStorage.getItem(CHAVE_SAIDA) || ''); }
+function saiuDepoisDisso() {
+  const vista = sessionStorage.getItem(CHAVE_SAIDA);
+  // Sem marca: a conta foi anotada pela v79, que não sabia de saídas em outras abas
+  if (vista === null) return !!sessionStorage.getItem(CHAVE_ULTIMA_CONTA);
+  return vista !== (localStorage.getItem(CHAVE_SAIDA) || '');
+}
+
 // "replace": a tela fechada não fica no histórico, e o voltar não cai nela para ser mandado de novo a Entrar
 function irParaEntrar() { guardarDestino(); location.replace('entrar.html'); }
 function irParaCadastro() { guardarDestino(); location.replace('cadastro.html'); }
@@ -618,9 +686,15 @@ async function destinoDepoisDeEntrar(perfil) {
 async function seguirDepoisDeEntrar(perfil) { location.replace(await destinoDepoisDeEntrar(perfil) || './'); }
 
 (function vigiarDestino() {
+  try {
+    if (saiuDepoisDisso()) esquecerDestino(true);
+    if (nomeDaTela() === 'cadastro.html' && voltandoDoGoogle) receberDestinoDoGoogle();
+  } catch (erro) { console.log(erro); }
   // Abriu qualquer outra tela do app: desistiu de entrar
   if (!['entrar.html', 'cadastro.html', 'termos.html', 'privacidade.html'].includes(nomeDaTela())) esquecerDestino();
-  try { if (contaDaTela) sessionStorage.setItem(CHAVE_ULTIMA_CONTA, contaDaTela); } catch (erro) { console.log(erro); }
+  try {
+    if (contaDaTela) { sessionStorage.setItem(CHAVE_ULTIMA_CONTA, contaDaTela); anotarSaidaVista(); }
+  } catch (erro) { console.log(erro); }
 })();
 
 // ---------- Aviso na tela (popup) ----------
