@@ -26,7 +26,10 @@ function alternarFiltros() {
 $('mb-filtros').addEventListener('click', alternarFiltros);
 $('mb-dia').addEventListener('click', alternarFiltros);
 $('mb-limpar').addEventListener('click', limparFiltros);
-if (TIPO === 'coisas') $('mb-painel').hidden = false;
+// "Buscar destino", no Início, abre o mural já no campo de destino. Vale só nesta chegada: carregar()
+// tira isto do endereço, e a aba Mural, o voltar e o recarregar não mexem no foco.
+const QUER_DESTINO = TIPO === 'viagens' && parametros.get('foco') === 'destino';
+if (TIPO === 'coisas' || QUER_DESTINO) $('mb-painel').hidden = false;
 for (const id of ['mb-dia', 'mb-filtros']) {
   $(id).setAttribute('aria-expanded', String(!$('mb-painel').hidden));
 }
@@ -72,7 +75,12 @@ for (const id of ['mb-dia', 'mb-filtros']) {
     $('data').value = parametros.get('data') || '';  // sem dia escolhido: mostra todos os próximos dias
     $('busca').value = $('busca').value || parametros.get('q') || '';  // quem já começou a digitar não perde o texto
     $('ordem').value = parametros.get('ordem') === 'recentes' ? 'recentes' : 'proximas';
-    carregar();
+    const voltando = lugarDeAntes();
+    const carregou = carregar();
+    // Quem já tocou em outro campo enquanto a tela abria continua nele
+    if (QUER_DESTINO && document.activeElement === document.body) $('destino')._digitar.campo.focus();
+    await carregou;
+    if (voltando) await voltarAoLugar(voltando);
   } catch (erro) {
     console.log(erro);
     mostrarEstado('erro');
@@ -98,8 +106,8 @@ function mostrarEstado(qual, filtro) {
     texto = pagina && pagina.mostrados ? 'Não consegui carregar o resto agora.' : 'Não consegui carregar o mural agora.';
     acao = ['Tentar de novo', lugares.length ? tentarDeNovo : function () { location.reload(); }];
   } else if (qual === 'pausado') {
-    texto = TIPO === 'viagens' ? 'Ainda não achei viagem para essa busca, mas tem mais para olhar.'
-      : 'Ainda não achei nada para essa busca, mas tem mais para olhar.';
+    texto = (TIPO === 'viagens' ? 'Ainda não achei viagem para essa busca, mas a busca não terminou.'
+      : 'Ainda não achei nada para essa busca, mas a busca não terminou.') + ' Continue para olhar o resto.';
     acao = ['Continuar busca', continuarBusca];
   } else if (qual === 'sem-resultado') {
     texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
@@ -193,6 +201,7 @@ async function carregar() {
   url.searchParams.set('data', filtro.dia);
   filtro.texto ? url.searchParams.set('q', filtro.texto) : url.searchParams.delete('q');
   filtro.ordem === 'recentes' ? url.searchParams.set('ordem', 'recentes') : url.searchParams.delete('ordem');
+  url.searchParams.delete('foco');
   marcarEntrada(null, url);
   document.querySelectorAll('#abas a').forEach(function (a) {
     const destino = new URL(url);
@@ -208,6 +217,7 @@ async function carregar() {
   mostrarCarregando(true);
   $('vazio').hidden = true;
   $('ver-mais').hidden = true;
+  $('busca-incompleta').textContent = '';
   for (const id of ['caixa-alerta', 'publicar-pedido', 'publicar-coisa', 'publicar-viagem']) $(id).hidden = true;
   $('lista').innerHTML = '';
   pagina = { filtro: filtro, cursor: null, acabou: false, buscando: false, pausada: false, vistos: new Set(), mostrados: 0 };
@@ -223,6 +233,7 @@ async function buscarMais(p) {
   p.buscando = true;
   p.pausada = false;
   $('vazio').hidden = true;
+  $('busca-incompleta').textContent = '';
   mostrarProcurando(p);
   let falha = null;
   try {
@@ -238,10 +249,15 @@ async function buscarMais(p) {
   $('ver-mais').textContent = p.pausada ? 'Continuar busca' : 'Ver mais';
   $('ver-mais').hidden = !!falha || p.acabou || (p.pausada && !p.mostrados);
   if (falha) { mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet'); return; }
-  if (p.pausada && !p.mostrados) mostrarEstado('pausado');
-  else if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
+  if (!p.acabou) {
+    // Ainda há o que olhar: nada aqui pode parecer o fim da busca
+    if (p.pausada && !p.mostrados) mostrarEstado('pausado');
+    else if (p.pausada) $('busca-incompleta').textContent = 'A busca não terminou: ainda há ' + (TIPO === 'viagens' ? 'viagens' : 'pedidos') + ' para olhar.';
+    seguirSePerto();
+    return;
+  }
+  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
   mostrarBotaoDoFim(p.filtro);
-  seguirSePerto();
 }
 
 // Sem nenhum cartão ainda: o esqueleto. Com cartões: o botão do fim diz que está procurando.
@@ -250,6 +266,35 @@ function mostrarProcurando(p) {
   $('ver-mais').hidden = !p.mostrados;
   $('ver-mais').disabled = true;
   $('ver-mais').textContent = 'Procurando mais...';
+}
+
+// ---------- Voltar ao mesmo ponto da lista ----------
+// Ao sair do mural fica guardado, só nesta aba, quantos cartões havia e a posição da tela. Vale para
+// quem volta à mesma entrada do histórico, com a mesma busca.
+window.addEventListener('pagehide', function () {
+  if (!pagina) return;
+  try {
+    sessionStorage.setItem(LUGAR_NO_MURAL, JSON.stringify({
+      conta: contaDaTela, pos: lugarNoHistorico.pos, busca: location.search, cartoes: pagina.mostrados, y: scrollY }));
+  } catch (erro) { console.log(erro); }
+});
+function lugarDeAntes() {
+  const chegada = performance.getEntriesByType('navigation')[0];
+  if (!chegada || chegada.type !== 'back_forward') return null;
+  try {
+    const l = JSON.parse(sessionStorage.getItem(LUGAR_NO_MURAL) || 'null');
+    return l && l.y > 0 && l.conta === contaDaTela && l.pos === lugarNoHistorico.pos && l.busca === location.search ? l : null;
+  } catch (erro) { console.log(erro); return null; }
+}
+async function voltarAoLugar(l) {
+  const p = pagina;
+  let mexeu = false;
+  const parar = function () { mexeu = true; };
+  const gestos = ['pointerdown', 'wheel', 'keydown'];
+  gestos.forEach(function (g) { window.addEventListener(g, parar, { passive: true }); });
+  for (let vez = 0; vez < 5 && !mexeu && p === pagina && !p.acabou && p.mostrados < l.cartoes && $('vazio').hidden; vez++) await buscarMais(p);
+  gestos.forEach(function (g) { window.removeEventListener(g, parar); });
+  if (!mexeu && p === pagina) window.scrollTo({ top: l.y, behavior: 'instant' });
 }
 
 // Só o toque da pessoa continua uma busca pausada
@@ -429,7 +474,8 @@ $('criar-alerta').addEventListener('click', async function () {
   const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
   if (!filtro.destino) {
     await mostrarAviso('Para onde você vai?', 'Escolha o lugar em "Indo para" (no alto da tela) e toque de novo em "Me avise".');
-    $('destino').focus();
+    if ($('mb-painel').hidden) alternarFiltros();
+    $('destino')._digitar.campo.focus();
     return;
   }
   const botao = $('criar-alerta');

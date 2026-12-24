@@ -102,14 +102,16 @@ function pedirMotivo(titulo, explicacao) {
     fundo.querySelector('h2').textContent = titulo;
     fundo.querySelector('[data-explicacao]').textContent = explicacao;
     document.body.appendChild(fundo);
+    const soltarFoco = prenderFoco(fundo);
     const campo = fundo.querySelector('#motivo-texto');
     campo.focus();
-    fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); resolver(null); });
+    fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); soltarFoco(); resolver(null); });
     fundo.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault();
       const motivo = campo.value.trim();
       if (motivo.length < 3) { fundo.querySelector('.erro-texto').textContent = 'Escreva o motivo.'; return; }
       fundo.remove();
+      soltarFoco();
       resolver(motivo);
     });
   });
@@ -411,16 +413,18 @@ function trocarNomeDoLugar(l) {
     '<button type="submit" class="botao-ok">Salvar nome</button>' +
     '<button type="button" class="botao-secundario" data-sair>Voltar</button></form>';
   document.body.appendChild(fundo);
+  const soltarFoco = prenderFoco(fundo);
   const campo = fundo.querySelector('#nome-novo');
   campo.value = l.nome;
   campo.focus();
-  fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); });
+  fundo.querySelector('[data-sair]').addEventListener('click', function () { fundo.remove(); soltarFoco(); });
   fundo.querySelector('form').addEventListener('submit', async function (e) {
     e.preventDefault();
     const nome = campo.value.trim().replace(/\s+/g, ' ');
     if (nome.length < 2) return;
     const { error } = await banco.from('lugar').update({ nome: nome }).eq('id', l.id);
     fundo.remove();
+    soltarFoco();
     if (error) {
       if (error.code === '23505') { mostrarAviso('Já existe', 'Já tem um lugar com esse nome.'); return; }
       mostrarErro(error);

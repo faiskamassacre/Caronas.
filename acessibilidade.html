@@ -199,7 +199,7 @@
       z-index: 5;
       max-width: 560px;
       margin: 0 auto;
-      padding: 6px 16px calc(108px + env(safe-area-inset-bottom));
+      padding: 6px 16px calc(140px + env(safe-area-inset-bottom));
     }
 
     /* Cartao compacto de PREVIA ao vivo */
@@ -544,7 +544,7 @@
       inset: auto 0 0 0;
       z-index: 30;
       padding: 14px 16px max(16px, env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0.94) 38%, var(--bg-app) 100%);
+      background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0, var(--bg-app) 12px);
       pointer-events: none;
     }
 
@@ -552,6 +552,31 @@
       max-width: 560px;
       margin: 0 auto;
       pointer-events: auto;
+    }
+
+    .situacao-salvar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: 0 0 8px;
+      color: #D1D1D6;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .situacao-salvar button {
+      min-height: 44px;
+      padding: 0 8px;
+      border: none;
+      background: none;
+      color: #FFD23F;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     .btn-salvar {
@@ -643,8 +668,8 @@
     }
 
     .modal-fechar {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: rgba(255, 255, 255, 0.06);
@@ -927,7 +952,9 @@
 
   <div class="barra-inferior">
     <div class="barra-inferior-inner">
-      <button type="button" class="btn-salvar" id="btn-salvar">Salvar ajustes</button>
+      <div class="situacao-salvar"><span id="situacao-salvar" role="status">As alterações são salvas automaticamente.</span>
+        <button type="button" id="btn-tentar-salvar" hidden>Tentar de novo</button></div>
+      <button type="button" class="btn-salvar" id="btn-concluir">Concluir</button>
     </div>
   </div>
 
@@ -982,7 +1009,6 @@
       var previaResumoModal = $("previa-resumo-modal");
 
       var btnRestaurar = $("btn-restaurar");
-      var btnSalvar = $("btn-salvar");
       var toastAviso = $("toast-aviso");
 
       var timerToast = null;
@@ -1094,10 +1120,19 @@
         aplicarNoDocumento();
       }
 
+      // Cada mudanca vale e fica guardada na hora. Se o aparelho nao deixar guardar, a tela diz.
       function salvarNoStorage() {
+        var guardou = true;
         try {
           localStorage.setItem(CHAVE_ACESSIBILIDADE, JSON.stringify(config));
-        } catch (e) {}
+        } catch (e) {
+          console.log(e);
+          guardou = false;
+        }
+        $("situacao-salvar").textContent = guardou ? "As alterações são salvas automaticamente."
+          : "Não consegui salvar neste aparelho. Vale só até você fechar esta tela.";
+        $("btn-tentar-salvar").hidden = guardou;
+        return guardou;
       }
 
       function carregar() {
@@ -1215,14 +1250,11 @@
           botoesAmpliados: false
         };
         atualizarUI();
-        salvarNoStorage();
-        mostrarToast("Ajustes deste aparelho restaurados.");
+        if (salvarNoStorage()) mostrarToast("Ajustes deste aparelho restaurados.");
       });
 
-      btnSalvar.addEventListener("click", function () {
-        salvarNoStorage();
-        mostrarToast("Ajustes salvos neste aparelho.");
-      });
+      $("btn-tentar-salvar").addEventListener("click", salvarNoStorage);
+      $("btn-concluir").addEventListener("click", function () { concluirTela("perfil.html"); });
 
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && modalPrevia.classList.contains("aberto")) {

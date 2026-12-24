@@ -17,6 +17,7 @@
 
   <main class="pagina centro">
     <img class="logo" src="icons/icone-192.png" alt="" width="96" height="96">
+    <p id="vai-voltar" class="aviso-faixa" hidden>Você abriu uma viagem. Entre com sua conta e ela aparece em seguida.</p>
     <p class="destaque">Para oferecer ou pedir carona, entre com sua conta do Google.</p>
     <p>É rápido: não precisa criar senha.</p>
 
@@ -33,6 +34,12 @@
   <script src="lib/supabase.js"></script>
   <script src="comum.js"></script>
   <script>
+    // Veio de um link de viagem: explica por que o app pede para entrar
+    try {
+      const destino = JSON.parse(sessionStorage.getItem(CHAVE_DESTINO) || 'null');
+      document.getElementById('vai-voltar').hidden = !destino || destino.tela !== 'viagem.html';
+    } catch (erro) { console.log(erro); }
+
     // Se já estiver logado, segue direto
     usuarioLogado().then(function (usuario) { if (usuario) location.replace('cadastro.html'); })
       .catch(function (erro) { console.log(erro); });
@@ -41,7 +48,9 @@
       if (!navigator.onLine) { mostrarAviso('Sem internet', 'Precisa de internet para entrar.'); return; }
       const { error } = await banco.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: voltaDoGoogle() }
+        // select_account: o Google pergunta qual conta usar. Sem isso, quem tocou em Sair voltaria
+        // direto para a conta de antes. A conta Google do aparelho não é desconectada.
+        options: { redirectTo: voltaDoGoogle(), queryParams: { prompt: 'select_account' } }
       });
       if (error) mostrarErro(error);
     });

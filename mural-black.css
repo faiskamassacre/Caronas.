@@ -75,3 +75,5 @@
 #mb-painel .link-botao { color: var(--mb-ouro); }
 #mb-painel .digitar-lugar-dica { color: #ff9592; }
 .mural-black .caixa-alerta h2 { color: var(--texto); }
+.mural-black #busca-incompleta { color: var(--mb-suave); text-align: center; }
+.mural-black #busca-incompleta:empty { display: none; }

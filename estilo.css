@@ -1993,3 +1993,6 @@ html:not(.com-leva-pra-mim) .tela-viva .atalhos-inicio { grid-template-columns: 
 
 /* Minhas viagens: cartão que a pessoa veio ver (depois de publicar um pedido ou tocar num aviso) */
 .cartao-apontado, .tela-viva .cartao-apontado { border: 2px solid var(--destaque); outline: none; }
+
+/* Detalhes da viagem: "Compartilhar viagem" não encosta em "Pedir vaga" */
+#compartilhar { margin-top: 12px; }
