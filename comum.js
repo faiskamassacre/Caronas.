@@ -901,15 +901,18 @@ function preencherBolinha(id, n, texto) {
 //   - o app pergunta então só por aquela conversa, ou só pelo total, fora de Conversas
 //   - ao ligar o canal, voltar o sinal ou voltar para a tela, confere tudo: o que chegou no
 //     intervalo não se perde
+//   - de tempo em tempo confere mesmo com o canal ligado, porque ele pode ficar mudo sem avisar.
+//     Se algo mudou e o canal não disse, a ligação é refeita
 // Os pedidos vão um de cada vez. Assim, uma resposta antiga nunca chega depois de uma mais nova.
 const naoLidas = {
   total: null,           // null: ainda não sabe. Nunca mostra zero sem saber
-  marca: null,           // muda quando qualquer conversa muda
+  marca: null,           // muda quando qualquer conversa muda (a da última resposta do banco)
   velho: false,          // sem resposta do banco agora: é o último número que se sabe
   semContagem: false,    // o banco ainda não tem o script 41
   aoVivo: false,         // o canal está recebendo
   tela: null             // conversas.js: { mudou(linha), conferiu(resposta), aberta() }
 };
+const LIMITE_DA_CONFERENCIA = 8000;
 let filaDeMensagens = Promise.resolve();
 function naFilaDeMensagens(fazer) {
   const vez = filaDeMensagens.then(fazer);
@@ -920,11 +923,12 @@ function naFilaDeMensagens(fazer) {
 // Só dentro da fila. Devolve a resposta, ou null se o banco ainda não tem o script 41.
 async function pedirMensagens(funcao, valores, gravar) {
   const consulta = banco.rpc(funcao, valores || {}, { get: !gravar });
-  // As leituras já têm limite de tempo. Marcar como lida também precisa: um pedido pendurado
-  // seguraria a fila, e repetir a marcação não faz mal.
+  // As perguntas daqui são pequenas e podem ser repetidas, marcar como lida também. Um pedido
+  // pendurado seguraria a fila, então desiste logo e tenta de novo. A lista inteira tem mais tempo.
   const limite = new AbortController();
-  const fim = gravar && setTimeout(function () { limite.abort(); }, LIMITE_DA_LEITURA);
-  if (gravar) consulta.abortSignal(limite.signal);
+  const inteira = funcao === 'minhas_conversas' && !valores.p_so;
+  const fim = setTimeout(function () { limite.abort(); }, inteira ? LIMITE_DA_LEITURA : LIMITE_DA_CONFERENCIA);
+  consulta.abortSignal(limite.signal);
   const { data, error } = await (gravar ? consulta : lerDoBancoAgora(consulta));
   clearTimeout(fim);
   naoLidas.semContagem = !!error && error.code === 'PGRST202';
@@ -936,6 +940,7 @@ async function pedirMensagens(funcao, valores, gravar) {
   if (error) { naoLidas.velho = true; mostrarTotalDeMensagens(); throw error; }
   if (!conferirConta()) throw new Error('A conta mudou neste aparelho.');
   naoLidas.total = data.total;
+  naoLidas.marca = data.marca;
   naoLidas.velho = false;
   mostrarTotalDeMensagens();
   guardarNaCaixa('total-de-mensagens', data.total);
@@ -951,7 +956,8 @@ function mostrarTotalDeMensagens() {
 
 let conferenciaMarcada = null;
 let ultimaConferencia = 0;
-function conferirMensagens() {
+// ronda: é a conferência de tempo em tempo, e não a resposta a algo que aconteceu
+function conferirMensagens(ronda) {
   if (!conferenciaMarcada) {
     conferenciaMarcada = naFilaDeMensagens(async function () {
       // Numa rajada, espera um pouco e pergunta uma vez por várias mensagens
@@ -959,7 +965,9 @@ function conferirMensagens() {
       conferenciaMarcada = null;
       ultimaConferencia = Date.now();
       if (!contaDaTela || saindo) return;
+      const antes = naoLidas.marca;
       const data = await pedirMensagens('minhas_nao_lidas');
+      if (ronda === true && data && antes !== null && data.marca !== antes) desconfiarDoCanal();
       if (data && naoLidas.tela) naoLidas.tela.conferiu(data);
     }).catch(async function (erro) {
       console.log(erro);
@@ -975,10 +983,15 @@ function conferirMensagens() {
 }
 
 let canalDeConversas = null;
+let ultimoRecado = 0;        // quando o canal disse alguma coisa
+let ultimaLigacao = 0;       // quando a ligação foi refeita por último
+let entreLigacoes = 20000;   // cresce enquanto refazer não resolve
 function ouvirConversas() {
   if (canalDeConversas || !contaDaTela || !banco.channel) return;
   const mudou = function (recado) {
     naoLidas.aoVivo = true;
+    ultimoRecado = Date.now();
+    entreLigacoes = 20000;
     if (document.hidden || !recado.new || !conferirConta()) return;  // escondida, confere tudo quando voltar
     if (naoLidas.tela) naoLidas.tela.mudou(recado.new);
     // Leu tudo em outro aparelho: o aviso dessa conversa também saiu do sino
@@ -1004,6 +1017,24 @@ function ouvirConversas() {
   } catch (erro) { console.log(erro); }
 }
 
+// A ronda achou mudança. Se o canal não falou dela pouco antes nem logo depois, ele está mudo.
+function desconfiarDoCanal() {
+  const desde = Date.now() - 5000;
+  setTimeout(function () { if (ultimoRecado < desde) refazerLigacao(); }, 3000);
+}
+// Derruba e liga de novo. Todos os canais da tela voltam juntos, e cada um confere o que perdeu.
+async function refazerLigacao() {
+  if (!canalDeConversas || saindo || document.hidden || !navigator.onLine) return;
+  if (Date.now() - ultimaLigacao < entreLigacoes) return;
+  ultimaLigacao = Date.now();
+  entreLigacoes = Math.min(entreLigacoes * 2, 300000);
+  naoLidas.aoVivo = false;
+  try {
+    await banco.realtime.disconnect();
+    if (!saindo) banco.realtime.connect();
+  } catch (erro) { console.log(erro); }
+}
+
 (function vigiarMensagens() {
   if (!document.getElementById('barra-baixo')) return;
   let escondidaEm = 0;
@@ -1019,14 +1050,19 @@ function ouvirConversas() {
   window.addEventListener('online', voltou);
   window.addEventListener('pageshow', function (e) { if (e.persisted) voltou(); });
   window.addEventListener('offline', function () { naoLidas.aoVivo = false; naoLidas.velho = true; mostrarTotalDeMensagens(); });
-  // Garantia: com o canal ligado, uma pergunta pequena por minuto em Conversas, e nenhuma nas
-  // outras telas. Sem ele, a cada 20 segundos em Conversas e a cada minuto nas outras.
+  // Garantia, com uma pergunta pequena. Em Conversas: a cada 20 segundos, ou 10 sem o canal.
+  // Nas outras telas: a cada minuto, ou 20 segundos sem o canal.
   let batidas = 0;
+  let semCanal = 0;
   setInterval(function () {
     batidas++;
-    if (document.hidden || !navigator.onLine || naoLidas.semContagem || !contaDaTela) return;
-    if (naoLidas.tela ? !naoLidas.aoVivo || batidas % 3 === 0 : !naoLidas.aoVivo && batidas % 3 === 0) conferirMensagens();
-  }, 20000);
+    if (document.hidden || !navigator.onLine || naoLidas.semContagem || !contaDaTela || saindo) { semCanal = 0; return; }
+    if (canalDeConversas && canalDeConversas.state !== 'joined') naoLidas.aoVivo = false;
+    semCanal = naoLidas.aoVivo ? 0 : semCanal + 1;
+    if (semCanal > 2) refazerLigacao();   // a biblioteca já teve tempo de ligar sozinha
+    const cada = naoLidas.tela ? (naoLidas.aoVivo ? 2 : 1) : (naoLidas.aoVivo ? 6 : 2);
+    if (batidas % cada === 0) conferirMensagens(true);
+  }, 10000);
 })();
 
 // Última resposta certa, para mostrar sem internet. Fica na caixa que o app apaga quando a

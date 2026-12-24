@@ -4,7 +4,8 @@
 // Só o motorista e o passageiro de uma reserva aceita conversam.
 // Mensagens novas chegam na hora (Supabase Realtime). A lista mostra a última mensagem e quantas
 // a pessoa ainda não leu, contadas pelo banco (comum.js, "Mensagens não lidas"). Uma mensagem só
-// conta como lida quando aparece na tela, com a conversa aberta e o app na frente.
+// conta como lida quando aparece na tela, com a conversa aberta e o app na frente. Estar carregada
+// acima ou abaixo da parte visível não conta.
 // Dá para mandar texto, respostas rápidas, o ponto de encontro e foto.
 
 const $ = function (id) { return document.getElementById(id); };
@@ -14,15 +15,18 @@ let lugares = [];
 let conversas = [];          // uma por reserva
 let temMais = false;         // há conversas no banco que ainda não vieram
 let aberta = null;           // conversa aberta agora
-let naTela = [];             // números das mensagens na tela, em ordem
+let naTela = [];             // números das mensagens carregadas, em ordem: um trecho seguido da conversa
+const blocos = new Map();    // número -> bloco da mensagem
 let buscadoAte = 0;          // até aqui o banco já respondeu, sem buraco no meio
-let maisAntiga = 0;          // a mensagem mais antiga que veio
-let temAnteriores = false;
-let novasAbaixo = 0;         // chegaram enquanto a pessoa lia o histórico
+let temAnteriores = false;   // há mais no banco, antes do trecho carregado
+let temSeguintes = false;    // há mais no banco, depois do trecho carregado
+let visita = null;           // esta abertura da conversa: { c, vistas, enviada, base, fila, busca, outraVez }
 let canal = null;
 const enderecosDasFotos = {}; // caminho -> endereço assinado
 const PAGINA_DE_CONVERSAS = 40;
 const PAGINA_DE_MENSAGENS = 60;
+const ANTES_DAS_NOVAS = 20;      // mensagens já lidas que vêm junto, para dar contexto
+const MAXIMO_NA_TELA = 180;      // passou disso, sai da memória o que está longe da vista
 
 (async function comecar() {
   naoLidas.tela = { mudou: conversaMudou, conferiu: totalConferido, aberta: function () { return aberta && aberta.reserva.id; } };
@@ -181,6 +185,7 @@ function listaPronta() {
   conversas.sort(compararConversas);
   $('carregando').hidden = true;
   mostrarLista();
+  mostrarNovas();
   clearTimeout(esperaParaGuardar);
   esperaParaGuardar = setTimeout(guardarLista, 1500);
 }
@@ -221,7 +226,7 @@ function jaSabe(linha) {
 function conversaMudou(linha) {
   if (saindo || jaSabe(linha)) return;
   const c = conversas.find(function (x) { return x.reserva.id === linha.reserva; });
-  if (aberta && aberta.reserva.id === linha.reserva && linha.ultima > buscadoAte && !naTela.includes(linha.ultima)) {
+  if (aberta && aberta.reserva.id === linha.reserva && linha.ultima > buscadoAte && !blocos.has(linha.ultima)) {
     buscarMensagensNovas().catch(function (e) { console.log(e); });
   }
   // Leu tudo em outro aparelho: o aviso dessa conversa também saiu do sino
@@ -261,12 +266,12 @@ function totalConferido(data) {
   if (!eu || $('carregando').hidden === false) return;   // a lista ainda está vindo
   if (data.marca !== marcaDaLista) {
     if (!mudaram.size) {
-      naoLidas.aoVivo = false;   // mudou e o canal não disse: volta a conferir a cada 20 segundos
       carregarLista().catch(function (e) { console.log(e); });
     }
   } else if (!listaCerta) listaPronta();
   if (aberta) {
-    buscarMensagensNovas().then(conferirLeitura).catch(function (e) { console.log(e); });
+    trazerSePerto();
+    buscarMensagensNovas().then(anotarVistas).catch(function (e) { console.log(e); });
   }
 }
 window.addEventListener('offline', function () { listaCerta = false; if ($('carregando').hidden) mostrarLista(); });
@@ -432,14 +437,14 @@ async function abrirConversa(idDaReserva, semHistorico) {
     await mostrarAviso('Conversa não encontrada', 'Essa conversa não existe mais ou não é sua.');
     return;
   }
+  if (visita) mandarLeitura(visita, true);
   aberta = c;
-  naTela = [];
-  buscadoAte = 0;
-  maisAntiga = 0;
-  temAnteriores = false;
-  marcadaAte = 0;
+  // Tudo desta abertura fica junto: uma resposta atrasada da conversa anterior não entra nesta
+  visita = { c: c, vistas: new Set(), enviada: 0, base: 0, fila: Promise.resolve(), busca: null, outraVez: false };
+  const minha = visita;
   estavaNoFim = true;
-  contarNovasAbaixo(0);
+  esvaziarConversa();
+  mostrarNovas();
   $('chat-avatar-wrap').innerHTML = avatarHTML(c.outra);
   porFotos($('chat-avatar-wrap'));
   $('chat-nome').textContent = c.outra.nome;
@@ -452,8 +457,6 @@ async function abrirConversa(idDaReserva, semHistorico) {
   $('banner-pagamento').textContent = textoDasVagas(c.reserva.vagas) + ' · ' + textoDoValor(c.reserva.valor_proposto, c.reserva.vagas) +
     ' · Pagamento direto entre motorista e passageiro';
   $('acao-ver-perfil').href = c.outra.id ? 'perfil.html?id=' + c.outra.id : '#';
-  $('chat-mensagens-inner').innerHTML = '';
-
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
@@ -464,21 +467,24 @@ async function abrirConversa(idDaReserva, semHistorico) {
     ouvirMensagens();   // antes de buscar: o que chegar no meio do caminho não se perde
     await buscarMensagensNovas();
     await conferirSePodeEnviar();
-    if (aberta !== c) return;
+    if (visita !== minha) return;
     if (!naTela.length) {
       mostrarDica(estaEncerrada(c) ? SEM_MENSAGENS : 'Nenhuma mensagem ainda. Combine o ponto de encontro e o horário por aqui.');
     }
-    conferirLeitura();
+    anotarVistas();
   } catch (erro) {
-    if (aberta === c) mostrarErro(erro, { tentar: recarregarTela });
+    if (visita === minha) mostrarErro(erro, { tentar: recarregarTela });
   }
 }
 
 function fecharConversa(semHistorico) {
   if (!aberta) return;
   if (canal) { try { banco.removeChannel(canal); } catch (e) { console.log(e); } canal = null; }
+  mandarLeitura(visita, true);   // o que ela viu até aqui
   aberta = null;
-  contarNovasAbaixo(0);
+  visita = null;
+  esvaziarConversa();
+  mostrarNovas();
   $('tela-chat').classList.remove('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sem-rolagem');
@@ -500,94 +506,188 @@ $('btn-voltar-lista').addEventListener('click', function () {
   else fecharConversa();
 });
 
-// Busca o que falta: na primeira vez, as mais recentes; depois, o que veio desde a última busca.
-// Vários avisos seguidos viram uma busca só, e uma última no fim.
-let buscaAtual = null;
-let buscarOutraVez = false;
-function buscarMensagensNovas() {
-  if (buscaAtual) { buscarOutraVez = true; return buscaAtual; }
-  buscaAtual = (async function () {
-    do { buscarOutraVez = false; await buscarNovasAgora(); } while (buscarOutraVez);
-  })().finally(function () { buscaAtual = null; });
-  return buscaAtual;
+// ---------- Mensagens carregadas ----------
+// Fica na memória só um trecho da conversa, sem buracos no meio. Ele cresce quando a pessoa rola,
+// e o que está longe da vista sai. Quem tem mensagem não lida entra na primeira delas.
+
+function esvaziarConversa() {
+  naTela = [];
+  blocos.clear();
+  buscadoAte = 0;
+  temAnteriores = false;
+  temSeguintes = false;
+  $('chat-mensagens-inner').textContent = '';
+  mostrarAnteriores();
 }
 
 function lerMensagens(reserva) {
   return banco.from('mensagem').select('id, autor, texto, foto, criada_em').eq('reserva', reserva);
 }
-
-async function buscarNovasAgora() {
-  const c = aberta;
-  if (!c) return;
-  if (!buscadoAte) {
-    const { data, error } = await lerMensagens(c.reserva.id).order('id', { ascending: false }).limit(PAGINA_DE_MENSAGENS);
-    if (error) throw error;
-    if (aberta !== c) { buscarOutraVez = true; return; }
-    if (!data.length) return;
-    temAnteriores = data.length === PAGINA_DE_MENSAGENS;
-    buscadoAte = data[0].id;
-    maisAntiga = data[data.length - 1].id;
-    mostrarMensagens(data.reverse());
-    mostrarAnteriores();
-    irParaOFim();
-    return;
-  }
-  let data;
-  do {
-    const resposta = await lerMensagens(c.reserva.id).gt('id', buscadoAte).order('id').limit(500);
-    if (resposta.error) throw resposta.error;
-    if (aberta !== c) { buscarOutraVez = true; return; }
-    data = resposta.data;
-    if (data.length) buscadoAte = data[data.length - 1].id;
-    chegaram(data);
-  } while (data.length === 500);
+async function pedirTrecho(consulta) {
+  const { data, error } = await consulta;
+  if (error) throw error;
+  return data;
 }
 
-// Mensagens que chegaram com a conversa aberta. Quem está no fim continua no fim; quem está
-// lendo o histórico fica onde está, com um botão para descer.
+// Um pedido de cada vez em cada abertura, para o trecho não ficar com buraco
+function naFilaDoChat(fazer) {
+  const v = visita;
+  const vez = v.fila.then(function () { return visita === v ? fazer(v) : undefined; });
+  v.fila = vez.catch(function () {});
+  return vez;
+}
+
+// Busca o que falta: na primeira vez, o começo da visita; depois, o que veio desde a última busca.
+// Vários avisos seguidos viram uma busca só, e uma última no fim.
+function buscarMensagensNovas() {
+  const v = visita;
+  if (!v) return Promise.resolve();
+  if (v.busca) { v.outraVez = true; return v.busca; }
+  v.busca = (async function () {
+    do {
+      v.outraVez = false;
+      await naFilaDoChat(function () { return buscadoAte ? buscarNovasAgora(v) : carregarComeco(v, false); });
+    } while (v.outraVez && visita === v);
+  })().finally(function () { v.busca = null; });
+  return v.busca;
+}
+
+// Só dentro da fila. Com não lidas: um pouco do que já leu e as primeiras não lidas.
+// Sem não lidas, ou com "noFim": as mais recentes.
+async function carregarComeco(v, noFim) {
+  const c = v.c;
+  let anteriores = [];
+  let seguintes = [];
+  if (c.novas && !noFim && !naoLidas.semContagem) {
+    [anteriores, seguintes] = await Promise.all([
+      pedirTrecho(lerMensagens(c.reserva.id).lte('id', c.lidaAte).order('id', { ascending: false }).limit(ANTES_DAS_NOVAS)),
+      pedirTrecho(lerMensagens(c.reserva.id).gt('id', c.lidaAte).order('id').limit(PAGINA_DE_MENSAGENS))
+    ]);
+  }
+  const nasNovas = seguintes.length > 0;
+  if (!nasNovas) {
+    anteriores = await pedirTrecho(lerMensagens(c.reserva.id).order('id', { ascending: false }).limit(PAGINA_DE_MENSAGENS));
+  }
+  if (visita !== v) return;
+  const trecho = anteriores.reverse().concat(seguintes);
+  if (!trecho.length) return;
+  esvaziarConversa();
+  temAnteriores = anteriores.length === (nasNovas ? ANTES_DAS_NOVAS : PAGINA_DE_MENSAGENS);
+  temSeguintes = nasNovas && seguintes.length === PAGINA_DE_MENSAGENS;
+  buscadoAte = trecho[trecho.length - 1].id;
+  if (naoLidas.semContagem) v.base = buscadoAte;
+  mostrarMensagens(trecho);
+  mostrarAnteriores();
+  if (nasNovas) irParaMensagem(primeiraPorVer(v)); else irParaOFim();
+  anotarVistas();
+}
+
+// Só dentro da fila
+async function buscarNovasAgora(v) {
+  if (temSeguintes) return;   // ainda não chegou ao fim: elas vêm quando a pessoa rolar até lá
+  const data = await pedirTrecho(lerMensagens(v.c.reserva.id).gt('id', buscadoAte).order('id').limit(PAGINA_DE_MENSAGENS));
+  if (visita !== v || !data.length) return;
+  buscadoAte = data[data.length - 1].id;
+  if (data.length === PAGINA_DE_MENSAGENS) {
+    // Há mais do que uma página. O que o canal já tinha posto depois dela volta na sua vez.
+    temSeguintes = true;
+    tirarDaTela(naTela.filter(function (id) { return id > buscadoAte; }));
+  }
+  chegaram(data);
+}
+
+// Mensagens que chegaram com a conversa aberta. Quem está no fim acompanha, sem pular nenhuma que
+// não tenha aparecido; quem está lendo o histórico fica onde está, com um botão para descer.
 function chegaram(mensagens) {
-  const novas = mensagens.filter(function (m) { return !naTela.includes(m.id); });
+  const novas = mensagens.filter(function (m) { return !blocos.has(m.id); });
   if (!novas.length) return;
   const noFim = estaPertoDoFim();
   mostrarMensagens(novas);
-  const recebidas = novas.filter(function (m) { return m.autor !== eu.usuario.id; }).length;
-  if (recebidas) tocarSom('chegou');
-  if (noFim) rolarParaOFim();
-  else contarNovasAbaixo(novasAbaixo + recebidas);
+  aliviarMemoria(true);
+  if (novas.some(function (m) { return m.autor !== eu.usuario.id; })) tocarSom('chegou');
+  if (noFim) acompanharNovas();
+  anotarVistas();
 }
 
-function contarNovasAbaixo(n) {
-  novasAbaixo = n;
-  $('novas-abaixo').hidden = !n;
-  $('novas-abaixo').textContent = n === 1 ? '1 mensagem nova ↓' : n + ' mensagens novas ↓';
+// Chegou ao fim do trecho: traz o seguinte
+async function trazerSeguintes() {
+  const v = visita;
+  if (!v || !temSeguintes || v.trazendo) return;
+  v.trazendo = true;
+  try {
+    await naFilaDoChat(async function () {
+      if (!temSeguintes) return;
+      const data = await pedirTrecho(lerMensagens(v.c.reserva.id).gt('id', buscadoAte).order('id').limit(PAGINA_DE_MENSAGENS));
+      if (visita !== v) return;
+      if (data.length) buscadoAte = data[data.length - 1].id;
+      temSeguintes = data.length === PAGINA_DE_MENSAGENS;
+      mostrarMensagens(data);
+      aliviarMemoria(true);
+      anotarVistas();
+    });
+  } catch (erro) { console.log(erro); }   // tenta de novo na próxima rolagem ou conferência
+  v.trazendo = false;
+  // Chegou ao fim: o que veio pelo canal enquanto isso ainda não está na tela
+  if (visita === v && !temSeguintes) buscarMensagensNovas().catch(function (e) { console.log(e); });
 }
-$('novas-abaixo').addEventListener('click', rolarParaOFim);
-
-// ---------- Mensagens anteriores ----------
-function mostrarAnteriores() { $('ver-anteriores').hidden = !temAnteriores; }
+function trazerSePerto() {
+  const caixa = $('chat-mensagens');
+  if (temSeguintes && caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < caixa.clientHeight) trazerSeguintes();
+}
 
 // Põe as mais antigas em cima sem tirar do lugar o que a pessoa está lendo
-async function carregarAnteriores(quantas) {
-  const c = aberta;
-  const { data, error } = await lerMensagens(c.reserva.id).lt('id', maisAntiga).order('id', { ascending: false }).limit(quantas);
-  if (error) throw error;
-  if (aberta !== c) return;
-  temAnteriores = data.length === quantas;
-  if (data.length) {
-    maisAntiga = data[data.length - 1].id;
-    const caixa = $('chat-mensagens');
-    const doFim = caixa.scrollHeight - caixa.scrollTop;
-    mostrarMensagens(data.reverse());
-    mostrarAnteriores();
-    caixa.scrollTo({ top: caixa.scrollHeight - doFim, behavior: 'instant' });
-  } else mostrarAnteriores();
-}
 $('ver-anteriores').addEventListener('click', async function () {
-  if (!aberta) return;
+  if (!visita) return;
   this.disabled = true;
-  try { await carregarAnteriores(PAGINA_DE_MENSAGENS); marcadaAte = Math.min(marcadaAte, 1); conferirLeitura(); } catch (erro) { mostrarErro(erro); }
+  try {
+    await naFilaDoChat(async function (v) {
+      if (!temAnteriores) return;
+      const data = await pedirTrecho(lerMensagens(v.c.reserva.id).lt('id', naTela[0]).order('id', { ascending: false }).limit(PAGINA_DE_MENSAGENS));
+      if (visita !== v) return;
+      temAnteriores = data.length === PAGINA_DE_MENSAGENS;
+      semSairDoLugar(function () { mostrarMensagens(data.reverse()); mostrarAnteriores(); });
+      aliviarMemoria(false);
+      anotarVistas();
+    });
+  } catch (erro) { mostrarErro(erro); }
   this.disabled = false;
 });
+function mostrarAnteriores() { $('ver-anteriores').hidden = !temAnteriores; }
+
+// Muda o que está acima sem mexer no que a pessoa está vendo
+function semSairDoLugar(fazer) {
+  const caixa = $('chat-mensagens');
+  const doFim = caixa.scrollHeight - caixa.scrollTop;
+  fazer();
+  caixa.scrollTo({ top: caixa.scrollHeight - doFim, behavior: 'instant' });
+}
+
+function tirarDaTela(ids) {
+  if (!ids.length) return;
+  const sai = new Set(ids);
+  ids.forEach(function (id) { blocos.get(id).remove(); blocos.delete(id); });
+  naTela = naTela.filter(function (id) { return !sai.has(id); });
+  separarPorDia();
+}
+// Tira o que passou do limite na ponta oposta à do movimento. Continua no banco, e volta ao rolar.
+function aliviarMemoria(descendo) {
+  let sobra = naTela.length - MAXIMO_NA_TELA;
+  if (sobra <= 0) return;
+  if (!descendo) {
+    const vista = ultimaNaVista();
+    const abaixo = naTela.slice(-sobra).filter(function (id) { return id > vista; });
+    if (!abaixo.length) return;
+    tirarDaTela(abaixo);
+    buscadoAte = naTela[naTela.length - 1];
+    temSeguintes = true;
+    return;
+  }
+  // Nunca tira o que está à vista nem o que o banco ainda não confirmou como lido
+  const vista = mensagensNaVista()[0] || naTela[0];
+  const pode = naTela.filter(function (id) { return id < vista && (id <= visita.c.lidaAte || id <= visita.base); });
+  if (!pode.length) return;
+  semSairDoLugar(function () { tirarDaTela(pode.slice(0, sobra)); temAnteriores = true; mostrarAnteriores(); });
+}
 
 function mostrarDica(texto) {
   const dica = document.createElement('div');
@@ -604,17 +704,24 @@ function mostrarMensagens(mensagens) {
   const dica = caixa.querySelector('.dica-conversa');
   if (dica && mensagens.length) dica.remove();
   mensagens.forEach(function (m) {
+    if (blocos.has(m.id)) return;
     let lugar = naTela.length;
     while (lugar && naTela[lugar - 1] > m.id) lugar--;
-    if (naTela[lugar - 1] === m.id) return;
-    const depois = lugar < naTela.length ? caixa.querySelector('.msg-bloco[data-id="' + naTela[lugar] + '"]') : null;
+    const bloco = blocoDaMensagem(m);
+    caixa.insertBefore(bloco, lugar < naTela.length ? blocos.get(naTela[lugar]) : null);
     naTela.splice(lugar, 0, m.id);
-    caixa.insertBefore(blocoDaMensagem(m), depois);
+    blocos.set(m.id, bloco);
   });
-  // Um divisor antes da primeira mensagem de cada dia
+  separarPorDia();
+}
+
+// Um divisor antes da primeira mensagem de cada dia
+function separarPorDia() {
+  const caixa = $('chat-mensagens-inner');
   caixa.querySelectorAll('.divisor-dia:not(.dica-conversa)').forEach(function (d) { d.remove(); });
   let dia = '';
-  caixa.querySelectorAll('.msg-bloco[data-id]').forEach(function (bloco) {
+  naTela.forEach(function (id) {
+    const bloco = blocos.get(id);
     if (bloco.dataset.dia === dia) return;
     dia = bloco.dataset.dia;
     const divisor = document.createElement('div');
@@ -660,7 +767,7 @@ function blocoDaMensagem(m) {
       bolha.insertBefore(ver, img);
     }
     // A foto empurra o que vem depois: quem estava no fim continua no fim
-    img.addEventListener('load', function () { if (estavaNoFim) rolarParaOFim(); });
+    img.addEventListener('load', function () { if (estavaNoFim) acompanharNovas(); });
   }
   if (m.texto) {
     const texto = document.createElement('div');
@@ -693,70 +800,157 @@ function estaPertoDoFim() {
   const caixa = $('chat-mensagens');
   return caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 160;
 }
-function rolarParaOFim() {
-  setTimeout(function () { $('chat-mensagens').scrollTop = $('chat-mensagens').scrollHeight; }, 30);
-}
 function irParaOFim() { $('chat-mensagens').scrollTo({ top: $('chat-mensagens').scrollHeight, behavior: 'instant' }); }
+// Deixa a mensagem no alto da área visível, ou o mais perto disso que a conversa permitir
+function irParaMensagem(id) {
+  const bloco = blocos.get(id);
+  if (!bloco) return;
+  const caixa = $('chat-mensagens');
+  const acima = bloco.getBoundingClientRect().top - caixa.getBoundingClientRect().top;
+  caixa.scrollTo({ top: caixa.scrollTop + acima - 12, behavior: 'instant' });
+}
 
 let estavaNoFim = true;
-let rolagemMarcada = false;
 $('chat-mensagens').addEventListener('scroll', function () {
-  if (rolagemMarcada) return;
-  rolagemMarcada = true;
-  setTimeout(function () {
-    rolagemMarcada = false;
-    if (!aberta) return;
-    estavaNoFim = estaPertoDoFim();
-    if (novasAbaixo && ultimaNaVista() >= naTela[naTela.length - 1]) contarNovasAbaixo(0);
-    conferirLeitura();
-  }, 150);
+  if (!visita) return;
+  estavaNoFim = estaPertoDoFim();
+  anotarVistas();
+  trazerSePerto();
 }, { passive: true });
-document.addEventListener('visibilitychange', conferirLeitura);
-window.addEventListener('resize', function () { if (aberta && estavaNoFim) irParaOFim(); });
+document.addEventListener('visibilitychange', anotarVistas);
+window.addEventListener('resize', function () {
+  if (!visita) return;
+  if (estavaNoFim) acompanharNovas();
+  anotarVistas();
+});
+// O teclado do celular abre e fecha sem mudar o tamanho da janela
+if (window.visualViewport) window.visualViewport.addEventListener('resize', anotarVistas);
 
 // ---------- Leitura ----------
-// A mensagem mais recente que apareceu na tela. 0: nenhuma, porque o app está atrás de outro.
-function ultimaNaVista() {
-  if (!aberta || document.hidden) return 0;
-  const fim = $('chat-mensagens').getBoundingClientRect().bottom;
-  const blocos = $('chat-mensagens-inner').querySelectorAll('.msg-bloco[data-id]');
-  for (let i = blocos.length - 1; i >= 0; i--) {
-    const lugar = blocos[i].getBoundingClientRect();
-    if (lugar.top + Math.min(lugar.height, 40) <= fim + 1) return Number(blocos[i].dataset.id);
+// As mensagens que estão aparecendo agora, em ordem. Contam os dois limites da área visível, e o
+// teclado do celular quando ele cobre a parte de baixo. Nenhuma, se o app está atrás de outro.
+// "Aparecer" é mostrar a mensagem inteira ou, nas altas, pelo menos 40 pontos dela.
+function mensagensNaVista() {
+  if (!aberta || document.hidden) return [];
+  const area = $('chat-mensagens').getBoundingClientRect();
+  const visor = window.visualViewport;
+  const alto = Math.max(area.top, visor ? visor.offsetTop : 0);
+  const baixo = Math.min(area.bottom, visor ? visor.offsetTop + visor.height : window.innerHeight);
+  const vista = [];
+  for (let i = naTela.length - 1; i >= 0; i--) {
+    const lugar = blocos.get(naTela[i]).getBoundingClientRect();
+    if (lugar.bottom <= alto) break;
+    const aparece = Math.min(lugar.bottom, baixo) - Math.max(lugar.top, alto);
+    if (aparece > 0 && aparece >= Math.min(lugar.height, 40) - 1) vista.unshift(naTela[i]);
   }
-  return 0;
+  return vista;
+}
+// A mais recente entre as que estão aparecendo. 0: nenhuma.
+function ultimaNaVista() { return mensagensNaVista().pop() || 0; }
+
+function anotarVistas() {
+  if (!visita) return;
+  mensagensNaVista().forEach(function (id) { visita.vistas.add(id); });
+  mostrarNovas();
+  mandarLeitura(visita);
 }
 
+// Recebida, ainda não lida e que não apareceu nesta visita
+function porVer(v, id) {
+  return id > Math.max(v.c.lidaAte, v.base) && !v.vistas.has(id) && blocos.get(id).classList.contains('recebida');
+}
+function primeiraPorVer(v) { return naTela.find(function (id) { return porVer(v, id); }) || 0; }
+
+// Até onde a leitura pode andar: para antes da primeira que ainda não apareceu
+function lidaNaTela(v) {
+  const primeira = naTela.findIndex(function (id) {
+    return id > v.c.lidaAte && !v.vistas.has(id) && blocos.get(id).classList.contains('recebida');
+  });
+  return primeira < 0 ? naTela[naTela.length - 1] || 0 : naTela[primeira - 1] || 0;
+}
+
+// Quem está no fim vê chegar. Se veio mais do que cabe, para na primeira que não apareceu.
+function acompanharNovas() {
+  let primeira = 0;
+  for (let i = naTela.length - 1; i >= 0; i--) {
+    const id = naTela[i];
+    if (porVer(visita, id)) primeira = id;
+    else if (blocos.get(id).classList.contains('recebida')) break;
+  }
+  if (primeira) irParaMensagem(primeira); else irParaOFim();
+}
+
+// Botão "3 mensagens novas": aparece quando há não lida fora da vista, e leva à primeira delas
+function mostrarNovas() {
+  const botao = $('novas-abaixo');
+  const v = visita;
+  if (!v || !naTela.length) { botao.hidden = true; return; }
+  const aqui = naTela.filter(function (id) { return porVer(v, id); });
+  let n = aqui.length;
+  let acima = false;
+  if (!naoLidas.semContagem) {
+    // O banco conta também as que não estão carregadas; as que já apareceram ainda podem estar a caminho dele
+    let aCaminho = 0;
+    v.vistas.forEach(function (id) { if (id > v.c.lidaAte && (!blocos.has(id) || blocos.get(id).classList.contains('recebida'))) aCaminho++; });
+    // Sem mais nada depois do trecho, só faltam as que ficaram para trás, antes dele
+    const fora = temSeguintes || (temAnteriores && v.c.lidaAte < naTela[0] && v.c.ultima && v.c.ultima.id <= buscadoAte);
+    if (fora) n = Math.max(n, v.c.novas - aCaminho);
+  }
+  if (n && aqui.length) acima = aqui[0] < (mensagensNaVista()[0] || 0);
+  else if (n) acima = !temSeguintes;
+  botao.hidden = n <= 0;
+  if (n > 0) botao.textContent = (n === 1 ? '1 mensagem nova ' : n + ' mensagens novas ') + (acima ? '↑' : '↓');
+}
+$('novas-abaixo').addEventListener('click', async function () {
+  if (!visita) return;
+  try {
+    // A primeira que falta pode estar fora do trecho carregado, antes ou depois dele
+    const c = visita.c;
+    if (!primeiraPorVer(visita) || (temAnteriores && c.novas && c.lidaAte < naTela[0])) {
+      await naFilaDoChat(function (v) { return carregarComeco(v, false); });
+    }
+    if (visita && primeiraPorVer(visita)) irParaMensagem(primeiraPorVer(visita));
+    anotarVistas();
+  } catch (erro) { mostrarErro(erro); }
+});
+
 // Conta ao banco até onde a pessoa leu. Chegar mensagem, prévia ou notificação não passa por aqui.
-let marcadaAte = 0;           // 0: ainda não falou com o banco. Na abertura, fala uma vez mesmo sem novas, para limpar o aviso do sino
-let leituraMarcada = false;
-function conferirLeitura() {
-  if (!aberta || leituraMarcada || !naTela.length || !navigator.onLine) return;
-  if (naoLidas.semContagem) { marcarAvisosComoLidos(); return; }
-  const c = aberta;
-  const ate = ultimaNaVista();
-  if (!ate || (marcadaAte && ate <= Math.max(marcadaAte, c.lidaAte))) return;
-  if (marcadaAte && !c.novas && c.ultima && c.ultima.id >= ate) return;   // só mensagens da própria pessoa
-  leituraMarcada = true;
+// Na abertura fala uma vez mesmo sem novas, para limpar o aviso do sino. Rolando uma conversa
+// longa, junta várias mensagens em cada recado.
+const ENTRE_LEITURAS = 500;
+function mandarLeitura(v, saindoDela) {
+  if (!v || !naTela.length || !navigator.onLine) return;
+  if (naoLidas.semContagem) { marcarAvisosComoLidos(v); return; }
+  // Nada apareceu ainda (o app está atrás de outro): não fala com o banco
+  if (!v.vistas.size) return;
+  const ate = lidaNaTela(v);
+  if (!ate || ate <= v.enviada) return;
+  if (v.enviada && ate <= v.c.lidaAte) return;
+  if (v.mandando && !saindoDela) { v.mandarDeNovo = true; return; }
+  const antes = v.enviada;
+  const desde = temAnteriores ? naTela[0] : 0;
+  v.mandando = true;
+  v.enviada = ate;
   naFilaDeMensagens(async function () {
-    if (aberta !== c || saindo) return;
-    const ate = ultimaNaVista();
-    if (!ate) return;
-    const primeira = !marcadaAte;
-    const antes = c.lidaAte;
-    const data = await pedirMensagens('marcar_conversa_lida', { p_reserva: c.reserva.id, p_ate: ate, p_desde: temAnteriores ? maisAntiga : 0 }, true);
+    if (saindo) return;
+    const lidaAntes = v.c.lidaAte;
+    const data = await pedirMensagens('marcar_conversa_lida', { p_reserva: v.c.reserva.id, p_ate: ate, p_desde: desde }, true);
     if (!data) return;
     juntarConversas(data);
-    if (primeira || c.lidaAte > antes) atualizarBolinhas();
-    if (aberta !== c) return;
-    marcadaAte = ate;
-    if (c.lidaAte >= ate) return;
-    // Há não lidas mais antigas do que as que vieram: traz até elas, e só então marca
-    while (aberta === c && temAnteriores && maisAntiga > c.lidaAte) await carregarAnteriores(500);
-    marcadaAte = 1;
-  }).then(function () { return true; }, function (erro) { console.log(erro); }).then(function (deuCerto) {
-    leituraMarcada = false;
-    if (deuCerto) conferirLeitura();   // outra pode ter aparecido enquanto o banco respondia
+    if (!antes || v.c.lidaAte > lidaAntes) atualizarBolinhas();
+  }).then(function () { return ENTRE_LEITURAS; }, function (erro) {
+    console.log(erro);
+    v.enviada = antes;       // não chegou: manda de novo
+    v.mandarDeNovo = true;
+    return 5000;
+  }).then(function (pausa) {
+    if (visita === v) mostrarNovas();
+    setTimeout(function () {
+      v.mandando = false;
+      if (visita !== v || !v.mandarDeNovo) return;
+      v.mandarDeNovo = false;
+      mandarLeitura(v);
+    }, pausa);
   });
 }
 
@@ -785,12 +979,11 @@ async function conferirSePodeEnviar() {
 }
 
 // Só no banco sem o script 41: lá, "lida" é o aviso do sino
-async function marcarAvisosComoLidos() {
-  const ate = ultimaNaVista();
-  if (!ate || ate !== naTela[naTela.length - 1] || marcadaAte === ate) return;
-  const reserva = aberta.reserva.id;
-  marcadaAte = ate;
-  await banco.from('aviso').update({ lido: true }).eq('link', 'conversa.html?reserva=' + reserva).eq('lido', false);
+async function marcarAvisosComoLidos(v) {
+  const ultima = naTela[naTela.length - 1];
+  if (temSeguintes || !v.vistas.has(ultima) || v.enviada === ultima) return;
+  v.enviada = ultima;
+  await banco.from('aviso').update({ lido: true }).eq('link', 'conversa.html?reserva=' + v.c.reserva.id).eq('lido', false);
   atualizarBolinhas();
 }
 
@@ -807,13 +1000,13 @@ function ouvirMensagens() {
           { event: 'INSERT', schema: 'public', table: 'mensagem', filter: 'reserva=eq.' + reserva },
           function (mudanca) {
             if (!aberta || aberta.reserva.id !== reserva || !mudanca.new || !conferirConta()) return;
-            if (!buscadoAte) { buscarMensagensNovas().catch(function (e) { console.log(e); }); return; }  // o histórico ainda não veio
+            // O começo ainda não veio, ou a pessoa está longe do fim: a busca traz na ordem certa
+            if (!buscadoAte || temSeguintes) { buscarMensagensNovas().catch(function (e) { console.log(e); }); mostrarNovas(); return; }
             chegaram([mudanca.new]);
-            conferirLeitura();
           })
         .on('system', {}, function (recado) {
           if (recado.status === 'ok' && aberta && aberta.reserva.id === reserva) {
-            buscarMensagensNovas().then(conferirLeitura).catch(function (e) { console.log(e); });
+            buscarMensagensNovas().catch(function (e) { console.log(e); });
           }
         })
         .subscribe();
@@ -834,9 +1027,14 @@ async function enviar(texto, foto) {
     return false;
   }
   if (aberta && aberta.reserva.id === reserva) {
-    mostrarMensagens([{ id: data, autor: eu.usuario.id, texto: texto || '', foto: foto || null, criada_em: new Date().toISOString() }]);
-    if (!maisAntiga) maisAntiga = data;
-    rolarParaOFim();
+    if (temSeguintes) {
+      // Respondeu no meio das não lidas: vai para o fim. As que não apareceram continuam não lidas.
+      await naFilaDoChat(function (v) { return carregarComeco(v, true); }).catch(function (e) { console.log(e); });
+    } else {
+      mostrarMensagens([{ id: data, autor: eu.usuario.id, texto: texto || '', foto: foto || null, criada_em: new Date().toISOString() }]);
+      irParaOFim();
+      anotarVistas();
+    }
   }
   tocarSom('enviou');
   return true;
@@ -885,7 +1083,7 @@ async function mandarFoto(arquivo) {
   aguarde.className = 'msg-bloco enviada enviando';
   aguarde.innerHTML = '<div class="bolha">Enviando foto...</div>';
   $('chat-mensagens-inner').appendChild(aguarde);
-  rolarParaOFim();
+  irParaOFim();
   try {
     const blob = await reduzirFoto(arquivo, ladoDaFoto());
     const caminho = reserva + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
