@@ -17,11 +17,14 @@ let niveis = {};
 
 $('mb-publicar').addEventListener('click', () => $('mb-opcoes').showModal());
 function alternarFiltros() {
-  const painel = $('mb-painel');
-  painel.hidden = !painel.hidden;
-  for (const id of ['mb-dia', 'mb-filtros']) {
-    $(id).setAttribute('aria-expanded', String(!painel.hidden));
-  }
+  abrirPainel($('mb-painel').hidden);
+  // Aberto ou fechado fica na entrada do histórico, como os filtros: quem volta acha como deixou
+  marcarEntrada({ painel: !$('mb-painel').hidden });
+  if (!$('caixa-alerta').hidden) mostrarCaixaDeAlerta(lerFiltro());
+}
+function abrirPainel(abrir) {
+  $('mb-painel').hidden = !abrir;
+  for (const id of ['mb-dia', 'mb-filtros']) $(id).setAttribute('aria-expanded', String(abrir));
 }
 $('mb-filtros').addEventListener('click', alternarFiltros);
 $('mb-dia').addEventListener('click', alternarFiltros);
@@ -29,10 +32,8 @@ $('mb-limpar').addEventListener('click', limparFiltros);
 // "Buscar destino", no Início, abre o mural já no campo de destino. Vale só nesta chegada: carregar()
 // tira isto do endereço, e a aba Mural, o voltar e o recarregar não mexem no foco.
 const QUER_DESTINO = TIPO === 'viagens' && parametros.get('foco') === 'destino';
-if (TIPO === 'coisas' || QUER_DESTINO) $('mb-painel').hidden = false;
-for (const id of ['mb-dia', 'mb-filtros']) {
-  $(id).setAttribute('aria-expanded', String(!$('mb-painel').hidden));
-}
+const PAINEL_DE_ANTES = (history.state || {}).painel;   // undefined: a tela acabou de ser aberta
+abrirPainel(PAINEL_DE_ANTES === undefined ? TIPO === 'coisas' || QUER_DESTINO : PAINEL_DE_ANTES);
 
 (async function comecar() {
   if (TIPO === 'viagens') {
@@ -202,7 +203,7 @@ async function carregar() {
   filtro.texto ? url.searchParams.set('q', filtro.texto) : url.searchParams.delete('q');
   filtro.ordem === 'recentes' ? url.searchParams.set('ordem', 'recentes') : url.searchParams.delete('ordem');
   url.searchParams.delete('foco');
-  marcarEntrada(null, url);
+  marcarEntrada({ painel: !$('mb-painel').hidden }, url);
   document.querySelectorAll('#abas a').forEach(function (a) {
     const destino = new URL(url);
     destino.searchParams.set('tipo', a.dataset.tipo);
@@ -455,7 +456,7 @@ function mostrarBotaoDoFim(filtro) {
 
 function textoDoAlerta(filtro) {
   const dia = filtro.dia
-    ? 'no dia ' + new Date(filtro.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    ? new Date(filtro.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
     : 'em qualquer dia';
   return (filtro.origem ? 'De ' + nomeDoLugar(filtro.origem) : 'De qualquer lugar') +
     ' para ' + nomeDoLugar(filtro.destino) + ', ' + dia;
@@ -464,7 +465,8 @@ function textoDoAlerta(filtro) {
 function mostrarCaixaDeAlerta(filtro) {
   $('caixa-alerta').hidden = false;
   if (!filtro.destino) {
-    $('alerta-texto').textContent = 'Escolha acima para onde você vai ("Indo para"). Quando um motorista publicar essa viagem, o app te avisa.';
+    $('alerta-texto').textContent = ($('mb-painel').hidden ? 'Abra os filtros e escolha o destino em "Indo para".'
+      : 'Escolha acima para onde você vai ("Indo para").') + ' Quando um motorista publicar essa viagem, o app te avisa.';
   } else {
     $('alerta-texto').textContent = textoDoAlerta(filtro) + '. Quando um motorista publicar essa viagem, o app te avisa.';
   }
@@ -473,7 +475,7 @@ function mostrarCaixaDeAlerta(filtro) {
 $('criar-alerta').addEventListener('click', async function () {
   const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
   if (!filtro.destino) {
-    await mostrarAviso('Para onde você vai?', 'Escolha o lugar em "Indo para" (no alto da tela) e toque de novo em "Me avise".');
+    await mostrarAviso('Para onde você vai?', 'Escolha o destino em "Indo para", nos filtros, e toque de novo em "Me avise".');
     if ($('mb-painel').hidden) alternarFiltros();
     $('destino')._digitar.campo.focus();
     return;

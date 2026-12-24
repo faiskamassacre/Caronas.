@@ -863,6 +863,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--principal); }
   display: flex; align-items: center; justify-content: center;
   background: var(--principal); color: var(--destaque); font-size: 3.2rem; font-weight: 800;
 }
+.perfil-inicial.esperando { background: rgba(255, 255, 255, .08); }  /* ainda não se sabe se há foto */
 .perfil-inicial[hidden], .perfil-foto[hidden] { display: none; }
 .perfil-cabeca h2 { margin: .9rem 0 .2rem; font-size: 1.8rem; font-weight: 800; line-height: 1.15; }
 .perfil-cabeca .nota, .perfil-cabeca .veiculo-texto { margin: .2rem 0; color: var(--texto-suave); }
@@ -1720,6 +1721,7 @@ letter-spacing: -0.01em;
 }
 
 .menu-perfil {
+width: 100%;
 max-width: 600px;
 margin: 0 auto;
 padding: 20px 16px calc(104px + env(safe-area-inset-bottom));
@@ -1880,6 +1882,7 @@ outline-offset: 2px;
 outline: 2px solid #FFD23F;
 outline-offset: -2px;
 }
+.menu-perfil a.voltou-do-toque:focus-visible { outline: none; }
 
 /* AĆ§Ćµes finais: Sair e Excluir conta */
 .menu-perfil .botao-sair {

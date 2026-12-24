@@ -10,6 +10,8 @@
 <link rel="icon" href="icons/icone-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="estilo.css">
+<!-- O primeiro quadro espera o cartão e o menu (perfil-cartao.js), para a tela não piscar na volta -->
+<link rel="expect" href="#barra-baixo" blocking="render">
 </head>
 <body class="tela-viva">
 <script src="abertura.js"></script>
@@ -24,20 +26,20 @@
 
 
 <main class="menu-perfil">
-<p id="carregando" class="destaque">Carregando...</p>
+<p id="carregando" class="destaque" hidden>Carregando...</p>
 
 <!-- Cabeçalho do perfil (meu ou de outra pessoa) -->
 <section id="cartao" class="perfil-cabeca" hidden>
-  <img id="ver-foto" class="perfil-foto" src="icons/sem-foto.svg" alt="" width="120" height="120">
-  <span id="ver-inicial" class="perfil-foto perfil-inicial" aria-hidden="true" hidden></span>
+  <img id="ver-foto" class="perfil-foto" src="icons/sem-foto.svg" alt="" width="120" height="120" hidden>
+  <span id="ver-inicial" class="perfil-foto perfil-inicial esperando" aria-hidden="true"></span>
   <h2 id="ver-nome"></h2>
-  <p id="ver-nota" class="nota">Novo no app</p>
+  <p id="ver-nota" class="nota">&nbsp;</p>
   <p id="ver-bio" class="perfil-bio" hidden></p>
   <ul id="ver-preferencias" class="perfil-preferencias" hidden></ul>
   <p id="ver-veiculo" class="veiculo-texto" hidden></p>
   <p id="ver-telefone" class="veiculo-texto" hidden></p>
   <div id="ver-numeros" class="perfil-numeros" hidden>
-    <p><strong id="ver-viagens">0</strong> <span>Viagens</span></p>
+    <p><strong id="ver-viagens">–</strong> <span>Viagens</span></p>
   </div>
 </section>
 
@@ -182,6 +184,7 @@
 </div>
 
 </main>
+<script src="perfil-cartao.js"></script>
 
 
 <nav id="barra-baixo" data-ativa="perfil"></nav>

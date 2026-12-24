@@ -764,7 +764,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;          /* sem espaço, o valor desce inteiro */
+      gap: 4px 12px;
       margin-bottom: 16px;
     }
 
@@ -774,6 +775,8 @@
     }
 
     .detalhe-pag-valor {
+      white-space: nowrap;
+      margin-left: auto;
       font-size: 1.15rem;
       font-weight: 800;
       color: #FFD23F;
@@ -1266,6 +1269,7 @@
 
   <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite"></div>
 
+  <script src="voltar-ao-perfil.js"></script>
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>
   <script src="comum.js"></script>
@@ -1352,7 +1356,7 @@
     function formatarMoeda(valor) {
       if (valor == null || valor === "") return "A combinar";
       const num = Number(valor) || 0;
-      return "R$ " + num.toFixed(2).replace(".", ",");
+      return "R$\u00a0" + num.toFixed(2).replace(".", ",");
     }
 
     function formatarNota(nota) {
@@ -1724,7 +1728,7 @@
       }
       detalheBtnAvaliar.classList.toggle("oculto", !v.podeAvaliar);
 
-      detalhePagamento.textContent = "Pagamento direto entre vocês" + (v.valor != null ? " (por vaga)" : "");
+      detalhePagamento.textContent = v.valor != null && v.tipo !== "encomenda" ? "Rateio por vaga" : "Pagamento direto entre vocês";
       detalheValor.textContent = formatarMoeda(v.valor);
       detalheValor.classList.toggle("cancelada", v.status === "cancelada");
 
