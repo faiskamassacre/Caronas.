@@ -527,10 +527,20 @@ function tirarSobra() {
   const sobra = lugarNoHistorico.janela - janelas.length;
   if (sobra <= 0 || indoEmbora || largando || aoChegar) return;
   aoChegar = function () {
+    ficarNaRolagem();
     // Outra janela abriu bem nessa hora: devolve a entrada dela
     if (janelas.length > lugarNoHistorico.janela) entrarNoHistorico(Object.assign({}, history.state, { janela: janelas.length }));
   };
   history.go(-sobra);
+}
+
+// Ao recuar, o navegador volta a rolagem para onde ela estava quando a janela abriu. Este recuo é do
+// app, não da pessoa: se ela já rolou a tela depois de fechar a janela, fica onde está.
+function ficarNaRolagem() {
+  const x = scrollX, y = scrollY;
+  requestAnimationFrame(function () {
+    if (scrollX !== x || scrollY !== y) scrollTo({ left: x, top: y, behavior: 'instant' });
+  });
 }
 
 // Tela em passos. mostrar(passo) desenha o passo e devolve false se ele não vale mais
@@ -602,7 +612,7 @@ function concluirTela(semOrigem) {
 // ---------- Janela aberta: o foco fica nela ----------
 // Enquanto uma janela está aberta, a tela de trás sai do teclado e do leitor de tela ("inert"), e o
 // foco dá a volta dentro da janela. Quando ela fecha, o foco volta para o controle que a abriu.
-const presas = [];             // janelas abertas: { janela, antes }. A de cima é a última
+const presas = [];             // janelas abertas: { janela, antes, origem, reserva }. A de cima é a última
 let parados = [];              // o que está "inert" por causa da janela de cima
 let ultimoControle = null;     // o último controle usado fora das janelas
 const FOCAVEIS = 'a[href], button, input, select, textarea, [tabindex]';
@@ -628,12 +638,18 @@ function controlesDa(janela) {
     return n.tabIndex >= 0 && !n.disabled && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
   });
 }
+function aceitaFoco(controle) {
+  return controle && controle.isConnected && !controle.disabled && !controle.closest('[inert]') &&
+    controle.getClientRects().length && getComputedStyle(controle).visibility !== 'hidden';
+}
 // Devolve a função que solta. Quem chama põe o foco no controle certo da janela.
-function prenderFoco(janela) {
+// origem (opcional): devolve quem recebe o foco na volta quando o controle que abriu a janela não
+// tinha foco ou sumiu (a lista foi desenhada de novo, o item foi excluído).
+function prenderFoco(janela, origem) {
   const ativo = document.activeElement;
   const dentro = presas.some(function (p) { return p.janela.contains(ativo); });
   const presa = { janela: janela, antes: ativo && ativo !== document.body && !janela.contains(ativo) &&
-    (dentro || !ativo.closest('[aria-modal="true"]')) ? ativo : ultimoControle };
+    (dentro || !ativo.closest('[aria-modal="true"]')) ? ativo : null, origem: origem, reserva: ultimoControle };
   presas.push(presa);
   pararFundo();
   const darAVolta = function (e) {
@@ -652,12 +668,23 @@ function prenderFoco(janela) {
     presas.splice(i, 1);
     janela.removeEventListener('keydown', darAVolta);
     pararFundo();
+    // Uma janela aberta de dentro desta, que continua aberta, passa a voltar para quem abriu esta
+    presas.forEach(function (p) {
+      if (janela.contains(p.antes)) { p.antes = presa.antes; p.origem = presa.origem; p.reserva = presa.reserva; }
+    });
     // Se quem fechou já levou o foco para outro lugar, fica lá
     const agora = document.activeElement;
     if (agora && agora !== document.body && !janela.contains(agora)) return;
-    if (presa.antes && presa.antes.isConnected) presa.antes.focus({ preventScroll: true });
+    const volta = aceitaFoco(presa.antes) ? presa.antes : (presa.origem && presa.origem()) || presa.reserva;
+    if (aceitaFoco(volta)) volta.focus({ preventScroll: true });
   };
 }
+
+// Põe uma janela escrita na tela no caminho do Voltar: ele chama fechar, a mesma função do X.
+// Abrir e fechar continua sendo só trocar o aria-hidden; a entrada no histórico é por conta daqui.
+// (conversas.js chama abrirJanela por conta própria e não usa esta função.)
+const voltarFecha = new Map();   // janela -> { fechar, origem }
+function voltarFechaJanela(janela, fechar, origem) { voltarFecha.set(janela, { fechar: fechar, origem: origem }); }
 
 // As janelas que já vêm escritas na tela abrem e fecham trocando o aria-hidden
 (function vigiarJanelasDaTela() {
@@ -669,7 +696,10 @@ function prenderFoco(janela) {
     });
     janelas.forEach(function (j) {
       if (j.getAttribute('aria-hidden') !== 'false' || soltar.has(j)) return;
-      soltar.set(j, prenderFoco(j));
+      const volta = voltarFecha.get(j);
+      const fechou = volta && abrirJanela(volta.fechar);
+      const soltarFoco = prenderFoco(j, volta && volta.origem);
+      soltar.set(j, function () { if (fechou) fechou(); soltarFoco(); });
       if (j.contains(document.activeElement)) return;
       // Ela aparece aos poucos: até ficar visível, nada nela aceita foco
       (function focar(vezes) {

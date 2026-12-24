@@ -1049,9 +1049,32 @@
         }
       }
 
+      // Voltar do Android: fecha a janela de cima, sem salvar nem excluir (comum.js). O foco volta
+      // para o botão do endereço ou, se ele saiu da lista, para o que ficou no lugar.
+      var origem = {};
+      function lugarNaLista(id) {
+        return Array.from(listaOutros.querySelectorAll("[data-editar]")).findIndex(function (b) {
+          return b.getAttribute("data-editar") === id;
+        });
+      }
+      function quemAbriu() {
+        function botao(id) {
+          return Array.from(document.querySelectorAll(origem.excluir ? "[data-excluir]" : "[data-editar]")).find(function (b) {
+            return b.getAttribute(origem.excluir ? "data-excluir" : "data-editar") === id;
+          });
+        }
+        if (origem.id && botao(origem.id)) return botao(origem.id);
+        if (origem.tipo !== "outro") return listaPrincipais.children[origem.tipo === "casa" ? 0 : 1].querySelector("button");
+        var outros = listaOutros.querySelectorAll(origem.excluir ? "[data-excluir]" : "[data-editar]");
+        return (origem.lugar >= 0 && outros[Math.min(origem.lugar, outros.length - 1)]) || btnNovo;
+      }
+      voltarFechaJanela(modal, fecharModal, quemAbriu);
+      voltarFechaJanela(modalExcluir, fecharModalExcluir, quemAbriu);
+
       function abrirModal(tipo, item) {
         tipoSelecionado = tipo || "outro";
         editandoId = item ? item.id : null;
+        origem = { id: editandoId, tipo: tipoSelecionado, lugar: lugarNaLista(editandoId) };
         modalTitulo.textContent = item ? "Editar endereço" : "Adicionar endereço";
         btnSalvar.textContent = item ? "Salvar alterações" : "Salvar endereço";
 
@@ -1073,6 +1096,7 @@
         modal.setAttribute("aria-hidden", "false");
 
         setTimeout(function () {
+          if (!modal.classList.contains("aberto")) return;   // já fechou
           if (tipoSelecionado === "outro") {
             inputApelido.focus();
           } else {
@@ -1090,6 +1114,7 @@
 
       function pedirConfirmacaoExclusao(item, titulo) {
         excluindoId = item.id;
+        origem = { id: item.id, tipo: item.tipo, lugar: lugarNaLista(item.id), excluir: true };
         confirmTexto.innerHTML = 'Deseja excluir <strong>' + escaparHTML(titulo) + '</strong> dos seus endereços salvos?';
         document.body.classList.add("sem-rolagem");
         modalExcluir.classList.add("aberto");
@@ -1199,7 +1224,7 @@
       });
 
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !e.defaultPrevented) {   // já usado por um aviso aberto por cima
           if (modal.classList.contains("aberto")) fecharModal();
           if (modalExcluir.classList.contains("aberto")) fecharModalExcluir();
         }

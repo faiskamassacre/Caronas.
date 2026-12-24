@@ -1418,6 +1418,7 @@
         el.classList.add("aberto");
         el.setAttribute("aria-hidden", "false");
         prenderFoco(el);
+        entrarNoHistorico();
       }
 
       function fecharModal(id) {
@@ -1430,6 +1431,7 @@
           document.body.classList.remove("sem-rolagem");
         }
         soltarFoco();
+        tirarSobra();
       }
 
       function fecharTodosModais() {
@@ -1440,7 +1442,53 @@
         }
         document.body.classList.remove("sem-rolagem");
         soltarFoco();
+        tirarSobra();
       }
+
+      // Voltar do Android: com uma janela aberta, ele fecha a janela e a pessoa continua nesta tela.
+      // Aqui nunca há duas janelas abertas, então basta uma entrada no histórico ("janela"). É o mesmo
+      // caminho de "Voltar: um caminho só", em comum.js, que esta tela não carrega. "pos" conta as
+      // entradas da tela para a seta (voltar-ao-perfil.js).
+      var naEntrada = daJanela(history.state);   // a entrada atual é a de uma janela
+      var recuando = false;                      // o próximo popstate foi pedido por tirarSobra
+      var timerSobra = null;
+      function daJanela(estado) { return !!(estado && estado.janela); }
+      function temJanela() { return !!document.querySelector(".modal-overlay.aberto"); }
+
+      function entrarNoHistorico() {
+        clearTimeout(timerSobra);
+        if (naEntrada) return;   // aproveita a sobra da janela que acabou de fechar
+        var estado = history.state || {};
+        history.pushState(Object.assign({}, estado, { janela: 1, pos: (estado.pos || 0) + 1 }), "");
+        naEntrada = true;
+      }
+      // A janela fechou por um botão e deixou a entrada dela. Espera um pouco: pode vir outra janela.
+      function tirarSobra() {
+        clearTimeout(timerSobra);
+        if (!naEntrada || recuando) return;
+        timerSobra = setTimeout(function () {
+          if (!naEntrada || recuando || temJanela()) return;
+          recuando = true;
+          history.back();
+        }, 300);
+      }
+      window.addEventListener("popstate", function (e) {
+        var antes = naEntrada;
+        naEntrada = daJanela(e.state);
+        if (recuando) {
+          recuando = false;
+          // Se a pessoa já rolou a tela depois de fechar a janela, fica onde está
+          var y = scrollY;
+          requestAnimationFrame(function () { if (scrollY !== y) scrollTo({ top: y, behavior: "instant" }); });
+          if (temJanela()) entrarNoHistorico();   // outra janela abriu bem nessa hora
+          return;
+        }
+        if (!mesmaPessoa() || naEntrada) return;
+        if (temJanela()) fecharTodosModais();
+        else if (antes) history.back();           // era só a sobra: segue voltando
+      });
+      window.addEventListener("beforeunload", function () { clearTimeout(timerSobra); });
+      window.addEventListener("pageshow", function () { recuando = false; });
 
       // Janela aberta: a tela de trás sai do teclado e do leitor de tela, e o Tab dá a volta dentro
       // da janela. Ao fechar, o foco volta para quem abriu. Esta tela não carrega o comum.js, porque
@@ -1686,7 +1734,7 @@
         erroRelato.classList.remove("visivel");
         mostrarLimpar("form-relato", relatoDetalhes);
         abrirModal("modal-relato");
-        setTimeout(function () { relatoDetalhes.focus(); }, 140);
+        setTimeout(function () { if (relatoDetalhes.closest(".aberto")) relatoDetalhes.focus(); }, 140);
       });
 
       function abrirEmergencia(ev) {
@@ -1708,7 +1756,7 @@
         erroMensagem.classList.remove("visivel");
         mostrarLimpar("form-mensagem", msgTexto);
         abrirModal("modal-mensagem");
-        setTimeout(function () { msgTexto.focus(); }, 140);
+        setTimeout(function () { if (msgTexto.closest(".aberto")) msgTexto.focus(); }, 140);
       });
 
       btnVerProtocolos.addEventListener("click", function () {

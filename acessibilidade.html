@@ -1236,6 +1236,7 @@
         })(chipsApoio[k]);
       }
 
+      voltarFechaJanela(modalPrevia, fecharModalPrevia);   // Voltar do Android (comum.js)
       btnAbrirPrevia.addEventListener("click", abrirModalPrevia);
       btnFecharPrevia.addEventListener("click", fecharModalPrevia);
       btnEntendiPrevia.addEventListener("click", fecharModalPrevia);
@@ -1258,7 +1259,7 @@
       $("btn-concluir").addEventListener("click", function () { concluirTela("perfil.html"); });
 
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && modalPrevia.classList.contains("aberto")) {
+        if (e.key === "Escape" && !e.defaultPrevented && modalPrevia.classList.contains("aberto")) {
           fecharModalPrevia();
         }
       });
