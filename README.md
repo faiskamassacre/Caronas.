@@ -59,6 +59,7 @@ Feito como PWA: HTML, CSS e JavaScript simples, sem framework e sem compilação
 | `banco/39-publicar-e-aceitar.sql` | Publicar de novo depois de a internet cair não repete a viagem; aceitar confere o valor que a pessoa viu; avisos com trecho e total. **Antes** da v78, com cópia do banco conferida. Para desfazer, `39-voltar.sql` (os números de envio ficam guardados) |
 | `banco/40-aviso-de-recusa.sql` | O aviso de recusa diz quem não aceitou, o trecho e a data, e leva ao pedido. Depois do 39, com cópia do banco conferida; a v78 e a v79 funcionam com e sem ele. Para desfazer, `40-voltar.sql` |
 | `banco/41-mensagens-nao-lidas.sql` | Quantas mensagens cada pessoa ainda não leu em cada conversa, contadas pelo banco, e o aviso ao vivo para a lista. Depois do 40 e **antes** da v81, com cópia do banco conferida. Rode primeiro `41-previa.sql`, que só mostra como as conversas atuais vão começar. A v80 funciona com ele; a v81 funciona sem ele, sem os números. Para desfazer, `41-voltar.sql` (as leituras ficam guardadas) |
+| `banco/42-limite-de-mensagens.sql` | Até 40 mensagens em 5 minutos por pessoa, somando todas as conversas, e quanto falta quando recusa. Depois do 41 e **antes** da v82, com cópia do banco conferida. Rode primeiro `42-previa.sql` e, no fim, `42-conferir.sql` (os dois só leem). A v81 funciona com ele; a v82 funciona sem ele, com o limite antigo e sem a contagem. Para desfazer, `42-voltar.sql`. Não rode de novo o 18 nem o 24 depois dele: o limite antigo voltaria |
 | `supabase/functions/limpar-fotos/index.ts` | Função do Supabase que apaga as fotos que ficaram sem dono |
 | `teste-banco.html` | Confere o que um estranho, sem login, consegue ver |
 
@@ -210,4 +211,5 @@ where id = (select id from auth.users where email = 'SEU-EMAIL@gmail.com');
 - [x] Uma publicação por envio, confirmação com o total e avisos completos (rode `banco/39-publicar-e-aceitar.sql` antes do merge)
 - [x] Voltar passo a passo, retomar a ação depois de entrar e recusa explicada (rode `banco/40-aviso-de-recusa.sql`; o app funciona antes dele, com o aviso antigo)
 - [x] Última mensagem e total de não lidas na hora, na lista e no menu (rode `banco/41-mensagens-nao-lidas.sql` antes do merge)
+- [x] Limite de 40 mensagens em 5 minutos com contagem, rascunhos e volta da viagem direto ao ponto da conversa (rode `banco/42-limite-de-mensagens.sql` antes do merge)
 - [x] Privacidade revista e limpeza de 12 meses (rode `banco/35-previa.sql` e depois `banco/35-limpeza-12-meses.sql`; fica desligada até você decidir)

@@ -1138,7 +1138,43 @@
     .msg-bloco.enviando { opacity: .6; }
     .chip-rapido:disabled, .btn-enviar:disabled { opacity: .5; }
     .aviso-caixa { font-family: inherit; }
+
+    /* Abrindo direto uma conversa (voltar da viagem, notificação): o chat cobre a tela desde o
+       primeiro quadro, com um desenho neutro até os dados chegarem. A lista nem aparece. */
+    .abrindo-conversa .tela-lista { visibility: hidden; }
+    .abrindo-conversa .tela-chat { transform: none; opacity: 1; pointer-events: auto; }
+    .abrindo-conversa .tela-chat { transition: none; }
+    .abrindo-conversa #chat-avatar-wrap, .abrindo-conversa #btn-ligar-contato, .abrindo-conversa .chat-banner-viagem,
+    .abrindo-conversa .chat-rodape-inner { visibility: hidden; }
+    .abrindo-conversa .chat-pessoa-info > div { width: 65%; border-radius: 6px; background: #1E1E23; color: transparent; }
+    .abrindo-conversa .chat-pessoa-info > div * { visibility: hidden; }
+    .chat-esqueleto { display: none; max-width: 560px; margin: 0 auto; flex-direction: column; gap: 14px; }
+    .abrindo-conversa .chat-esqueleto, .abrindo-mensagens .chat-esqueleto { display: flex; }
+    .chat-esqueleto span { width: 58%; height: 44px; border-radius: 18px; background: #18181C; }
+    .chat-esqueleto span:nth-child(even) { align-self: flex-end; width: 44%; background: #211E12; }
+    .abrindo-mensagens .chat-mensagens-inner { visibility: hidden; }
+
+    .limite-envio {
+      margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: #2a2410; color: #ffe08a;
+      border: 1px solid #5a4a12; font-size: 0.88rem; line-height: 1.45;
+    }
+    .limite-envio strong { color: #ffffff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .nao-enviadas { max-height: 32vh; overflow-y: auto; }
+    .nao-enviada { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: #1c1c1f; font-size: 0.88rem; line-height: 1.45; }
+    .nao-enviada p { margin: 0 0 8px; color: #d6d6da; overflow-wrap: anywhere; }
+    .nao-enviada .chip-rapido { min-height: 40px; margin-right: 8px; }
+    .btn-icone-input:disabled, .item-acao-modal:disabled { opacity: .5; }
+    /* Tela baixa (celular deitado, teclado aberto): o recado não pode empurrar o campo para fora */
+    @media (max-height: 660px) {
+      .com-recado .chat-banner-viagem, .com-recado .chips-rapidos { display: none; }
+      .limite-envio, .nao-enviada { padding: 6px 12px; }
+      .nao-enviadas { max-height: 96px; }
+    }
   </style>
+  <script>
+    // Antes de a tela ser desenhada: o endereço já diz se é para abrir uma conversa
+    if (/[?&]reserva=[1-9]/.test(location.search)) document.documentElement.classList.add('abrindo-conversa');
+  </script>
 </head>
 <body class="tela-viva">
   <!-- ==========================================================
@@ -1217,8 +1253,8 @@
         <div class="avatar-wrap pequeno" id="chat-avatar-wrap"></div>
 
         <div class="chat-pessoa-info">
-          <div class="chat-pessoa-nome" id="chat-nome">Nome</div>
-          <div class="chat-pessoa-rota" id="chat-subtitulo">Motorista · Origem → Destino</div>
+          <div class="chat-pessoa-nome" id="chat-nome">&nbsp;</div>
+          <div class="chat-pessoa-rota" id="chat-subtitulo">&nbsp;</div>
         </div>
 
         <button type="button" class="btn-circulo dourado" id="btn-ligar-contato" aria-label="Opções de contato">
@@ -1251,7 +1287,9 @@
       </div>
     </div>
 
+    <p class="so-leitor" id="abrindo-aviso" role="status"></p>
     <div class="chat-mensagens" id="chat-mensagens">
+      <div class="chat-esqueleto" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
       <button type="button" class="chip-rapido ver-anteriores" id="ver-anteriores" hidden>Ver mensagens anteriores</button>
       <div class="chat-mensagens-inner" id="chat-mensagens-inner" aria-live="polite"></div>
     </div>
@@ -1260,6 +1298,11 @@
       <button type="button" class="novas-abaixo" id="novas-abaixo" aria-live="polite" hidden></button>
       <div class="chat-rodape-inner">
         <p class="chat-fechada chat-restrita oculto" id="chat-restrita" role="status"></p>
+        <div class="nao-enviadas" id="nao-enviadas"></div>
+        <p class="limite-envio" id="limite-envio" hidden>
+          <span id="limite-frase"></span> <span aria-hidden="true">Pode enviar de novo em <strong id="limite-relogio"></strong></span>
+        </p>
+        <p class="so-leitor" id="limite-leitor" role="status"></p>
         <div class="chips-rapidos" aria-label="Respostas rápidas">
           <button type="button" class="chip-rapido" data-rapida="Tô a caminho!">Tô a caminho</button>
           <button type="button" class="chip-rapido" data-rapida="Cheguei no ponto de encontro.">Cheguei no ponto</button>

@@ -363,8 +363,15 @@ async function encerrarConta() {
 // Apaga os dados do banco guardados para uso sem sinal (ao sair ou trocar de conta)
 const DADOS_SEM_SINAL = 'caronas-dados-2';  // o mesmo nome do sw.js
 const DADOS_ATE_V74 = 'caronas-dados';      // não dizia de que conta era cada resposta
+const RASCUNHOS = 'lite_rascunhos_';               // + número da conta
+const LUGAR_NA_CONVERSA = 'lite_lugar_na_conversa'; // onde a pessoa estava lendo, só nesta aba
 async function apagarDadosGuardados() {
   const valendo = ninguemEntrouDepois();
+  // O que a pessoa escreveu e não enviou nas conversas (conversas.js)
+  if (contaDaTela && contaDoAparelho() !== contaDaTela) {
+    localStorage.removeItem(RASCUNHOS + contaDaTela);
+    sessionStorage.removeItem(LUGAR_NA_CONVERSA);
+  }
   try {
     if (window.caches) {
       // Apaga tudo de uma vez, porque a tela pode estar fechando
