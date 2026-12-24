@@ -338,6 +338,7 @@ async function encerrarConta() {
   saindo = true;
   esquecerDestino(true);
   avisarSaida();
+  banco.removeAllChannels().catch(function (erro) { console.log(erro); });  // nada mais chega ao vivo para esta conta
   let confirmou = false;
   const valendo = ninguemEntrouDepois();
   const avisos = Promise.all([esquecerContaParaUsoSemSinal(), desligarAvisosNoCelular(), fecharNotificacoes()]);
@@ -826,6 +827,8 @@ function comIcone(elemento, nome, texto) {
 }
 
 // ---------- Barra de baixo (Início, Viagens, Perfil) ----------
+let bolinhasMarcadas = null;   // usadas por atualizarBolinhas, que a barra já chama ao ser montada
+let ultimasBolinhas = 0;
 // A tela só precisa ter <nav id="barra-baixo" data-ativa="inicio"></nav>.
 (function montarBarraDeBaixo() {
   const lugar = document.getElementById('barra-baixo');
@@ -841,7 +844,7 @@ const iconesBarra = {
     ['inicio', './', 'Início', ''],
     ['viagens', 'minhas-viagens.html', 'Viagens', 'contador-reservas'],
     ['mural', 'mural.html', 'Mural', ''],
-    ['conversas', 'conversas.html', 'Mensagens', ''],
+    ['conversas', 'conversas.html', 'Mensagens', 'contador-conversas'],
     ['perfil', 'perfil.html', 'Perfil', 'contador-perfil']
   ];
   lugar.className = 'barra-baixo';
@@ -856,30 +859,193 @@ const iconesBarra = {
   atualizarBolinhas();
 })();
 
-// Bolinhas com número: no ícone do Perfil (avisos não lidos) e,
-// dentro do Perfil, nos botões Conversas e Notificações.
-async function atualizarBolinhas() {
+// Bolinhas com número no menu: reservas esperando em Viagens, mensagens não lidas em Mensagens
+// e avisos não lidos em Perfil. Vários pedidos seguidos (uma rajada de avisos) viram um só.
+function atualizarBolinhas() {
+  if (!bolinhasMarcadas) {
+    bolinhasMarcadas = new Promise(function (resolver) {
+      setTimeout(resolver, Math.max(0, ultimasBolinhas + 1000 - Date.now()));
+    }).then(function () {
+      bolinhasMarcadas = null;
+      ultimasBolinhas = Date.now();
+      return buscarBolinhas();
+    });
+  }
+  return bolinhasMarcadas;
+}
+async function buscarBolinhas() {
   try {
     const usuario = await usuarioLogado();
     if (!usuario) return;
-    const avisos = await avisosNaoLidos();
-    const r = await banco.from('aviso').select('id', { count: 'exact', head: true })
-      .eq('tipo', 'mensagem').eq('lido', false);
-    const conversas = r.error ? 0 : (r.count || 0);
-    const reservas = await reservasEsperandoMinhaResposta(usuario);
+    // Em Conversas, o total vem junto com a lista
+    if (!naoLidas.tela) conferirMensagens();
+    const [avisos, reservas] = await Promise.all([avisosNaoLidos(), reservasEsperandoMinhaResposta(usuario)]);
     preencherBolinha('contador-reservas', reservas, ' esperando por você');
     preencherBolinha('contador-perfil', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
     preencherBolinha('contador-avisos', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
-    preencherBolinha('contador-conversas', conversas, conversas === 1 ? ' conversa com mensagem nova' : ' conversas com mensagem nova');
   } catch (erro) { console.log(erro); }
 }
 
 function preencherBolinha(id, n, texto) {
   const bolinha = document.getElementById(id);
   if (!bolinha) return;
-  bolinha.textContent = n;
+  bolinha.textContent = n > 999 ? '999+' : n;
   bolinha.setAttribute('aria-label', n + texto);
   bolinha.hidden = !n;
+}
+
+// ---------- Mensagens não lidas ----------
+// O banco conta (41-mensagens-nao-lidas.sql): cada pessoa tem, em cada conversa, a última mensagem
+// que já apareceu para ela. O sino é outra coisa: marcar os avisos como lidos não mexe aqui.
+//   - ao vivo: um canal por pessoa avisa "a conversa X mudou", sem o texto
+//   - o app pergunta então só por aquela conversa, ou só pelo total, fora de Conversas
+//   - ao ligar o canal, voltar o sinal ou voltar para a tela, confere tudo: o que chegou no
+//     intervalo não se perde
+// Os pedidos vão um de cada vez. Assim, uma resposta antiga nunca chega depois de uma mais nova.
+const naoLidas = {
+  total: null,           // null: ainda não sabe. Nunca mostra zero sem saber
+  marca: null,           // muda quando qualquer conversa muda
+  velho: false,          // sem resposta do banco agora: é o último número que se sabe
+  semContagem: false,    // o banco ainda não tem o script 41
+  aoVivo: false,         // o canal está recebendo
+  tela: null             // conversas.js: { mudou(linha), conferiu(resposta), aberta() }
+};
+let filaDeMensagens = Promise.resolve();
+function naFilaDeMensagens(fazer) {
+  const vez = filaDeMensagens.then(fazer);
+  filaDeMensagens = vez.catch(function () {});
+  return vez;
+}
+
+// Só dentro da fila. Devolve a resposta, ou null se o banco ainda não tem o script 41.
+async function pedirMensagens(funcao, valores, gravar) {
+  const consulta = banco.rpc(funcao, valores || {}, { get: !gravar });
+  // As leituras já têm limite de tempo. Marcar como lida também precisa: um pedido pendurado
+  // seguraria a fila, e repetir a marcação não faz mal.
+  const limite = new AbortController();
+  const fim = gravar && setTimeout(function () { limite.abort(); }, LIMITE_DA_LEITURA);
+  if (gravar) consulta.abortSignal(limite.signal);
+  const { data, error } = await (gravar ? consulta : lerDoBancoAgora(consulta));
+  clearTimeout(fim);
+  naoLidas.semContagem = !!error && error.code === 'PGRST202';
+  if (naoLidas.semContagem) {
+    naoLidas.total = null;
+    mostrarTotalDeMensagens();
+    return null;
+  }
+  if (error) { naoLidas.velho = true; mostrarTotalDeMensagens(); throw error; }
+  if (!conferirConta()) throw new Error('A conta mudou neste aparelho.');
+  naoLidas.total = data.total;
+  naoLidas.velho = false;
+  mostrarTotalDeMensagens();
+  guardarNaCaixa('total-de-mensagens', data.total);
+  ouvirConversas();
+  return data;
+}
+
+function rotuloDeNaoLidas(n) { return n === 1 ? ' mensagem não lida' : ' mensagens não lidas'; }
+function mostrarTotalDeMensagens() {
+  const n = naoLidas.total || 0;
+  preencherBolinha('contador-conversas', n, rotuloDeNaoLidas(n) + (naoLidas.velho ? ', sem atualização agora' : ''));
+}
+
+let conferenciaMarcada = null;
+let ultimaConferencia = 0;
+function conferirMensagens() {
+  if (!conferenciaMarcada) {
+    conferenciaMarcada = naFilaDeMensagens(async function () {
+      // Numa rajada, espera um pouco e pergunta uma vez por várias mensagens
+      await new Promise(function (r) { setTimeout(r, Math.max(0, ultimaConferencia + 300 - Date.now())); });
+      conferenciaMarcada = null;
+      ultimaConferencia = Date.now();
+      if (!contaDaTela || saindo) return;
+      const data = await pedirMensagens('minhas_nao_lidas');
+      if (data && naoLidas.tela) naoLidas.tela.conferiu(data);
+    }).catch(async function (erro) {
+      console.log(erro);
+      if (naoLidas.total !== null || naoLidas.semContagem) return;
+      // Nada confirmado nesta tela ainda: mostra o último número que este aparelho recebeu
+      const guardado = await lerDaCaixa('total-de-mensagens');
+      if (guardado === null || naoLidas.total !== null) return;
+      naoLidas.total = guardado;
+      mostrarTotalDeMensagens();
+    });
+  }
+  return conferenciaMarcada;
+}
+
+let canalDeConversas = null;
+function ouvirConversas() {
+  if (canalDeConversas || !contaDaTela || !banco.channel) return;
+  const mudou = function (recado) {
+    naoLidas.aoVivo = true;
+    if (document.hidden || !recado.new || !conferirConta()) return;  // escondida, confere tudo quando voltar
+    if (naoLidas.tela) naoLidas.tela.mudou(recado.new);
+    // Leu tudo em outro aparelho: o aviso dessa conversa também saiu do sino
+    else if (recado.new.lida_ate >= recado.new.ultima) atualizarBolinhas();
+    else conferirMensagens();
+  };
+  const filtro = { schema: 'public', table: 'leitura_conversa', filter: 'pessoa=eq.' + contaDaTela };
+  try {
+    // Canal separado do de avisos: se este falhar, os avisos continuam chegando
+    canalDeConversas = banco.channel('conversas-' + contaDaTela)
+      .on('postgres_changes', Object.assign({ event: 'INSERT' }, filtro), mudou)
+      .on('postgres_changes', Object.assign({ event: 'UPDATE' }, filtro), mudou)
+      // "SUBSCRIBED" chega antes de o banco começar a mandar. Só este recado diz que começou.
+      .on('system', {}, function (recado) {
+        naoLidas.aoVivo = recado.status === 'ok';
+        if (naoLidas.aoVivo) conferirMensagens();
+      })
+      .subscribe(function (situacao) { if (situacao !== 'SUBSCRIBED') naoLidas.aoVivo = false; });
+    // Depois de uma queda, a biblioteca liga de novo sozinha. Aqui só se percebe mais cedo.
+    banco.realtime.onHeartbeat(function (situacao) {
+      if (situacao === 'timeout' || situacao === 'disconnected') naoLidas.aoVivo = false;
+    });
+  } catch (erro) { console.log(erro); }
+}
+
+(function vigiarMensagens() {
+  if (!document.getElementById('barra-baixo')) return;
+  let escondidaEm = 0;
+  function voltou() {
+    if (document.hidden) { escondidaEm = Date.now(); return; }
+    if (!navigator.onLine || !conferirConta()) return;
+    // O aparelho pode ter derrubado a ligação enquanto a tela estava escondida ou sem sinal
+    if (canalDeConversas && !banco.realtime.isConnected()) banco.realtime.connect();
+    else if (canalDeConversas && Date.now() - escondidaEm > 10000) banco.realtime.sendHeartbeat();
+    conferirMensagens();
+  }
+  document.addEventListener('visibilitychange', voltou);
+  window.addEventListener('online', voltou);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) voltou(); });
+  window.addEventListener('offline', function () { naoLidas.aoVivo = false; naoLidas.velho = true; mostrarTotalDeMensagens(); });
+  // Garantia: com o canal ligado, uma pergunta pequena por minuto em Conversas, e nenhuma nas
+  // outras telas. Sem ele, a cada 20 segundos em Conversas e a cada minuto nas outras.
+  let batidas = 0;
+  setInterval(function () {
+    batidas++;
+    if (document.hidden || !navigator.onLine || naoLidas.semContagem || !contaDaTela) return;
+    if (naoLidas.tela ? !naoLidas.aoVivo || batidas % 3 === 0 : !naoLidas.aoVivo && batidas % 3 === 0) conferirMensagens();
+  }, 20000);
+})();
+
+// Última resposta certa, para mostrar sem internet. Fica na caixa que o app apaga quando a
+// pessoa sai, com o número da conta: nunca serve para outra.
+function enderecoNaCaixa(nome) { return PASTA_DO_APP + nome + '?conta-do-aparelho=' + contaDaTela; }
+async function guardarNaCaixa(nome, dados) {
+  try {
+    if (!window.caches || !contaDaTela) return;
+    const caixa = await caches.open(DADOS_SEM_SINAL);
+    if (saindo || contaDoAparelho() !== contaDaTela) return;
+    await caixa.put(enderecoNaCaixa(nome), new Response(JSON.stringify(dados)));
+    if (saindo || contaDoAparelho() !== contaDaTela) await caixa.delete(enderecoNaCaixa(nome));  // saiu nesse meio-tempo
+  } catch (erro) { console.log(erro); }
+}
+async function lerDaCaixa(nome) {
+  try {
+    const guardado = window.caches && await caches.match(enderecoNaCaixa(nome), { cacheName: DADOS_SEM_SINAL });
+    return guardado && conferirConta() ? await guardado.json() : null;
+  } catch (erro) { console.log(erro); return null; }
 }
 
 // ---------- Faixa "Sem internet" ----------
@@ -2051,8 +2217,8 @@ function ouvirAvisos(usuario, aoChegar) {
 
 function mostrarFaixaDeAviso(aviso) {
   // Na conversa aberta, a mensagem nova já aparece na tela
-  if (aviso.link && location.pathname.endsWith('/' + aviso.link.split('?')[0]) &&
-      location.search === '?' + (aviso.link.split('?')[1] || '')) return;
+  const reserva = aviso.tipo === 'mensagem' && Number((/[?&]reserva=(\d+)/.exec(aviso.link || '') || [])[1]);
+  if (reserva && naoLidas.tela && naoLidas.tela.aberta() === reserva && !document.hidden) return;
   const velha = document.getElementById('faixa-aviso-novo');
   if (velha) velha.remove();
   const faixa = document.createElement('a');
