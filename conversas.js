@@ -48,6 +48,7 @@ if (chegando) {
     if (!eu) return;
     lugares = await carregarLugares();
     await carregarLista();
+    lerRascunhos();   // tira do aparelho os vencidos de qualquer conversa
     apagarFotosSobrando().catch(function (e) { console.log(e); });
     if (chegando) await abrirConversa(chegando, true, lugarGuardado);
     setInterval(function () {
@@ -467,7 +468,7 @@ async function abrirConversa(idDaReserva, semHistorico, lugar) {
     else await mostrarAviso('Não consegui abrir', 'Não deu para carregar essa conversa agora. Tente de novo quando a internet melhorar.');
     return;
   }
-  if (visita) { mandarLeitura(visita, true); guardarRascunho(); }
+  if (visita) mandarLeitura(visita, true);
   aberta = c;
   // Tudo desta abertura fica junto: uma resposta atrasada da conversa anterior não entra nesta
   visita = { c: c, vistas: new Set(), enviada: 0, base: 0, fila: Promise.resolve(), busca: null, outraVez: false,
@@ -491,8 +492,7 @@ async function abrirConversa(idDaReserva, semHistorico, lugar) {
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
-  $('input-mensagem').value = lerRascunho(c.reserva.id).texto;
-  mostrarNaoEnviadas();
+  mostrarRascunho();
   mostrarLimite();
   if (chegando) {
     // Já se sabe de quem é a conversa; faltam as mensagens
@@ -527,7 +527,6 @@ function fecharConversa(semHistorico) {
   if (!aberta) return;
   if (canal) { try { banco.removeChannel(canal); } catch (e) { console.log(e); } canal = null; }
   mandarLeitura(visita, true);   // o que ela viu até aqui
-  guardarRascunho();
   aberta = null;
   visita = null;
   largarAbertura();
@@ -1310,26 +1309,59 @@ function atualizarBotoesDeEnvio() {
 //   texto:  o que está no campo
 //   presas: mensagens que não foram, quando o campo já tinha outra coisa escrita, e as que estão a
 //           caminho ("tela" diz de qual tela saíram, para reconhecer um envio que ficou pela metade)
+//   em:     quando o texto foi escrito ou mudou. Cada mensagem presa tem o seu.
+// Com 30 dias completos, o conteúdo vence: some do aparelho na primeira leitura e não aparece mais. Só
+// escrever ou enviar conta prazo novo; abrir, sair ou recarregar a conversa não renova nada.
 const CHAVE_DOS_RASCUNHOS = RASCUNHOS + contaDaTela;
 const ESTA_TELA = numeroDoEnvio();
 const VALIDADE_DO_RASCUNHO = 30 * 86400000;
+let noCampo = { texto: '', em: 0 };   // o rascunho que está no campo, como foi guardado
 
+function venceu(em) { return !(Date.now() - em < VALIDADE_DO_RASCUNHO); }   // sem data também é vencido
+
+// Toda leitura passa por aqui: os vencidos, de qualquer conversa, saem do aparelho antes de serem usados
 function lerRascunhos() {
-  try { return JSON.parse(localStorage.getItem(CHAVE_DOS_RASCUNHOS) || '{}') || {}; }
-  catch (erro) { console.log(erro); return {}; }
+  let guardado = null;
+  let todos = {};
+  try {
+    guardado = localStorage.getItem(CHAVE_DOS_RASCUNHOS);
+    todos = JSON.parse(guardado || '{}') || {};
+  } catch (erro) { console.log(erro); }
+  const agora = Date.now();
+  const validos = {};
+  Object.keys(todos).forEach(function (k) {
+    const r = todos[k] || {};
+    const texto = venceu(r.em) ? '' : r.texto || '';
+    // Data no futuro: o relógio do aparelho estava adiantado. O prazo conta a partir de agora.
+    const presas = (r.presas || []).map(function (p) {
+      return Object.assign({}, p, { em: Math.min(p.em || r.em, agora) });
+    }).filter(function (p) { return !venceu(p.em); });
+    if (texto || presas.length) validos[k] = { texto: texto, presas: presas, em: texto ? Math.min(r.em, agora) : 0 };
+  });
+  if (guardado && JSON.stringify(validos) !== guardado) gravarRascunhos(validos);
+  return validos;
 }
-function lerRascunho(reserva) { return Object.assign({ texto: '', presas: [] }, lerRascunhos()[reserva]); }
+function gravarRascunhos(todos) {
+  try {
+    if (Object.keys(todos).length) localStorage.setItem(CHAVE_DOS_RASCUNHOS, JSON.stringify(todos));
+    else localStorage.removeItem(CHAVE_DOS_RASCUNHOS);
+  } catch (erro) { console.log(erro); }
+}
+function lerRascunho(reserva) { return lerRascunhos()[reserva] || { texto: '', presas: [], em: 0 }; }
 function mudarRascunho(reserva, mudar) {
   if (saindo || !conferirConta()) return;
   const todos = lerRascunhos();
-  const r = Object.assign({ texto: '', presas: [] }, todos[reserva]);
+  const r = todos[reserva] || { texto: '', presas: [], em: 0 };
+  const antes = r.texto;
   mudar(r);
-  r.em = Date.now();
+  if (r.texto !== antes) {
+    r.em = r.texto ? Date.now() : 0;
+    if (aberta && aberta.reserva.id === reserva) noCampo = { texto: r.texto, em: r.em };
+  }
+  r.presas.forEach(function (p) { if (!p.em) p.em = Date.now(); });
   todos[reserva] = r;
-  Object.keys(todos).forEach(function (k) {
-    if ((!todos[k].texto && !todos[k].presas.length) || !(todos[k].em > Date.now() - VALIDADE_DO_RASCUNHO)) delete todos[k];
-  });
-  try { localStorage.setItem(CHAVE_DOS_RASCUNHOS, JSON.stringify(todos)); } catch (erro) { console.log(erro); }
+  if (!r.texto && !r.presas.length) delete todos[reserva];
+  gravarRascunhos(todos);
 }
 function guardarRascunho() {
   if (!aberta) return;
@@ -1338,9 +1370,30 @@ function guardarRascunho() {
 }
 $('input-mensagem').addEventListener('input', guardarRascunho);
 
+function mostrarRascunho() {
+  const r = lerRascunho(aberta.reserva.id);
+  noCampo = { texto: r.texto, em: r.em };
+  $('input-mensagem').value = r.texto;
+  mostrarNaoEnviadas();
+}
+
+// A tela ficou aberta até o prazo acabar: o que venceu sai dela também
+function tirarVencidosDaTela() {
+  if (!aberta) return;
+  const r = lerRascunho(aberta.reserva.id);
+  if (noCampo.texto && r.texto !== noCampo.texto && venceu(noCampo.em)) {
+    if ($('input-mensagem').value === noCampo.texto) $('input-mensagem').value = '';
+    noCampo = { texto: '', em: 0 };
+  }
+  mostrarNaoEnviadas();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) tirarVencidosDaTela(); });
+window.addEventListener('pageshow', tirarVencidosDaTela);
+
 // Não foi enviada: volta para o campo, se ele está vazio. Se a pessoa já escrevia outra, fica logo acima dele.
 function devolverTexto(reserva, texto) {
   const naTelaAgora = aberta && aberta.reserva.id === reserva;
+  if (naTelaAgora) tirarVencidosDaTela();
   mudarRascunho(reserva, function (r) {
     if (naTelaAgora) r.texto = $('input-mensagem').value;
     if (r.texto.trim()) r.presas.push({ id: numeroDoEnvio(), texto: texto });
@@ -1365,7 +1418,13 @@ function mostrarNaoEnviadas() {
       mudarRascunho(reserva, function (r) { r.presas = r.presas.filter(function (x) { return x.id !== p.id; }); });
       mostrarNaoEnviadas();
     };
-    [['Enviar', function () { if (enviando.has(reserva) || faltaParaEnviar()) return; tirar(); enviarTexto(reserva, p.texto); }], ['Apagar', tirar]].forEach(function (b) {
+    [['Enviar', function () {
+      if (enviando.has(reserva) || faltaParaEnviar()) return;
+      const vale = lerRascunho(reserva).presas.some(function (x) { return x.id === p.id; });
+      if (!vale) { tirarVencidosDaTela(); return; }   // venceu com a tela aberta
+      tirar();
+      enviarTexto(reserva, p.texto);
+    }], ['Apagar', tirar]].forEach(function (b) {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'chip-rapido';
