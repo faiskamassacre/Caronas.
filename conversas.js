@@ -814,6 +814,8 @@ async function trazerSeguintes() {
       if (data.length) buscadoAte = data[data.length - 1].id;
       temSeguintes = data.length === PAGINA_DE_MENSAGENS;
       mostrarMensagens(data);
+      // O fim era só o do trecho: a tela fica onde a pessoa está lendo, sem pular as que chegaram agora
+      if (data.length) estavaNoFim = false;
       aliviarMemoria(true);
       anotarVistas();
     });
