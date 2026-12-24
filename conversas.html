@@ -1121,6 +1121,15 @@
     .conversa-rota-linha, .chat-pessoa-rota, .banner-rota-titulo { align-items: flex-start; }
     .conversa-rota-linha svg, .chat-pessoa-rota svg, .banner-rota-titulo svg { flex-shrink: 0; margin-top: .15em; }
     .ver-viagem-fechada { width: 100%; text-align: center; }
+    .lista-parada { color: #E3C978; font-size: 0.86rem; line-height: 1.6; text-align: center; margin: 0 0 14px; }
+    .mais-conversas, .ver-anteriores { display: block; margin: 14px auto; min-height: 44px; }
+    .novas-abaixo {
+      position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
+      min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--accent); color: #111111;
+      font-family: inherit; font-size: 0.86rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+    .lista-parada[hidden], .mais-conversas[hidden], .ver-anteriores[hidden], .novas-abaixo[hidden] { display: none; }
     .carregando-lista { color: #9a9aa0; text-align: center; margin: 24px 0; }
     .avatar-circulo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
     .chat-fechada { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: #1c1c1f; color: #d6d6da; font-size: 14px; text-align: center; }
@@ -1179,7 +1188,10 @@
       </div>
 
       <p class="carregando-lista" id="carregando" role="status">Carregando...</p>
+      <p class="lista-parada" id="lista-parada" role="status" hidden>Não consegui atualizar. Pode haver mensagem mais nova.
+        <button type="button" class="chip-rapido" id="tentar-lista">Tentar de novo</button></p>
       <section class="lista-conversas" id="lista-conversas" aria-label="Lista de conversas"></section>
+      <button type="button" class="chip-rapido mais-conversas" id="mais-conversas" hidden>Mostrar mais conversas</button>
 
       <div class="estado-vazio oculto" id="estado-vazio">
         <h3>Nenhuma conversa encontrada</h3>
@@ -1240,10 +1252,12 @@
     </div>
 
     <div class="chat-mensagens" id="chat-mensagens">
+      <button type="button" class="chip-rapido ver-anteriores" id="ver-anteriores" hidden>Ver mensagens anteriores</button>
       <div class="chat-mensagens-inner" id="chat-mensagens-inner" aria-live="polite"></div>
     </div>
 
     <footer class="chat-rodape">
+      <button type="button" class="novas-abaixo" id="novas-abaixo" aria-live="polite" hidden></button>
       <div class="chat-rodape-inner">
         <p class="chat-fechada chat-restrita oculto" id="chat-restrita" role="status"></p>
         <div class="chips-rapidos" aria-label="Respostas rápidas">
