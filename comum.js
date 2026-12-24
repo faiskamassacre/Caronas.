@@ -282,13 +282,45 @@ function bancoPreparado() {
 
 // Devolve o perfil do usuário logado, ou null se ainda não fez o cadastro.
 // Os campos internos (moderador, suspensão, datas) só vêm para a própria pessoa.
-async function meuPerfil(usuario) {
-  const consulta = await bancoPreparado()
+// agora: não aceita o que o sw.js guardou para uso sem sinal.
+async function meuPerfil(usuario, agora) {
+  const consulta = (await bancoPreparado()
     ? banco.rpc('meu_perfil', {}, { get: true })
-    : banco.from('perfil').select('*');
-  const { data, error } = await consulta.eq('id', usuario.id).maybeSingle();
+    : banco.from('perfil').select('*')).eq('id', usuario.id).maybeSingle();
+  const { data, error } = await (agora ? lerDoBancoAgora(consulta) : consulta);
   if (error) throw error;
   return data;
+}
+
+// O Perfil guarda nesta aba um retrato do cartão (perfil-cartao.js). Uma edição confirmada pelo
+// banco entra nele na hora; o Perfil confere depois, sem aceitar resposta antiga.
+function lerRetratoDoPerfil() {
+  try {
+    const r = JSON.parse(sessionStorage.getItem(RETRATO_DO_PERFIL_GUARDADO) || 'null');
+    return r && r.entrada === entradaDaTela ? r : null;
+  } catch (erro) { console.log(erro); return null; }
+}
+function guardarRetratoDoPerfil(cartao, editado) {
+  if (largando || !entradaDaTela || entradaDoAparelho() !== entradaDaTela) return;
+  try {
+    sessionStorage.setItem(RETRATO_DO_PERFIL_GUARDADO, JSON.stringify({
+      entrada: entradaDaTela, ondeEstaOLogin: CHAVE_DO_LOGIN, em: Date.now(), editado: !!editado, cartao: cartao }));
+  } catch (erro) { console.log(erro); sessionStorage.removeItem(RETRATO_DO_PERFIL_GUARDADO); }
+}
+function anotarEdicaoDoPerfil(mudou) {
+  const r = lerRetratoDoPerfil();
+  if (r) guardarRetratoDoPerfil(Object.assign(r.cartao, mudou), true);
+}
+function textosDoApoio(apoio) { return (apoio || []).map(function (a) { return NOMES_APOIO[a]; }).filter(Boolean); }
+function textosDoSom(som) { return [NOMES_SOM[som]].filter(Boolean); }
+// A foto em 240 px, para caber no retrato. Foto de outro site (conta Google): fica o endereço dela
+function fotinhaDaFoto(img, foto) {
+  if (/^https:/.test(foto) && !fotoDoApp(foto)) return foto;
+  const tela = document.createElement('canvas');
+  tela.width = tela.height = 240;
+  const lado = Math.min(img.naturalWidth, img.naturalHeight);
+  tela.getContext('2d').drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 240, 240);
+  return tela.toDataURL('image/jpeg', 0.8);
 }
 
 // O que aparece no perfil de outra pessoa
@@ -297,14 +329,14 @@ const CAMPOS_PUBLICOS_DO_PERFIL = 'id, nome, foto, bio, apoio, som_no_carro';
 // Manda para a tela de entrar se não estiver logado,
 // e para o cadastro se ainda não tiver perfil.
 // Devolve { usuario, perfil }.
-async function exigirCadastro() {
+async function exigirCadastro(agora) {
   const usuario = await usuarioDaTela();
   if (!usuario) { irParaEntrar(); return null; }
   const envios = await enviarPreferenciasDoPerfil(usuario.id);
   if (Object.values(envios).includes('recusada')) {
     mostrarAviso('Não foi possível salvar', 'Uma escolha que você fez para o seu perfil não foi aceita. Confira em Acessibilidade e em Multimídia.');
   }
-  const perfil = await meuPerfil(usuario);
+  const perfil = await meuPerfil(usuario, agora);
   if (!perfil) { irParaCadastro(); return null; }
   if (perfil.suspenso) {
     await encerrarConta();
@@ -366,6 +398,7 @@ const DADOS_ATE_V74 = 'caronas-dados';      // não dizia de que conta era cada 
 const RASCUNHOS = 'lite_rascunhos_';               // + número da conta
 const LUGAR_NA_CONVERSA = 'lite_lugar_na_conversa'; // onde a pessoa estava lendo, só nesta aba
 const LUGAR_NO_MURAL = 'lite_lugar_no_mural';       // o ponto da lista onde ela estava (mural.js), idem
+const RETRATO_DO_PERFIL_GUARDADO = 'lite_retrato_do_perfil'; // o cartão do Perfil, idem (perfil-cartao.js)
 async function apagarDadosGuardados() {
   const valendo = ninguemEntrouDepois();
   // O que a pessoa escreveu e não enviou nas conversas (conversas.js)
@@ -373,6 +406,7 @@ async function apagarDadosGuardados() {
     localStorage.removeItem(RASCUNHOS + contaDaTela);
     sessionStorage.removeItem(LUGAR_NA_CONVERSA);
     sessionStorage.removeItem(LUGAR_NO_MURAL);
+    sessionStorage.removeItem(RETRATO_DO_PERFIL_GUARDADO);
   }
   try {
     if (window.caches) {
@@ -431,7 +465,9 @@ async function esquecerContaParaUsoSemSinal() {
     largando = false;
     if (encerrada) { largarTela(); return; }
     saindo = false;
-    if (conferirConta()) document.documentElement.style.visibility = '';
+    if (!conferirConta()) return;
+    aplicarAcessibilidade();   // pode ter mudado enquanto esta tela estava guardada
+    document.documentElement.style.visibility = '';
   });
   window.addEventListener('focus', conferirConta);
   window.addEventListener('storage', conferirConta);
@@ -2107,13 +2143,15 @@ function podeAvaliar(r, agora) {
 
 // Devolve { idDaPessoa: { media, quantidade } }
 //   media e quantidade: nota em estrelas (só aparece depois da 1ª avaliação)
+//   indisponivel: não deu para saber agora
 async function carregarNiveis(ids) {
   const unicos = Array.from(new Set(ids.filter(Boolean)));
   if (!unicos.length) return {};
   const ra = await banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos);
   const mapa = {};
   function pegar(id) { return mapa[id] || (mapa[id] = {}); }
-  if (ra.error) console.log(ra.error);
+  // Sem resposta não é o mesmo que sem avaliações
+  if (ra.error) { console.log(ra.error); unicos.forEach(function (id) { pegar(id).indisponivel = true; }); }
   else ra.data.forEach(function (n) { pegar(n.perfil).media = Number(n.media); pegar(n.perfil).quantidade = n.quantidade; });
   return mapa;
 }
@@ -2123,9 +2161,10 @@ function textoDaNota(media, quantidade) {
   return '★ ' + media.toFixed(1).replace('.', ',') + ' (' + quantidade + (quantidade === 1 ? ' avaliação)' : ' avaliações)');
 }
 
-// Texto curto para mostrar no cartão: "★ 4,8 (3 avaliações)" ou "Novo no app"
+// Texto curto para mostrar no cartão: "★ 4,8 (3 avaliações)" ou "Novo no app", que só vale com a resposta do banco
 function textoDaPessoa(rep) {
   rep = rep || {};
+  if (rep.indisponivel) return 'Avaliações indisponíveis agora';
   return rep.quantidade ? textoDaNota(rep.media, rep.quantidade) : 'Novo no app';
 }
 
@@ -3029,6 +3068,9 @@ async function enviarEscolha(usuarioId, campo, id) {
       if (error) console.log(error);
     }
   } catch (erro) { console.log(erro); }
+  if (resultado === 'salva') {
+    anotarEdicaoDoPerfil(campo === 'apoio' ? { apoio: textosDoApoio(escolha.valor) } : { som: textosDoSom(escolha.valor) });
+  }
   if (!aindaVale()) return 'substituida';
   if (resultado === 'pendente' && !(escolhasNaMemoria[usuarioId] || {})[campo]) return 'pendente';
   anotarEscolha(usuarioId, campo, null);

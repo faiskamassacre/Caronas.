@@ -998,6 +998,7 @@
     </div>
   </div>
 
+  <script src="voltar-ao-perfil.js"></script>
   <script src="config.js"></script>
   <script src="lib/supabase.js"></script>
   <script src="comum.js"></script>
@@ -1614,6 +1615,18 @@
       return new Blob([lista], { type: (cabeca.match(/data:([^;]+)/) || [])[1] || "image/jpeg" });
     }
 
+    // O banco confirmou: o Perfil já abre com o que mudou, antes de consultar de novo
+    async function levarParaOPerfil(nome, bio, foto) {
+      const mudou = { nome: nome, bio: bio, foto: foto || "" };
+      if (!foto) mudou.fotinha = "";
+      else if (fotoAtual.startsWith("data:image/")) {
+        const nova = new Image();
+        nova.src = fotoAtual;
+        try { await nova.decode(); mudou.fotinha = fotinhaDaFoto(nova, foto); } catch (erro) { console.log(erro); }
+      }
+      anotarEdicaoDoPerfil(mudou);
+    }
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!eu) return;
@@ -1649,6 +1662,7 @@
         }
         const r1 = await banco.from("perfil").update({ nome: nome, foto: foto, bio: bio || null }).eq("id", id);
         if (r1.error) throw r1.error;
+        await levarParaOPerfil(nome, bio, foto);
         const r2 = await banco.from("contato").upsert({ perfil: id, telefone_whatsapp: telefone });
         if (r2.error) throw r2.error;
         fotoOriginal = foto || "";
@@ -1658,7 +1672,8 @@
         eu.perfil.bio = bio;
         avisoSalvo.textContent = "Perfil salvo!";
         await mostrarAviso("Pronto", "Seu perfil foi salvo.");
-        location.href = "perfil.html";
+        indoEmbora = true;   // a volta já passa pela sobra do aviso acima (comum.js)
+        voltarAoPerfil();
       } catch (erro) {
         mostrarErro(erro);
       } finally {

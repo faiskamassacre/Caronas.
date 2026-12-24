@@ -1,7 +1,7 @@
 // Service worker básico.
 // Guarda os arquivos do app no aparelho para ele abrir mesmo sem internet.
 // Sempre que mudar algum arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caronas-v83';
+const VERSAO = 'caronas-v84';
 
 const ARQUIVOS = [
   './',
@@ -22,6 +22,8 @@ const ARQUIVOS = [
   './cadastro.js',
   './perfil.html',
   './perfil.js',
+  './perfil-cartao.js',
+  './voltar-ao-perfil.js',
   './viagem-nova.html',
   './viagem-nova.js',
   './pedido-novo.html',

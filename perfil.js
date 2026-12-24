@@ -1,108 +1,139 @@
 // Perfil: ver o meu ou o de outra pessoa (perfil.html?id=...), editar, sair e excluir conta.
+// O cartão e o retorno ao mesmo ponto da tela ficam em perfil-cartao.js.
 
 const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;          // { usuario, perfil }
-let meuVeiculo = null;  // linha da tabela veiculo, ou null (o veículo agora é escolhido em "Vou viajar")
-let meuTelefone = '';
 
 const $ = function (id) { return document.getElementById(id); };
 
-(async function comecar() {
+const ID_PEDIDO = new URLSearchParams(location.search).get('id');
+const EH_MEU = !ID_PEDIDO || ID_PEDIDO === contaDaTela;
+
+function prepararMeuPerfil() {
+  $('meus-botoes').hidden = false;
+  $('carregando').hidden = true;
+  $('cartao').hidden = false;
+  $('cartao').setAttribute('aria-busy', 'true');
+  if (!cartao.nome) {
+    // Primeira abertura: as linhas que sempre existem já ocupam o lugar delas
+    pintarCartao({ nome: '', nota: 'Carregando…', telefone: '\u00a0' });
+    $('ver-numeros').hidden = false;
+  }
+}
+
+// ---------- Meu perfil ----------
+// Cada parte chega por si e entra no lugar dela. O que já está na tela só sai quando a resposta
+// nova chega, e só vale a resposta da última vez que a tela pediu.
+let vezDoPerfil = 0;
+async function carregarMeuPerfil() {
+  const minha = ++vezDoPerfil;
+  function vale() { return minha === vezDoPerfil && !largando; }
+  const guardado = lerRetratoDoPerfil();
+  // Depois de uma edição, a cópia guardada para uso sem sinal pode ser de antes dela
+  const editado = !!(guardado && guardado.editado);
+  function ler(consulta) { return editado ? lerDoBancoAgora(consulta) : consulta; }
+  function mostrar(d) {
+    if (!vale()) return false;
+    pintarCartao(d);
+    guardar();
+    return true;
+  }
+  let confirmado = !editado;
+  function guardar() {
+    if (!cartao.nome) return;
+    const semTelefone = Object.assign({}, cartao);
+    delete semTelefone.telefone;
+    guardarRetratoDoPerfil(semTelefone, !confirmado);
+  }
+
   try {
-    eu = await exigirCadastro();
-    if (!eu) return;
-
-    const idPedido = new URLSearchParams(location.search).get('id');
-    const ehMeu = !idPedido || idPedido === eu.usuario.id;
-
-    let perfil = eu.perfil;
-    if (!ehMeu) {
-      const r = await banco.from('perfil').select(CAMPOS_PUBLICOS_DO_PERFIL).eq('id', idPedido).maybeSingle();
-      if (r.error) throw r.error;
-      if (!r.data) { $('carregando').textContent = 'Perfil não encontrado.'; return; }
-      perfil = r.data;
-    }
-
-    const rv = await banco.from('veiculo').select('tipo, modelo, cor').eq('dono', perfil.id).maybeSingle();
-    if (rv.error) throw rv.error;
-
-    if (ehMeu) {
-      meuVeiculo = rv.data;
-      const rc = await banco.from('contato').select('telefone_whatsapp').eq('perfil', perfil.id).maybeSingle();
-      if (rc.error) throw rc.error;
-      meuTelefone = rc.data ? rc.data.telefone_whatsapp : '';
-    }
-
-    mostrarCartao(perfil, rv.data, ehMeu ? meuTelefone : null);
-    const niveis = await carregarNiveis([perfil.id]);
-    $('ver-nota').textContent = textoDaPessoa(niveis[perfil.id]);
-    $('meus-botoes').hidden = !ehMeu;
-    if (ehMeu) {
-      $('item-moderador').hidden = !eu.perfil.eh_moderador;
-      mostrarSituacaoDoPush();
-      mostrarQuantasViagens();
-      await mostrarBloqueados();
-    } else {
-      await prepararBotoesDeOutraPessoa(perfil);
-    }
-    if (!ehMeu) {
-      // Perfil de outra pessoa: o voltar volta para a tela de antes
-      $('botao-voltar').addEventListener('click', function (e) {
-        if (history.length > 1) { e.preventDefault(); history.back(); }
-      });
-    }
-    $('carregando').hidden = true;
+    const novo = await exigirCadastro(editado);
+    if (!novo || !vale()) return;
+    eu = novo;
+    prepararMeuPerfil();
+    confirmado = true;
+    const p = eu.perfil;
+    mostrar({ nome: p.nome, bio: p.bio || '', apoio: textosDoApoio(p.apoio), som: textosDoSom(p.som_no_carro), moderador: !!p.eh_moderador });
+    trocarFoto(p.foto || '', vale, guardar);
   } catch (erro) {
+    if (!vale()) return;
+    console.log(erro);
+    // Sem autorização, o que estava na tela sai. Nas outras falhas, continua o que já se sabia.
+    const semAutorizacao = /^PGRST30/.test(erro.code || '') || erro.semConfirmacao;
+    if (cartao.nome && !semAutorizacao) {
+      if ($('ver-telefone').textContent === TELEFONE_CONFERINDO) pintarCartao({ telefone: 'WhatsApp indisponível agora' });
+      $('cartao').removeAttribute('aria-busy');
+      return;
+    }
+    sessionStorage.removeItem(RETRATO_DO_PERFIL);
+    $('cartao').hidden = true;
+    $('meus-botoes').hidden = !!semAutorizacao;
+    $('carregando').hidden = false;
     $('carregando').textContent = 'Não consegui carregar o perfil.';
     mostrarErro(erro);
+    return;
   }
-})();
 
-function mostrarCartao(perfil, veiculo, telefone) {
-  // Sem foto: círculo com a primeira letra do nome
-  function semFoto() { $('ver-foto').hidden = true; $('ver-inicial').hidden = false; }
-  semFoto();
-  $('ver-inicial').textContent = (perfil.nome || '?').trim().charAt(0).toUpperCase();
-  if (perfil.foto) {
-    $('ver-foto').alt = 'Foto de ' + perfil.nome;
-    $('ver-foto').onload = function () { $('ver-foto').hidden = false; $('ver-inicial').hidden = true; };
-    porFoto($('ver-foto'), perfil.foto, semFoto);
+  const id = eu.usuario.id;
+  await Promise.all([
+    (async function () {
+      const { data, error } = await ler(banco.from('veiculo').select('tipo, modelo, cor').eq('dono', id).maybeSingle());
+      if (error) console.log(error); else mostrar({ veiculo: textoDoVeiculo(data) });
+    })(),
+    (async function () {
+      const { data, error } = await ler(banco.from('contato').select('telefone_whatsapp').eq('perfil', id).maybeSingle());
+      if (error) console.log(error);
+      if (error && $('ver-telefone').textContent.startsWith('WhatsApp (')) return;  // já estava na tela
+      mostrar({ telefone: error ? 'WhatsApp indisponível agora' : textoDoTelefone(data && data.telefone_whatsapp) });
+    })(),
+    (async function () {
+      const rep = (await carregarNiveis([id]))[id];
+      const jaSabia = /^(★|Novo)/.test(cartao.nota || '');
+      if (!(rep && rep.indisponivel && jaSabia)) mostrar({ nota: textoDaPessoa(rep) });
+    })(),
+    (async function () {
+      const viagens = await quantasViagens();
+      if (viagens !== null) mostrar({ viagens: viagens });
+      else if (cartao.viagens === undefined && vale()) $('ver-numeros').hidden = true;
+    })(),
+    (async function () { mostrar({ push: await textoDoPush() }); })(),
+    mostrarBloqueados()
+  ].map(function (p) { return p.catch(function (erro) { console.log(erro); }); }));
+  if (vale()) $('cartao').removeAttribute('aria-busy');
+}
+
+// A foto nova só entra depois de baixada; até lá fica a que estava, ou o círculo neutro
+function trocarFoto(foto, vale, guardar) {
+  function por(fotinha, endereco) {
+    if (!vale()) return;
+    pintarFoto(endereco);
+    cartao.foto = foto;
+    cartao.fotinha = fotinha;
+    guardar();
   }
-  $('ver-nome').textContent = perfil.nome;
-  $('ver-bio').textContent = perfil.bio || '';
-  $('ver-bio').hidden = !perfil.bio;
-  const preferencias = (perfil.apoio || []).map(function (a) { return NOMES_APOIO[a]; })
-    .concat(perfil.som_no_carro ? [NOMES_SOM[perfil.som_no_carro]] : []).filter(Boolean);
-  $('ver-preferencias').innerHTML = '';
-  preferencias.forEach(function (texto) {
-    const li = document.createElement('li');
-    li.textContent = texto;
-    $('ver-preferencias').appendChild(li);
+  if (!foto) { por('', ''); return; }
+  const nova = new Image();
+  nova.onload = function () {
+    let fotinha;
+    try { fotinha = fotinhaDaFoto(nova, foto); } catch (erro) { console.log(erro); }
+    por(fotinha, nova.src);
+  };
+  porFoto(nova, foto, function () {
+    // Não baixou: a mesma foto continua na tela. Sem ela, a primeira letra do nome
+    if (vale() && !(cartao.fotinha && cartao.foto === foto)) pintarFoto('');
   });
-  $('ver-preferencias').hidden = !preferencias.length;
+}
 
-  if (veiculo) {
-    const partes = [NOMES_VEICULO[veiculo.tipo], veiculo.modelo, veiculo.cor].filter(Boolean);
-    $('ver-veiculo').textContent = partes.join(' · ');
-    $('ver-veiculo').hidden = false;
-  } else {
-    $('ver-veiculo').hidden = true;
-  }
-
-  // O próprio telefone só aparece no meu perfil
-  if (telefone !== null) {
-    $('ver-telefone').textContent = telefone
-      ? 'WhatsApp ' + telefoneBonito(telefone) + ' (só você vê)'
-      : 'Falta cadastrar seu WhatsApp';
-    $('ver-telefone').hidden = false;
-  }
-  $('cartao').hidden = false;
+function textoDoVeiculo(v) { return v ? [NOMES_VEICULO[v.tipo], v.modelo, v.cor].filter(Boolean).join(' · ') : ''; }
+// O próprio telefone só aparece no meu perfil
+function textoDoTelefone(telefone) {
+  return telefone ? 'WhatsApp ' + telefoneBonito(telefone) + ' (só você vê)' : 'Falta cadastrar seu WhatsApp';
 }
 
 // Viagens feitas: as que dirigi (já passaram, não canceladas)
-// mais as que fui de passageiro (vaga aceita, viagem já passou)
-async function mostrarQuantasViagens() {
+// mais as que fui de passageiro (vaga aceita, viagem já passou). Sem resposta, null.
+async function quantasViagens() {
   try {
     const agora = new Date().toISOString();
     const [dirigi, fui] = await Promise.all([
@@ -116,21 +147,49 @@ async function mostrarQuantasViagens() {
     const comoPassageiro = (fui.data || []).filter(function (r) {
       return r.viagem && !r.viagem.cancelada_em && r.viagem.data_hora < agora;
     }).length;
-    $('ver-viagens').textContent = (dirigi.count || 0) + comoPassageiro;
-    $('ver-numeros').hidden = false;
-  } catch (erro) { console.log(erro); }
+    return (dirigi.count || 0) + comoPassageiro;
+  } catch (erro) { console.log(erro); return null; }
+}
+
+// ---------- Avisos no celular (a chave fica em "Avisos no celular") ----------
+async function textoDoPush() {
+  const situacao = await situacaoDosAvisosNoCelular();
+  const textos = { 'ligado': 'Ligados', 'desligado': 'Desligados', 'bloqueado': 'Bloqueados', 'nao-funciona': 'Não funcionam aqui' };
+  return '· ' + textos[situacao];
+}
+
+// ---------- Perfil de outra pessoa ----------
+async function carregarOutraPessoa() {
+  try {
+    eu = await exigirCadastro();
+    if (!eu) return;
+    const r = await banco.from('perfil').select(CAMPOS_PUBLICOS_DO_PERFIL).eq('id', ID_PEDIDO).maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data) { $('carregando').textContent = 'Perfil não encontrado.'; return; }
+    const perfil = r.data;
+    const rv = await banco.from('veiculo').select('tipo, modelo, cor').eq('dono', perfil.id).maybeSingle();
+    if (rv.error) throw rv.error;
+
+    pintarCartao({ nome: perfil.nome, bio: perfil.bio || '', apoio: textosDoApoio(perfil.apoio),
+      som: textosDoSom(perfil.som_no_carro), veiculo: textoDoVeiculo(rv.data) });
+    trocarFoto(perfil.foto || '', function () { return !largando; }, function () {});
+    const niveis = await carregarNiveis([perfil.id]);
+    pintarCartao({ nota: textoDaPessoa(niveis[perfil.id]) });
+    await prepararBotoesDeOutraPessoa(perfil);
+    // O voltar volta para a tela de antes
+    $('botao-voltar').addEventListener('click', function (e) {
+      if (history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    $('carregando').hidden = true;
+  } catch (erro) {
+    $('carregando').textContent = 'Não consegui carregar o perfil.';
+    mostrarErro(erro);
+  }
 }
 
 // ---------- Sair e excluir ----------
 
 $('botao-sair').addEventListener('click', sair);
-
-// ---------- Avisos no celular (a chave fica em "Avisos no celular") ----------
-async function mostrarSituacaoDoPush() {
-  const situacao = await situacaoDosAvisosNoCelular();
-  const textos = { 'ligado': 'Ligados', 'desligado': 'Desligados', 'bloqueado': 'Bloqueados', 'nao-funciona': 'Não funcionam aqui' };
-  $('push-situacao').textContent = '· ' + textos[situacao];
-}
 
 $('botao-excluir').addEventListener('click', async function () {
   const certeza = await mostrarAviso('Excluir minha conta?',
@@ -159,9 +218,9 @@ $('botao-excluir').addEventListener('click', async function () {
   // não aconteceu: as fotos que sobrarem são apagadas pelo Supabase (função limpar-fotos).
   await comPrazo(apagarMinhasFotos());
   await encerrarConta();
-  localStorage.removeItem(chaveDaPreferencia(eu.usuario.id));
-  localStorage.removeItem('lite_suporte_textos_' + eu.usuario.id);  // suporte.html
-  apagarListasDaConta(eu.usuario.id);
+  localStorage.removeItem(chaveDaPreferencia(contaDaTela));
+  localStorage.removeItem('lite_suporte_textos_' + contaDaTela);  // suporte.html
+  apagarListasDaConta(contaDaTela);
   await mostrarAviso('Conta excluída', 'Sua conta foi apagada. Se sobrar alguma foto sua, a limpeza automática apaga depois.\n' +
     'Seus favoritos e endereços salvos também saíram deste aparelho. As preferências continuam: a Privacidade explica como apagar.');
   location.href = './';
@@ -186,7 +245,7 @@ async function excluirContaNoBanco() {
 // Só depois da exclusão. O login deste aparelho ainda vale por alguns minutos e deixa
 // apagar as próprias fotos na hora. As das conversas ficam com a função limpar-fotos.
 async function apagarMinhasFotos() {
-  const id = eu.usuario.id;
+  const id = contaDaTela;
   await banco.storage.from('fotos').remove([id + '.jpg']);
   const { data } = await banco.storage.from('coisas').list(id, { limit: 1000 });
   if (data && data.length) {
@@ -251,7 +310,7 @@ function prepararFavorito(perfil) {
         perfilId: perfil.id,
         nome: perfil.nome,
         veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
-        nota: $('ver-nota').textContent.replace(/^★\s*/, '')
+        nota: /^★/.test(cartao.nota || '') ? cartao.nota.replace(/^★\s*/, '') : ''
       });
     }
     if (!salvou && !largando) mostrarAviso('Não salvou', TEXTO_NAO_SALVOU);
@@ -304,3 +363,24 @@ async function mostrarBloqueados() {
   });
   $('secao-bloqueados').hidden = !data.length;
 }
+
+// ---------- Começo ----------
+if (EH_MEU) {
+  // O menu não depende do banco. Com o login vencido, primeiro ele se confirma.
+  if (contaDaTela && !loginVencido()) prepararMeuPerfil();
+  if (retrato) voltarAoLugarNoPerfil();   // de novo: o tamanho da letra só vale depois de comum.js
+  carregarMeuPerfil();
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('.menu-perfil a[href]');
+    if (link) anotarLugarNoPerfil(link, !e.detail);
+  }, true);
+  window.addEventListener('pageshow', function (e) {
+    // O navegador devolveu a tela inteira, sem recarregar
+    if (!e.persisted || largando) return;
+    if (loginVencido()) { document.documentElement.style.visibility = 'hidden'; location.reload(); return; }
+    const r = lerRetratoDoPerfil();
+    if (r) pintarCartao(r.cartao);
+    focarOpcaoUsada();   // o navegador tira o foco do que ficou escondido enquanto a tela estava guardada
+    carregarMeuPerfil();
+  });
+} else carregarOutraPessoa();
