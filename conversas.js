@@ -6,7 +6,8 @@
 // a pessoa ainda não leu, contadas pelo banco (comum.js, "Mensagens não lidas"). Uma mensagem só
 // conta como lida quando aparece na tela, com a conversa aberta e o app na frente. Estar carregada
 // acima ou abaixo da parte visível não conta.
-// Dá para mandar texto, respostas rápidas, o ponto de encontro e foto.
+// Dá para mandar texto, respostas rápidas, o ponto de encontro e foto: até 40 em 5 minutos, contados
+// pelo banco (42-limite-de-mensagens.sql).
 
 const $ = function (id) { return document.getElementById(id); };
 
@@ -23,10 +24,22 @@ let temSeguintes = false;    // há mais no banco, depois do trecho carregado
 let visita = null;           // esta abertura da conversa: { c, vistas, enviada, base, fila, busca, outraVez }
 let canal = null;
 const enderecosDasFotos = {}; // caminho -> endereço assinado
+const tamanhoDasFotos = {};   // caminho -> [largura, altura] das que já apareceram
 const PAGINA_DE_CONVERSAS = 40;
 const PAGINA_DE_MENSAGENS = 60;
 const ANTES_DAS_NOVAS = 20;      // mensagens já lidas que vêm junto, para dar contexto
 const MAXIMO_NA_TELA = 180;      // passou disso, sai da memória o que está longe da vista
+
+// O endereço pede uma conversa: o chat cobre a tela desde o começo (conversas.html), e a lista não aparece
+let chegando = Number(new URLSearchParams(location.search).get('reserva')) || 0;
+// O histórico já tinha esta conversa: a pessoa está voltando a ela (ou recarregou), e não abrindo de novo
+let lugarGuardado = lerLugar(chegando && history.state && history.state.reserva === chegando);
+if (chegando) {
+  marcarEntrada({ reserva: chegando }, 'conversas.html?reserva=' + chegando);
+  $('tela-chat').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('sem-rolagem');
+  $('abrindo-aviso').textContent = 'Abrindo a conversa...';
+}
 
 (async function comecar() {
   naoLidas.tela = { mudou: conversaMudou, conferiu: totalConferido, aberta: function () { return aberta && aberta.reserva.id; } };
@@ -35,8 +48,9 @@ const MAXIMO_NA_TELA = 180;      // passou disso, sai da memória o que está lo
     if (!eu) return;
     lugares = await carregarLugares();
     await carregarLista();
-    const pedida = Number(new URLSearchParams(location.search).get('reserva'));
-    if (pedida) await abrirConversa(pedida, true);
+    lerRascunhos();   // tira do aparelho os vencidos de qualquer conversa
+    apagarFotosSobrando().catch(function (e) { console.log(e); });
+    if (chegando) await abrirConversa(chegando, true, lugarGuardado);
     setInterval(function () {
       // Banco sem o script 41: não há canal da lista, então confere tudo, como na v80
       if (document.hidden || !navigator.onLine || !naoLidas.semContagem) return;
@@ -45,9 +59,20 @@ const MAXIMO_NA_TELA = 180;      // passou disso, sai da memória o que está lo
     }, 20000);
   } catch (erro) {
     $('carregando').textContent = 'Não consegui carregar as conversas.';
-    mostrarErro(erro, { tentar: recarregarTela });
+    await mostrarErro(erro, { tentar: recarregarTela });
+    largarAbertura();
   }
 })();
+
+// Os dados chegaram, ou a conversa não vai abrir: sai o desenho neutro
+function largarAbertura() {
+  chegando = 0;
+  document.documentElement.classList.remove('abrindo-conversa', 'abrindo-mensagens');
+  $('abrindo-aviso').textContent = '';
+  if (aberta) return;
+  $('tela-chat').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('sem-rolagem');
+}
 
 function nomeDoLugar(id) {
   const l = lugares.find(function (x) { return x.id === id; });
@@ -428,19 +453,26 @@ function textoDaSituacao(c) {
   return 'Confirmada';
 }
 
-async function abrirConversa(idDaReserva, semHistorico) {
+// lugar: onde a pessoa estava lendo, quando ela volta de outra tela
+async function abrirConversa(idDaReserva, semHistorico, lugar) {
   const achar = function () { return conversas.find(function (x) { return x.reserva.id === idDaReserva; }); };
   // Veio por um aviso e é antiga demais para a primeira página da lista
   if (!achar() && temMais) await perguntarPor(idDaReserva).catch(function (e) { console.log(e); });
+  if (chegando && chegando !== idDaReserva) largarAbertura();
+  if (semHistorico && idDaReserva !== chegando && naoEstaMaisEm(idDaReserva)) return;   // voltou enquanto carregava
   const c = achar();
   if (!c) {
-    await mostrarAviso('Conversa não encontrada', 'Essa conversa não existe mais ou não é sua.');
+    largarAbertura();
+    marcarEntrada(null, 'conversas.html');   // recarregar não procura de novo
+    if (listaCerta) await mostrarAviso('Conversa não encontrada', 'Essa conversa não existe mais ou não é sua.');
+    else await mostrarAviso('Não consegui abrir', 'Não deu para carregar essa conversa agora. Tente de novo quando a internet melhorar.');
     return;
   }
   if (visita) mandarLeitura(visita, true);
   aberta = c;
   // Tudo desta abertura fica junto: uma resposta atrasada da conversa anterior não entra nesta
-  visita = { c: c, vistas: new Set(), enviada: 0, base: 0, fila: Promise.resolve(), busca: null, outraVez: false };
+  visita = { c: c, vistas: new Set(), enviada: 0, base: 0, fila: Promise.resolve(), busca: null, outraVez: false,
+             lugar: lugar || null, ancora: null, montando: false };
   const minha = visita;
   estavaNoFim = true;
   esvaziarConversa();
@@ -460,12 +492,22 @@ async function abrirConversa(idDaReserva, semHistorico) {
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
+  mostrarRascunho();
+  mostrarLimite();
+  if (chegando) {
+    // Já se sabe de quem é a conversa; faltam as mensagens
+    document.documentElement.classList.add('abrindo-mensagens');
+    document.documentElement.classList.remove('abrindo-conversa');
+  }
   if (!semHistorico) entrarNoHistorico({ reserva: c.reserva.id }, 'conversas.html?reserva=' + c.reserva.id);
   else marcarEntrada({ reserva: c.reserva.id }, 'conversas.html?reserva=' + c.reserva.id);
 
   try {
     ouvirMensagens();   // antes de buscar: o que chegar no meio do caminho não se perde
     await buscarMensagensNovas();
+    if (visita !== minha) return;
+    largarAbertura();
+    conferirEnviosInterrompidos(c.reserva.id).catch(function (e) { console.log(e); });
     await conferirSePodeEnviar();
     if (visita !== minha) return;
     if (!naTela.length) {
@@ -473,9 +515,13 @@ async function abrirConversa(idDaReserva, semHistorico) {
     }
     anotarVistas();
   } catch (erro) {
-    if (visita === minha) mostrarErro(erro, { tentar: recarregarTela });
+    if (visita !== minha) return;
+    largarAbertura();
+    mostrarErro(erro, { tentar: recarregarTela });
   }
 }
+// O endereço já é outro: a pessoa voltou antes de a conversa abrir
+function naoEstaMaisEm(reserva) { return Number(new URLSearchParams(location.search).get('reserva')) !== reserva; }
 
 function fecharConversa(semHistorico) {
   if (!aberta) return;
@@ -483,6 +529,8 @@ function fecharConversa(semHistorico) {
   mandarLeitura(visita, true);   // o que ela viu até aqui
   aberta = null;
   visita = null;
+  largarAbertura();
+  $('input-mensagem').value = '';
   esvaziarConversa();
   mostrarNovas();
   $('tela-chat').classList.remove('aberta');
@@ -498,10 +546,20 @@ function fecharConversa(semHistorico) {
 // Botão "voltar" do celular fecha a conversa e volta para a lista
 window.addEventListener('popstate', function (e) {
   const r = e.state && e.state.reserva;
+  if (chegando && !aberta) {
+    if (r !== chegando) largarAbertura();   // desistiu antes de abrir
+    return;
+  }
   if (r && (!aberta || aberta.reserva.id !== r)) abrirConversa(r, true);
   else if (!r && aberta) fecharConversa(true);
 });
 $('btn-voltar-lista').addEventListener('click', function () {
+  if (!aberta) {   // ainda está abrindo
+    if (temParaOndeVoltar()) { history.back(); return; }
+    marcarEntrada(null, 'conversas.html');
+    largarAbertura();
+    return;
+  }
   if (history.state && history.state.reserva && temParaOndeVoltar()) history.back();
   else fecharConversa();
 });
@@ -555,6 +613,17 @@ function buscarMensagensNovas() {
 // Só dentro da fila. Com não lidas: um pouco do que já leu e as primeiras não lidas.
 // Sem não lidas, ou com "noFim": as mais recentes.
 async function carregarComeco(v, noFim) {
+  if (v.lugar && !noFim) {
+    const voltou = await voltarAoLugar(v, v.lugar).catch(function (erro) {
+      if (navigator.onLine) throw erro;
+      return null;   // sem internet: abre com o que o aparelho tiver guardado
+    });
+    if (visita !== v) return;
+    v.lugar = null;
+    esquecerLugar();
+    if (voltou === 'pronto') return;
+    noFim = voltou === 'fim';
+  }
   const c = v.c;
   let anteriores = [];
   let seguintes = [];
@@ -569,6 +638,7 @@ async function carregarComeco(v, noFim) {
     anteriores = await pedirTrecho(lerMensagens(c.reserva.id).order('id', { ascending: false }).limit(PAGINA_DE_MENSAGENS));
   }
   if (visita !== v) return;
+  largarAbertura();   // daqui até a rolagem é tudo de uma vez: a tela só é desenhada no lugar certo
   const trecho = anteriores.reverse().concat(seguintes);
   if (!trecho.length) return;
   esvaziarConversa();
@@ -580,6 +650,121 @@ async function carregarComeco(v, noFim) {
   mostrarAnteriores();
   if (nasNovas) irParaMensagem(primeiraPorVer(v)); else irParaOFim();
   anotarVistas();
+}
+
+// ---------- Voltar ao mesmo ponto da conversa ----------
+// Ao sair para outra tela (Ver viagem, Ver perfil), fica guardado nesta aba onde a pessoa estava: a
+// mensagem do alto da tela e a distância dela até a borda, ou "no fim". Só números e tamanhos de fotos,
+// nunca texto. Vale uma vez, para a mesma conta e a mesma conversa, e só para quem volta pelo histórico:
+// abrir pela lista ou por uma notificação continua começando na primeira não lida.
+function esquecerLugar() {
+  lugarGuardado = null;
+  try { sessionStorage.removeItem(LUGAR_NA_CONVERSA); } catch (erro) { console.log(erro); }
+}
+function lerLugar(voltando) {
+  try {
+    const l = JSON.parse(sessionStorage.getItem(LUGAR_NA_CONVERSA) || 'null');
+    if (voltando && l && l.conta === contaDaTela && l.reserva === chegando) return l;
+    sessionStorage.removeItem(LUGAR_NA_CONVERSA);
+  } catch (erro) { console.log(erro); }
+  return null;
+}
+function guardarLugar() {
+  const v = visita;
+  if (saindo || largando || (!v && chegando) || (v && v.lugar)) return;   // ainda ia voltar ao lugar guardado
+  if (!v || !naTela.length) { esquecerLugar(); return; }
+  const caixa = $('chat-mensagens');
+  const alto = caixa.getBoundingClientRect().top;
+  const noFim = !temSeguintes && !v.ancora && caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 24;
+  const id = v.ancora ? v.ancora.id : naTela.find(function (n) { return blocos.get(n).getBoundingClientRect().bottom > alto + 1; }) || naTela[naTela.length - 1];
+  const fotos = {};
+  document.querySelectorAll('#chat-mensagens-inner .bolha-foto[data-pronta]').forEach(function (img) {
+    const caixaDaFoto = img.getBoundingClientRect();
+    fotos[img.dataset.caminho] = [caixaDaFoto.width, caixaDaFoto.height];
+  });
+  try {
+    sessionStorage.setItem(LUGAR_NA_CONVERSA, JSON.stringify({
+      conta: contaDaTela, reserva: v.c.reserva.id, noFim: noFim, id: id,
+      topo: v.ancora ? v.ancora.topo : blocos.get(id).getBoundingClientRect().top - alto,
+      ultima: naTela[naTela.length - 1],
+      // As que já apareceram, mas o banco pode não ter anotado a tempo
+      vistas: Array.from(v.vistas).filter(function (n) { return n > v.c.lidaAte; }),
+      fotos: fotos
+    }));
+  } catch (erro) { console.log(erro); }
+}
+window.addEventListener('pagehide', guardarLugar);
+window.addEventListener('pageshow', function (e) { if (e.persisted) esquecerLugar(); });   // a tela voltou inteira
+
+// Só dentro da fila. Devolve 'pronto', 'fim' (estava no fim e nada chegou: carrega as mais recentes)
+// ou null (o lugar não existe mais: abre como sempre).
+async function voltarAoLugar(v, l) {
+  Object.assign(tamanhoDasFotos, l.fotos);
+  l.vistas.forEach(function (id) { v.vistas.add(id); });
+  const c = v.c;
+  if (l.noFim && listaCerta && c.ultima && c.ultima.id <= l.ultima) return 'fim';
+  const antes = l.noFim ? l.ultima : l.id - 1;
+  const [anteriores, seguintes] = await Promise.all([
+    pedirTrecho(lerMensagens(c.reserva.id).lte('id', antes).order('id', { ascending: false }).limit(ANTES_DAS_NOVAS)),
+    pedirTrecho(lerMensagens(c.reserva.id).gt('id', antes).order('id').limit(PAGINA_DE_MENSAGENS))
+  ]);
+  if (visita !== v) return null;
+  const nova = l.noFim && seguintes.find(function (m) { return m.autor !== eu.usuario.id; });
+  if (l.noFim && !nova) return 'fim';
+  const trecho = anteriores.reverse().concat(seguintes);
+  if (!trecho.length) return null;
+  largarAbertura();
+  esvaziarConversa();
+  temAnteriores = anteriores.length === ANTES_DAS_NOVAS;
+  temSeguintes = seguintes.length === PAGINA_DE_MENSAGENS;
+  buscadoAte = trecho[trecho.length - 1].id;
+  if (naoLidas.semContagem) v.base = l.ultima;
+  mostrarMensagens(trecho);
+  mostrarAnteriores();
+  if (nova) { irParaMensagem(nova.id); anotarVistas(); return 'pronto'; }
+  // A mensagem pode ter sumido: vale a seguinte
+  const id = naTela.find(function (n) { return n >= l.id; }) || naTela[naTela.length - 1];
+  v.ancora = { id: id, topo: id === l.id ? l.topo : 0 };
+  v.montando = true;
+  segurarLugar(v);
+  estavaNoFim = estaPertoDoFim();
+  mostrarNovas();
+  fotosAcimaProntas().then(function () {
+    if (!v.montando) return;
+    v.montando = false;
+    if (visita === v) anotarVistas();
+  });
+  return 'pronto';
+}
+
+// Enquanto a pessoa não toca na tela, a mensagem de referência fica onde estava, mesmo com fotos chegando
+function segurarLugar(v) {
+  if (!blocos.has(v.ancora.id)) { v.ancora = null; return; }
+  const sobra = foraDoLugar(v);
+  if (Math.abs(sobra) >= 0.5) $('chat-mensagens').scrollTo({ top: $('chat-mensagens').scrollTop + sobra, behavior: 'instant' });
+}
+function foraDoLugar(v) {
+  return blocos.get(v.ancora.id).getBoundingClientRect().top - $('chat-mensagens').getBoundingClientRect().top - v.ancora.topo;
+}
+function soltarLugar() {
+  if (!visita || !visita.ancora) return;
+  visita.ancora = null;
+  visita.montando = false;
+}
+['pointerdown', 'wheel', 'keydown'].forEach(function (gesto) {
+  $('tela-chat').addEventListener(gesto, soltarLugar, { capture: true, passive: true });
+});
+
+// Fotos de tamanho desconhecido, daqui para cima, ainda podem empurrar o que está na tela. Só depois
+// delas o que aparece conta como lido. Foto que não chega em 3 segundos não segura a leitura.
+function fotosAcimaProntas() {
+  const baixo = $('chat-mensagens').getBoundingClientRect().bottom;
+  const faltam = Array.from(document.querySelectorAll('#chat-mensagens-inner .bolha-foto[data-chegando]')).filter(function (img) {
+    return img.getBoundingClientRect().top < baixo;
+  }).map(function (img) {
+    return new Promise(function (pronta) { img.addEventListener('load', pronta); img.addEventListener('error', pronta); });
+  });
+  return Promise.race([Promise.all(faltam), new Promise(function (r) { setTimeout(r, 3000); })]);
 }
 
 // Só dentro da fila
@@ -750,11 +935,21 @@ function blocoDaMensagem(m) {
     img.setAttribute('aria-label', 'Foto enviada na conversa');
     img.addEventListener('click', function () { if (img.src) window.open(img.src, '_blank', 'noopener'); });
     bolha.appendChild(img);
+    img.dataset.caminho = m.foto;
+    const soltarTamanho = function () { delete img.dataset.chegando; img.style.width = img.style.height = ''; };
     const carregarFoto = function () {
+      // Foto que já apareceu nesta aba: guarda o espaço dela, para a conversa não pular quando chegar
+      const tamanho = tamanhoDasFotos[m.foto];
+      if (tamanho) { img.style.width = tamanho[0] + 'px'; img.style.height = tamanho[1] + 'px'; }
+      else img.dataset.chegando = '1';
       enderecoDaFotoDaConversa(m.foto).then(function (url) {
-        if (url) img.src = url; else img.alt = 'Foto indisponível';
+        if (url) { img.src = url; return; }
+        img.alt = 'Foto indisponível';
+        soltarTamanho();
+        img.dispatchEvent(new Event('error'));
       });
     };
+    img.addEventListener('error', soltarTamanho);
     if (podeBaixarFotoAgora() || minha) {
       carregarFoto();
     } else {
@@ -767,7 +962,11 @@ function blocoDaMensagem(m) {
       bolha.insertBefore(ver, img);
     }
     // A foto empurra o que vem depois: quem estava no fim continua no fim
-    img.addEventListener('load', function () { if (estavaNoFim) acompanharNovas(); });
+    img.addEventListener('load', function () {
+      soltarTamanho();
+      img.dataset.pronta = '1';
+      if (blocos.get(m.id) === bloco) ajeitarRolagem();
+    });
   }
   if (m.texto) {
     const texto = document.createElement('div');
@@ -800,29 +999,45 @@ function estaPertoDoFim() {
   const caixa = $('chat-mensagens');
   return caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 160;
 }
-function irParaOFim() { $('chat-mensagens').scrollTo({ top: $('chat-mensagens').scrollHeight, behavior: 'instant' }); }
+function irParaOFim() {
+  soltarLugar();
+  $('chat-mensagens').scrollTo({ top: $('chat-mensagens').scrollHeight, behavior: 'instant' });
+  estavaNoFim = true;
+}
 // Deixa a mensagem no alto da área visível, ou o mais perto disso que a conversa permitir
 function irParaMensagem(id) {
   const bloco = blocos.get(id);
   if (!bloco) return;
+  soltarLugar();
   const caixa = $('chat-mensagens');
   const acima = bloco.getBoundingClientRect().top - caixa.getBoundingClientRect().top;
   caixa.scrollTo({ top: caixa.scrollTop + acima - 12, behavior: 'instant' });
+  estavaNoFim = estaPertoDoFim();
 }
 
 let estavaNoFim = true;
 $('chat-mensagens').addEventListener('scroll', function () {
   if (!visita) return;
+  // Rolou sem tocar na tela (leitor de tela, por exemplo): também é a pessoa que está mandando
+  if (visita.ancora && !visita.montando && blocos.has(visita.ancora.id) && Math.abs(foraDoLugar(visita)) > 2) soltarLugar();
   estavaNoFim = estaPertoDoFim();
   anotarVistas();
   trazerSePerto();
 }, { passive: true });
 document.addEventListener('visibilitychange', anotarVistas);
-window.addEventListener('resize', function () {
-  if (!visita) return;
-  if (estavaNoFim) acompanharNovas();
+// O tamanho de algo mudou: uma foto chegou, o teclado abriu ou apareceu um recado acima do campo
+function ajeitarRolagem() {
+  if (!visita || !naTela.length) return;
+  if (visita.ancora) segurarLugar(visita);
+  else if (estavaNoFim) acompanharNovas();
   anotarVistas();
-});
+}
+window.addEventListener('resize', ajeitarRolagem);
+if (window.ResizeObserver) {
+  const tamanhos = new ResizeObserver(ajeitarRolagem);   // roda antes de a tela ser desenhada
+  tamanhos.observe($('chat-mensagens'));
+  tamanhos.observe($('chat-mensagens-inner'));
+}
 // O teclado do celular abre e fecha sem mudar o tamanho da janela
 if (window.visualViewport) window.visualViewport.addEventListener('resize', anotarVistas);
 
@@ -849,7 +1064,7 @@ function mensagensNaVista() {
 function ultimaNaVista() { return mensagensNaVista().pop() || 0; }
 
 function anotarVistas() {
-  if (!visita) return;
+  if (!visita || visita.montando) return;   // a tela ainda está sendo montada: nada conta como lido
   mensagensNaVista().forEach(function (id) { visita.vistas.add(id); });
   mostrarNovas();
   mandarLeitura(visita);
@@ -967,6 +1182,7 @@ async function conferirSePodeEnviar() {
   $('ver-viagem-fechada').classList.toggle('oculto', !fechada);
   $('form-enviar').classList.toggle('oculto', fechada);
   document.querySelector('.chips-rapidos').classList.toggle('oculto', fechada);
+  mostrarLimite();
   // Bloqueio com viagem confirmada: conversa aberta só para o essencial
   const restrita = $('chat-restrita');
   restrita.textContent = '';
@@ -1014,17 +1230,245 @@ function ouvirMensagens() {
   } catch (erro) { console.log(erro); }
 }
 
+// ---------- Limite de envio ----------
+// Quem conta é o banco: 40 mensagens em 5 minutos, somando todas as conversas e aparelhos da pessoa.
+// Quando ele recusa, diz quanto falta. O relógio anda aqui, sem perguntar de novo, e continua certo
+// se a pessoa trocar de conversa, sair do app ou recarregar a tela. Ao zerar, o envio volta a funcionar;
+// se outro aparelho usar a vaga antes, o banco recusa de novo e manda o prazo novo.
+const ESPERA = 'lite_espera_para_enviar_' + contaDaTela;
+const MAIOR_ESPERA = 300000;
+let relogioDoLimite = 0;
+let estavaEsperando = false;
+let fotoRecusada = false;
+
+// Quantos milissegundos faltam (0: pode enviar)
+function faltaParaEnviar() {
+  try {
+    const e = JSON.parse(localStorage.getItem(ESPERA) || 'null');
+    if (!e) return 0;
+    const agora = Date.now();
+    // Relógio do aparelho mudou para trás: o prazo não vale mais, e o banco decide
+    if (agora < e.ate && agora >= e.desde && e.ate - agora <= MAIOR_ESPERA) return e.ate - agora;
+    localStorage.removeItem(ESPERA);
+  } catch (erro) { console.log(erro); }
+  return 0;
+}
+
+// O erro é o do limite? Anota o prazo que veio do banco.
+function anotarLimite(erro) {
+  let recado = null;
+  try { recado = JSON.parse(erro.details); } catch (e) { return false; }
+  if (!recado || recado.motivo !== 'limite_de_mensagens' || !(recado.falta_ms > 0)) return false;
+  const agora = Date.now();
+  localStorage.setItem(ESPERA, JSON.stringify({
+    desde: agora, ate: agora + Math.min(recado.falta_ms, MAIOR_ESPERA), frase: String(erro.message).split('. ')[0] + '.'
+  }));
+  mostrarLimite();
+  return true;
+}
+
+function mostrarLimite() {
+  clearTimeout(relogioDoLimite);
+  const falta = faltaParaEnviar();
+  const fechada = !!aberta && fechadasPeloBanco.has(aberta.reserva.id);
+  $('limite-envio').hidden = !falta || fechada;
+  if (falta) {
+    const segundos = Math.ceil(falta / 1000);
+    const relogio = String(Math.floor(segundos / 60)).padStart(2, '0') + ':' + String(segundos % 60).padStart(2, '0');
+    const frase = JSON.parse(localStorage.getItem(ESPERA)).frase;
+    $('limite-frase').textContent = (fotoRecusada ? 'A foto não foi enviada. ' : '') + frase;
+    $('limite-relogio').textContent = relogio;
+    // O leitor de tela ouve uma vez, e não a cada segundo
+    if (!estavaEsperando) $('limite-leitor').textContent = frase + ' Pode enviar de novo em ' + relogio.replace(':', ' minutos e ') + ' segundos.';
+    relogioDoLimite = setTimeout(mostrarLimite, falta % 1000 || 1000);
+  } else if (estavaEsperando) {
+    fotoRecusada = false;
+    $('limite-leitor').textContent = 'Você já pode enviar mensagens.';
+    conferirSePodeEnviar();   // a conversa pode ter fechado durante a espera
+  }
+  estavaEsperando = !!falta;
+  atualizarBotoesDeEnvio();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) mostrarLimite(); });
+window.addEventListener('pageshow', mostrarLimite);
+window.addEventListener('storage', function (e) { if (e.key === ESPERA) mostrarLimite(); });
+
+const enviando = new Set();   // conversas com um texto a caminho
+function atualizarBotoesDeEnvio() {
+  const espera = estavaEsperando;
+  $('tela-chat').classList.toggle('com-recado', !$('limite-envio').hidden || !!$('nao-enviadas').firstChild);
+  document.querySelector('.btn-enviar').disabled = espera || !!(aberta && enviando.has(aberta.reserva.id));
+  document.querySelectorAll('.chip-rapido[data-rapida]').forEach(function (b) { b.disabled = espera || !!b.dataset.indo; });
+  ['btn-foto', 'acao-ponto-encontro', 'acao-enviar-foto-menu', 'acao-tirar-foto-menu'].forEach(function (id) { $(id).disabled = espera; });
+  document.querySelectorAll('.nao-enviada [data-enviar]').forEach(function (b) { b.disabled = espera; });
+}
+
+// ---------- Rascunhos ----------
+// O que a pessoa escreveu e não foi enviado fica neste aparelho, separado por conta e por conversa, e
+// sai junto com a conta (comum.js). Nada daqui é enviado sozinho.
+//   texto:  o que está no campo
+//   presas: mensagens que não foram, quando o campo já tinha outra coisa escrita, e as que estão a
+//           caminho ("tela" diz de qual tela saíram, para reconhecer um envio que ficou pela metade)
+//   em:     quando o texto foi escrito ou mudou. Cada mensagem presa tem o seu.
+// Com 30 dias completos, o conteúdo vence: some do aparelho na primeira leitura e não aparece mais. Só
+// escrever ou enviar conta prazo novo; abrir, sair ou recarregar a conversa não renova nada.
+const CHAVE_DOS_RASCUNHOS = RASCUNHOS + contaDaTela;
+const ESTA_TELA = numeroDoEnvio();
+const VALIDADE_DO_RASCUNHO = 30 * 86400000;
+let noCampo = { texto: '', em: 0 };   // o rascunho que está no campo, como foi guardado
+
+function venceu(em) { return !(Date.now() - em < VALIDADE_DO_RASCUNHO); }   // sem data também é vencido
+
+// Toda leitura passa por aqui: os vencidos, de qualquer conversa, saem do aparelho antes de serem usados
+function lerRascunhos() {
+  let guardado = null;
+  let todos = {};
+  try {
+    guardado = localStorage.getItem(CHAVE_DOS_RASCUNHOS);
+    todos = JSON.parse(guardado || '{}') || {};
+  } catch (erro) { console.log(erro); }
+  const agora = Date.now();
+  const validos = {};
+  Object.keys(todos).forEach(function (k) {
+    const r = todos[k] || {};
+    const texto = venceu(r.em) ? '' : r.texto || '';
+    // Data no futuro: o relógio do aparelho estava adiantado. O prazo conta a partir de agora.
+    const presas = (r.presas || []).map(function (p) {
+      return Object.assign({}, p, { em: Math.min(p.em || r.em, agora) });
+    }).filter(function (p) { return !venceu(p.em); });
+    if (texto || presas.length) validos[k] = { texto: texto, presas: presas, em: texto ? Math.min(r.em, agora) : 0 };
+  });
+  if (guardado && JSON.stringify(validos) !== guardado) gravarRascunhos(validos);
+  return validos;
+}
+function gravarRascunhos(todos) {
+  try {
+    if (Object.keys(todos).length) localStorage.setItem(CHAVE_DOS_RASCUNHOS, JSON.stringify(todos));
+    else localStorage.removeItem(CHAVE_DOS_RASCUNHOS);
+  } catch (erro) { console.log(erro); }
+}
+function lerRascunho(reserva) { return lerRascunhos()[reserva] || { texto: '', presas: [], em: 0 }; }
+function mudarRascunho(reserva, mudar) {
+  if (saindo || !conferirConta()) return;
+  const todos = lerRascunhos();
+  const r = todos[reserva] || { texto: '', presas: [], em: 0 };
+  const antes = r.texto;
+  mudar(r);
+  if (r.texto !== antes) {
+    r.em = r.texto ? Date.now() : 0;
+    if (aberta && aberta.reserva.id === reserva) noCampo = { texto: r.texto, em: r.em };
+  }
+  r.presas.forEach(function (p) { if (!p.em) p.em = Date.now(); });
+  todos[reserva] = r;
+  if (!r.texto && !r.presas.length) delete todos[reserva];
+  gravarRascunhos(todos);
+}
+function guardarRascunho() {
+  if (!aberta) return;
+  const texto = $('input-mensagem').value;
+  mudarRascunho(aberta.reserva.id, function (r) { r.texto = texto; });
+}
+$('input-mensagem').addEventListener('input', guardarRascunho);
+
+function mostrarRascunho() {
+  const r = lerRascunho(aberta.reserva.id);
+  noCampo = { texto: r.texto, em: r.em };
+  $('input-mensagem').value = r.texto;
+  mostrarNaoEnviadas();
+}
+
+// A tela ficou aberta até o prazo acabar: o que venceu sai dela também
+function tirarVencidosDaTela() {
+  if (!aberta) return;
+  const r = lerRascunho(aberta.reserva.id);
+  if (noCampo.texto && r.texto !== noCampo.texto && venceu(noCampo.em)) {
+    if ($('input-mensagem').value === noCampo.texto) $('input-mensagem').value = '';
+    noCampo = { texto: '', em: 0 };
+  }
+  mostrarNaoEnviadas();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) tirarVencidosDaTela(); });
+window.addEventListener('pageshow', tirarVencidosDaTela);
+
+// Não foi enviada: volta para o campo, se ele está vazio. Se a pessoa já escrevia outra, fica logo acima dele.
+function devolverTexto(reserva, texto) {
+  const naTelaAgora = aberta && aberta.reserva.id === reserva;
+  if (naTelaAgora) tirarVencidosDaTela();
+  mudarRascunho(reserva, function (r) {
+    if (naTelaAgora) r.texto = $('input-mensagem').value;
+    if (r.texto.trim()) r.presas.push({ id: numeroDoEnvio(), texto: texto });
+    else r.texto = texto;
+    if (naTelaAgora) $('input-mensagem').value = r.texto;
+  });
+  if (naTelaAgora) mostrarNaoEnviadas();
+}
+
+function mostrarNaoEnviadas() {
+  const caixa = $('nao-enviadas');
+  caixa.textContent = '';
+  if (!aberta) return;
+  const reserva = aberta.reserva.id;
+  lerRascunho(reserva).presas.filter(function (p) { return p.tela !== ESTA_TELA; }).forEach(function (p) {
+    const linha = document.createElement('div');
+    linha.className = 'nao-enviada';
+    const texto = document.createElement('p');
+    texto.textContent = (p.tela ? 'Sem confirmação de envio: “' : 'Não enviada: “') + p.texto + '”';
+    linha.appendChild(texto);
+    const tirar = function () {
+      mudarRascunho(reserva, function (r) { r.presas = r.presas.filter(function (x) { return x.id !== p.id; }); });
+      mostrarNaoEnviadas();
+    };
+    [['Enviar', function () {
+      if (enviando.has(reserva) || faltaParaEnviar()) return;
+      const vale = lerRascunho(reserva).presas.some(function (x) { return x.id === p.id; });
+      if (!vale) { tirarVencidosDaTela(); return; }   // venceu com a tela aberta
+      tirar();
+      enviarTexto(reserva, p.texto);
+    }], ['Apagar', tirar]].forEach(function (b) {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'chip-rapido';
+      botao.textContent = b[0];
+      if (b[0] === 'Enviar') botao.dataset.enviar = '1';
+      botao.addEventListener('click', b[1]);
+      linha.appendChild(botao);
+    });
+    caixa.appendChild(linha);
+  });
+  atualizarBotoesDeEnvio();
+}
+
+// A tela fechou com um texto a caminho, e a resposta se perdeu. Se ele está na conversa, foi enviado.
+async function conferirEnviosInterrompidos(reserva) {
+  for (const p of lerRascunho(reserva).presas) {
+    if (!p.tela || p.tela === ESTA_TELA) continue;
+    const { data, error } = await lerDoBancoAgora(banco.from('mensagem').select('id').eq('reserva', reserva)
+      .eq('autor', eu.usuario.id).eq('texto', p.texto).gt('id', p.depois).limit(1));
+    if (error) throw error;
+    if (data.length) mudarRascunho(reserva, function (r) { r.presas = r.presas.filter(function (x) { return x.id !== p.id; }); });
+  }
+  mostrarNaoEnviadas();
+}
+
 // ---------- Enviar ----------
 
-async function enviar(texto, foto) {
-  if (!aberta) return false;
-  if (!navigator.onLine) { await mostrarAviso('Sem internet', 'A mensagem não foi enviada. Tente de novo quando tiver sinal.'); return false; }
-  const reserva = aberta.reserva.id;
+// Devolve 'foi', 'limite', 'recusada' (o banco respondeu que não), 'nem-saiu' (sem internet) ou
+// 'duvida' (sem resposta: pode ter sido gravada). aoFalhar(semResposta) roda antes do aviso na tela.
+async function enviar(reserva, texto, foto, aoFalhar) {
+  const falhou = aoFalhar || function () {};
+  if (faltaParaEnviar()) { falhou(); mostrarLimite(); return 'limite'; }
+  if (!navigator.onLine) {
+    falhou();
+    await mostrarAviso('Sem internet', 'A mensagem não foi enviada. Tente de novo quando tiver sinal.');
+    return 'nem-saiu';
+  }
   const { data, error } = await banco.rpc('enviar_mensagem', { p_reserva: reserva, p_texto: texto || '', p_foto: foto || null });
   if (error) {
+    falhou(semRespostaDoBanco(error));
+    if (anotarLimite(error)) return 'limite';
     await mostrarAviso('Não foi enviada', error.code === 'P0001' ? error.message : 'Não deu certo. Tente de novo.');
     if (error.code === 'P0001') conferirSePodeEnviar();
-    return false;
+    return semRespostaDoBanco(error) ? 'duvida' : 'recusada';
   }
   if (aberta && aberta.reserva.id === reserva) {
     if (temSeguintes) {
@@ -1037,28 +1481,48 @@ async function enviar(texto, foto) {
     }
   }
   tocarSom('enviou');
-  return true;
+  return 'foi';
+}
+
+async function enviarTexto(reserva, texto) {
+  const id = numeroDoEnvio();
+  const c = conversas.find(function (x) { return x.reserva.id === reserva; });
+  const depois = Math.max(buscadoAte, (c && c.ultima && c.ultima.id) || 0);
+  const chegou = function () { mudarRascunho(reserva, function (r) { r.presas = r.presas.filter(function (x) { return x.id !== id; }); }); };
+  mudarRascunho(reserva, function (r) { r.presas.push({ id: id, texto: texto, tela: ESTA_TELA, depois: depois }); });
+  enviando.add(reserva);
+  atualizarBotoesDeEnvio();
+  const como = await enviar(reserva, texto, null, function (semResposta) {
+    if (semResposta && indoEmbora) return;   // a tela está fechando no meio do envio: confere na próxima
+    chegou();
+    devolverTexto(reserva, texto);
+  });
+  if (como === 'foi') chegou();
+  enviando.delete(reserva);
+  atualizarBotoesDeEnvio();
 }
 
 $('form-enviar').addEventListener('submit', async function (e) {
   e.preventDefault();
   const campo = $('input-mensagem');
   const texto = campo.value.trim();
+  if (!aberta || enviando.has(aberta.reserva.id) || faltaParaEnviar()) return;
   if (!texto) { campo.focus(); return; }
-  const botao = this.querySelector('.btn-enviar');
-  botao.disabled = true;
+  const reserva = aberta.reserva.id;
   campo.value = '';
-  const foi = await enviar(texto);
-  if (!foi) campo.value = texto;
-  botao.disabled = false;
-  campo.focus();
+  guardarRascunho();
+  await enviarTexto(reserva, texto);
+  if (aberta && aberta.reserva.id === reserva) campo.focus();
 });
 
 document.querySelectorAll('.chip-rapido[data-rapida]').forEach(function (botao) {
   botao.addEventListener('click', async function () {
-    botao.disabled = true;
-    await enviar(botao.dataset.rapida);
-    botao.disabled = false;
+    if (!aberta) return;
+    botao.dataset.indo = '1';
+    atualizarBotoesDeEnvio();
+    await enviar(aberta.reserva.id, botao.dataset.rapida);
+    delete botao.dataset.indo;
+    atualizarBotoesDeEnvio();
   });
 });
 
@@ -1078,6 +1542,14 @@ $('input-foto-camera').addEventListener('change', function () { mandarFoto(this.
 async function mandarFoto(arquivo) {
   if (!arquivo || !aberta) return;
   if (!navigator.onLine) { await mostrarAviso('Sem internet', 'A foto não foi enviada. Tente de novo quando tiver sinal.'); return; }
+  // O limite chegou enquanto a pessoa escolhia a foto, ou enquanto ela era reduzida: nem sobe
+  const parar = function () {
+    if (!faltaParaEnviar()) return false;
+    fotoRecusada = true;
+    mostrarLimite();
+    return true;
+  };
+  if (parar()) return;
   const reserva = aberta.reserva.id;
   const aguarde = document.createElement('div');
   aguarde.className = 'msg-bloco enviada enviando';
@@ -1086,15 +1558,55 @@ async function mandarFoto(arquivo) {
   irParaOFim();
   try {
     const blob = await reduzirFoto(arquivo, ladoDaFoto());
+    if (parar()) return;
     const caminho = reserva + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    anotarFoto(caminho);
     const { error } = await banco.storage.from('conversas').upload(caminho, blob, { contentType: 'image/jpeg' });
     if (error) throw error;
-    await enviar('', caminho);
+    const como = await enviar(reserva, '', caminho);
+    if (como === 'foi') tirarFotoDaLista(caminho);
+    else {
+      if (como === 'limite') parar();
+      // Na dúvida, a mensagem pode ter sido gravada: fica para a próxima conferência
+      if (como !== 'duvida') await apagarFotoSobrando(caminho);
+    }
   } catch (erro) {
     mostrarErro(erro);
   } finally {
     aguarde.remove();
   }
+}
+
+// Fotos que subiram e podem não ter virado mensagem. Ficam anotadas neste aparelho até o banco dizer
+// que viraram, ou até serem apagadas. O banco só deixa apagar a que a própria pessoa enviou e que não
+// está em nenhuma mensagem (42-limite-de-mensagens.sql).
+const FOTOS_A_CONFERIR = 'lite_fotos_a_conferir_' + contaDaTela;
+const DOIS_MINUTOS = 120000;
+function lerFotosAConferir() {
+  try { return JSON.parse(localStorage.getItem(FOTOS_A_CONFERIR) || '[]') || []; }
+  catch (erro) { console.log(erro); return []; }
+}
+function gravarFotosAConferir(lista) {
+  try {
+    if (lista.length) localStorage.setItem(FOTOS_A_CONFERIR, JSON.stringify(lista.slice(-50)));
+    else localStorage.removeItem(FOTOS_A_CONFERIR);
+  } catch (erro) { console.log(erro); }
+}
+function anotarFoto(caminho) { gravarFotosAConferir(lerFotosAConferir().concat({ caminho: caminho, em: Date.now(), vezes: 0 })); }
+function tirarFotoDaLista(caminho) { gravarFotosAConferir(lerFotosAConferir().filter(function (f) { return f.caminho !== caminho; })); }
+
+async function apagarFotoSobrando(caminho) {
+  const { data, error } = await banco.storage.from('conversas').remove([caminho]);
+  if (error) { console.log(error); return; }   // tenta de novo na próxima vez que abrir Conversas
+  const lista = lerFotosAConferir();
+  const f = lista.find(function (x) { return x.caminho === caminho; });
+  // Não apagou: ela está numa mensagem, ou o banco ainda não tem o script 42
+  if (f && !(data && data.length) && ++f.vezes < 5) { gravarFotosAConferir(lista); return; }
+  tirarFotoDaLista(caminho);
+}
+async function apagarFotosSobrando() {
+  // As de agora há pouco podem ser de um envio que ainda está a caminho
+  for (const f of lerFotosAConferir()) if (Math.abs(Date.now() - f.em) > DOIS_MINUTOS) await apagarFotoSobrando(f.caminho);
 }
 
 // Tamanho da foto conforme "Multimídia > Qualidade das fotos"
@@ -1115,11 +1627,14 @@ $('acao-ponto-encontro').addEventListener('click', async function () {
     await mostrarAviso('Sem ponto de encontro', noCaminho
       ? 'O embarque é em ' + nomeDoLugar(aberta.trecho.origem) + ', no meio do caminho. Escreva na conversa o lugar e a hora.'
       : 'Essa viagem não tem ponto de encontro marcado. Escreva na conversa onde vocês vão se encontrar.');
-    $('input-mensagem').value = '📍 Ponto de encontro' + (noCaminho ? ' em ' + nomeDoLugar(aberta.trecho.origem) : '') + ': ';
-    $('input-mensagem').focus();
+    const campo = $('input-mensagem');
+    const escrito = campo.value.trim();
+    campo.value = (escrito ? escrito + ' ' : '') + '📍 Ponto de encontro' + (noCaminho ? ' em ' + nomeDoLugar(aberta.trecho.origem) : '') + ': ';
+    guardarRascunho();
+    campo.focus();
     return;
   }
-  enviar('📍 Ponto de encontro: ' + ponto + ' (' + nomeDoLugar(aberta.viagem.origem) + ')');
+  enviar(aberta.reserva.id, '📍 Ponto de encontro: ' + ponto + ' (' + nomeDoLugar(aberta.viagem.origem) + ')');
 });
 
 // Abre a viagem desta reserva, no trecho dela. Se a viagem sumiu, a conversa continua na tela.
