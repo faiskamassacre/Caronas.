@@ -118,7 +118,7 @@
     .conteudo {
       max-width: 560px;
       margin: 0 auto;
-      padding: 10px 16px calc(108px + env(safe-area-inset-bottom));
+      padding: 10px 16px calc(140px + env(safe-area-inset-bottom));
     }
 
     .secao-titulo {
@@ -390,6 +390,31 @@
       max-width: 560px;
       margin: 0 auto;
       pointer-events: auto;
+    }
+
+    .situacao-salvar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: 0 0 8px;
+      color: #D1D1D6;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .situacao-salvar button {
+      min-height: 44px;
+      padding: 0 8px;
+      border: none;
+      background: none;
+      color: #FFD23F;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     .btn-salvar {
@@ -682,7 +707,9 @@
 
   <div class="barra-inferior">
     <div class="barra-inferior-inner">
-      <button type="button" class="btn-salvar" id="btn-salvar">Salvar preferências</button>
+      <div class="situacao-salvar"><span id="situacao-salvar" role="status">Carregando suas escolhas...</span>
+        <button type="button" id="btn-tentar-salvar" hidden>Tentar de novo</button></div>
+      <button type="button" class="btn-salvar" id="btn-concluir">Concluir</button>
     </div>
   </div>
 
@@ -712,7 +739,6 @@
       var descSilencioso = $("desc-silencioso");
       var statusPermissao = $("status-permissao");
       var btnTestar = $("btn-testar");
-      var btnSalvar = $("btn-salvar");
       var toastAviso = $("toast-aviso");
 
       var timerToast = null;
@@ -776,81 +802,126 @@
         };
       }
 
+      // Cada mudanca e enviada na hora ao banco, que decide o que toca no celular. Ate ele confirmar, a
+      // escolha fica anotada neste aparelho, com a conta, e e enviada de novo ao reabrir a tela.
       var eu = null;
-      var timerSalvar = null;
-      function salvarNoStorage() {
-        config = lerDaTela();
+      var mudancas = 0;
+      var enviando = null;
+      var naoSalvou = false;
+      function anotarNoAparelho(pendente) {
         try {
-          localStorage.setItem(CHAVE_AVISOS, JSON.stringify(config));
-        } catch (e) {}
-        clearTimeout(timerSalvar);
-        timerSalvar = setTimeout(salvarNoBanco, 400);
+          localStorage.setItem(CHAVE_AVISOS, JSON.stringify(Object.assign({ conta: contaDaTela, pendente: pendente }, config)));
+        } catch (e) { console.log(e); }
       }
-      // As escolhas ficam no banco: é lá que se decide se o aviso toca no celular
-      async function salvarNoBanco(avisarSeDeuCerto) {
-        if (!eu) return false;
-        var r = await banco.from("aviso_preferencia").upsert({
-          pessoa: eu.usuario.id,
-          novas_caronas: config.novasCaronas,
-          atualizacoes: config.atualizacoesViagem,
-          encomendas: config.encomendas,
-          mensagens: config.mensagensChat,
-          silencio_ligado: config.modoSilencioso,
-          silencio_inicio: config.silenciosoInicio,
-          silencio_fim: config.silenciosoFim,
-          mudado_em: new Date().toISOString()
-        });
-        if (r.error) { mostrarErro(r.error); return false; }
-        if (avisarSeDeuCerto) mostrarToast("Preferências salvas!");
+      function dizerSituacao(texto, tentar) {
+        $("situacao-salvar").textContent = texto;
+        $("btn-tentar-salvar").hidden = !tentar;
+        $("btn-tentar-salvar").onclick = tentar || null;
+      }
+      function mudou() {
+        config = lerDaTela();
+        mudancas++;
+        anotarNoAparelho(true);
+        salvar();
+      }
+      // Um envio de cada vez. Devolve true quando o banco confirmou a escolha mais nova.
+      function salvar() {
+        if (!enviando) enviando = enviarAoBanco().finally(function () { enviando = null; });
+        return enviando;
+      }
+      async function enviarAoBanco() {
+        dizerSituacao("Salvando...");
+        var enviada;
+        do {
+          enviada = mudancas;
+          try {
+            if (!navigator.onLine) throw new Error("sem internet");
+            await gravarNoBanco(config);
+          } catch (erro) {
+            console.log(erro);
+            if (enviada !== mudancas) continue;
+            naoSalvou = true;
+            dizerSituacao(navigator.onLine ? "Não consegui salvar. Sua última mudança ainda não vale."
+              : "Sem internet: sua última mudança ainda não foi salva.", salvar);
+            return false;
+          }
+        } while (enviada !== mudancas);
+        naoSalvou = false;
+        anotarNoAparelho(false);
+        dizerSituacao("Salvo. As alterações são salvas automaticamente.");
         return true;
       }
+      async function gravarNoBanco(c) {
+        var consulta = banco.from("aviso_preferencia").upsert({
+          pessoa: eu.usuario.id,
+          novas_caronas: c.novasCaronas,
+          atualizacoes: c.atualizacoesViagem,
+          encomendas: c.encomendas,
+          mensagens: c.mensagensChat,
+          silencio_ligado: c.modoSilencioso,
+          silencio_inicio: c.silenciosoInicio,
+          silencio_fim: c.silenciosoFim,
+          mudado_em: new Date().toISOString()
+        });
+        // keepalive: o envio termina mesmo se a pessoa sair da tela logo depois do toque
+        var pedir = consulta.fetch;
+        consulta.fetch = function (endereco, opcoes) { return pedir(endereco, Object.assign({}, opcoes, { keepalive: true })); };
+        var r = await consulta;
+        if (r.error) throw r.error;
+      }
+      window.addEventListener("online", function () { if (naoSalvou) salvar(); });
+
+      // As chaves so mudam depois que se sabe o que esta guardado: senao, um toque apagaria as outras
+      function liberar(sim) {
+        Object.keys(toggles).forEach(function (k) { toggles[k].disabled = !sim; });
+        horaInicio.disabled = horaFim.disabled = !sim;
+      }
       async function carregarDoBanco() {
-        eu = await exigirCadastro();
-        if (!eu) return;
-        var r = await banco.from("aviso_preferencia").select("*").eq("pessoa", eu.usuario.id).maybeSingle();
-        if (r.error) { console.log(r.error); return; }
-        if (!r.data) return;
+        dizerSituacao("Carregando suas escolhas...");
+        try {
+          if (!eu) eu = await exigirCadastro();
+          if (!eu) return;
+          var r = await lerDoBancoAgora(banco.from("aviso_preferencia").select("*").eq("pessoa", eu.usuario.id).maybeSingle());
+          if (r.error) throw r.error;
+        } catch (erro) {
+          console.log(erro);
+          dizerSituacao(navigator.onLine ? "Não consegui carregar suas escolhas." : "Precisa de internet para ver e mudar suas escolhas.", carregarDoBanco);
+          return;
+        }
+        var guardado = lerDoAparelho();
+        if (guardado && guardado.pendente) {   // mudou da outra vez e o banco nao confirmou
+          mostrarNaTela(guardado);
+          liberar(true);
+          salvar();
+          return;
+        }
         var p = r.data;
-        toggles.novasCaronas.checked = p.novas_caronas;
-        toggles.atualizacoesViagem.checked = p.atualizacoes;
-        toggles.encomendas.checked = p.encomendas;
-        toggles.mensagensChat.checked = p.mensagens;
-        toggles.modoSilencioso.checked = p.silencio_ligado;
-        horaInicio.value = String(p.silencio_inicio).slice(0, 5);
-        horaFim.value = String(p.silencio_fim).slice(0, 5);
-        config = lerDaTela();
-        atualizarVisualCards();
+        mostrarNaTela(p ? {
+          novasCaronas: p.novas_caronas,
+          atualizacoesViagem: p.atualizacoes,
+          encomendas: p.encomendas,
+          mensagensChat: p.mensagens,
+          modoSilencioso: p.silencio_ligado,
+          silenciosoInicio: String(p.silencio_inicio).slice(0, 5),
+          silenciosoFim: String(p.silencio_fim).slice(0, 5)
+        } : configPadrao);
+        anotarNoAparelho(false);
+        liberar(true);
+        dizerSituacao("As alterações são salvas automaticamente.");
       }
 
-      function carregar() {
-        var salvo = null;
+      function lerDoAparelho() {
         try {
-          var bruto = localStorage.getItem(CHAVE_AVISOS);
-          if (bruto) {
-            salvo = JSON.parse(bruto);
-          }
-        } catch (e) {
-          salvo = null;
-        }
-
-        config = {
-          novasCaronas: salvo && typeof salvo.novasCaronas === "boolean" ? salvo.novasCaronas : configPadrao.novasCaronas,
-          atualizacoesViagem: salvo && typeof salvo.atualizacoesViagem === "boolean" ? salvo.atualizacoesViagem : configPadrao.atualizacoesViagem,
-          encomendas: salvo && typeof salvo.encomendas === "boolean" ? salvo.encomendas : configPadrao.encomendas,
-          mensagensChat: salvo && typeof salvo.mensagensChat === "boolean" ? salvo.mensagensChat : configPadrao.mensagensChat,
-          modoSilencioso: salvo && typeof salvo.modoSilencioso === "boolean" ? salvo.modoSilencioso : configPadrao.modoSilencioso,
-          silenciosoInicio: salvo && salvo.silenciosoInicio ? salvo.silenciosoInicio : configPadrao.silenciosoInicio,
-          silenciosoFim: salvo && salvo.silenciosoFim ? salvo.silenciosoFim : configPadrao.silenciosoFim
-        };
-
-        toggles.novasCaronas.checked = config.novasCaronas;
-        toggles.atualizacoesViagem.checked = config.atualizacoesViagem;
-        toggles.encomendas.checked = config.encomendas;
-        toggles.mensagensChat.checked = config.mensagensChat;
-        toggles.modoSilencioso.checked = config.modoSilencioso;
-        horaInicio.value = config.silenciosoInicio;
-        horaFim.value = config.silenciosoFim;
-
+          var salvo = JSON.parse(localStorage.getItem(CHAVE_AVISOS) || "null");
+          return salvo && salvo.conta === contaDaTela ? salvo : null;   // de outra conta: nao serve
+        } catch (e) { return null; }
+      }
+      function mostrarNaTela(c) {
+        c = Object.assign({}, configPadrao, c);
+        Object.keys(toggles).forEach(function (k) { toggles[k].checked = !!c[k]; });
+        horaInicio.value = c.silenciosoInicio;
+        horaFim.value = c.silenciosoFim;
+        config = lerDaTela();
         atualizarVisualCards();
       }
 
@@ -858,9 +929,9 @@
       async function atualizarStatusPermissao() {
         situacaoPush = await situacaoDosAvisosNoCelular();
         var textos = {
-          "ligado": ["Notificações ligadas neste celular, mesmo com o app fechado.", "Desligar"],
-          "desligado": ["Notificações desligadas neste celular. Toque para ligar.", "Ligar notificações"],
-          "bloqueado": ["Bloqueados nas configurações do navegador.", "Como liberar"],
+          "ligado": ["Ligadas neste celular, mesmo com o app fechado.", "Desligar"],
+          "desligado": ["Desligadas neste celular. Falta ligar para as escolhas acima tocarem aqui.", "Ligar notificações"],
+          "bloqueado": ["Bloqueadas nas configurações do navegador. As escolhas acima não tocam aqui.", "Como liberar"],
           "nao-funciona": ["Este navegador não mostra notificações. No Android, use o Chrome.", "Entendi"]
         };
         statusPermissao.textContent = textos[situacaoPush][0];
@@ -892,39 +963,31 @@
         (function (input) {
           input.addEventListener("change", function () {
             atualizarVisualCards();
-            salvarNoStorage();
+            mudou();
           });
         })(toggles[chaves[i]]);
       }
 
       horaInicio.addEventListener("change", function () {
         atualizarTextoSilencioso();
-        salvarNoStorage();
+        mudou();
       });
 
       horaFim.addEventListener("change", function () {
         atualizarTextoSilencioso();
-        salvarNoStorage();
+        mudou();
       });
 
       btnTestar.addEventListener("click", ligarOuDesligar);
 
-      btnSalvar.addEventListener("click", async function () {
-        config = lerDaTela();
-        try { localStorage.setItem(CHAVE_AVISOS, JSON.stringify(config)); } catch (e) {}
-        btnSalvar.disabled = true;
-        var foi = await salvarNoBanco(true);
-        btnSalvar.disabled = false;
-        var algumAtivo = config.novasCaronas || config.atualizacoesViagem ||
-          (config.encomendas && funcionalidadeLigada("leva_pra_mim")) || config.mensagensChat;
-        if (foi && algumAtivo && situacaoPush === "desligado") {
-          var ligar = await mostrarAviso("Ligar avisos no celular?", "Suas escolhas foram salvas. Quer receber esses avisos mesmo com o app fechado?",
-            [{ texto: "Sim, ligar", valor: true, principal: true }, { texto: "Agora não", valor: false }]);
-          if (ligar) ligarOuDesligar();
-        }
+      // Volta para a tela de antes. Se a ultima mudanca nao foi salva, tenta e so sai se der certo.
+      $("btn-concluir").addEventListener("click", async function () {
+        if ((enviando || naoSalvou) && !await salvar()) return;
+        concluirTela("perfil.html");
       });
 
-      carregar();
+      liberar(false);
+      mostrarNaTela(lerDoAparelho());
       atualizarStatusPermissao();
       carregarDoBanco().catch(function (e) { mostrarErro(e); });
     })();

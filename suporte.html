@@ -633,8 +633,8 @@
     }
 
     .modal-fechar {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: rgba(255, 255, 255, 0.06);
@@ -709,7 +709,7 @@
     }
 
     .pill-motivo {
-      min-height: 40px;
+      min-height: 44px;
       border-radius: 12px;
       border: 1px solid var(--border-strong);
       background: var(--bg-input);
@@ -816,7 +816,7 @@
       display: block;
       margin: 0 0 12px auto;
       padding: 8px 0;
-      min-height: 40px;
+      min-height: 44px;
       border: none;
       background: transparent;
       color: var(--accent);
@@ -851,7 +851,7 @@
     }
 
     .chamado-acoes button {
-      min-height: 40px;
+      min-height: 44px;
       padding: 6px 14px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
@@ -1416,6 +1416,7 @@
         document.body.classList.add("sem-rolagem");
         el.classList.add("aberto");
         el.setAttribute("aria-hidden", "false");
+        prenderFoco(el);
       }
 
       function fecharModal(id) {
@@ -1427,6 +1428,7 @@
         if (!abertos.length) {
           document.body.classList.remove("sem-rolagem");
         }
+        soltarFoco();
       }
 
       function fecharTodosModais() {
@@ -1436,7 +1438,51 @@
           modais[i].setAttribute("aria-hidden", "true");
         }
         document.body.classList.remove("sem-rolagem");
+        soltarFoco();
       }
+
+      // Janela aberta: a tela de trás sai do teclado e do leitor de tela, e o Tab dá a volta dentro
+      // da janela. Ao fechar, o foco volta para quem abriu. Esta tela não carrega o comum.js, porque
+      // o suporte funciona sem conta e sem internet; lá está a versão das outras telas.
+      var quemAbriu = null;
+      function controlesDa(janela) {
+        return Array.prototype.filter.call(janela.querySelectorAll("a[href], button, input, select, textarea"), function (n) {
+          return !n.disabled && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
+        });
+      }
+      function pararFundo(janela) {
+        Array.prototype.forEach.call(document.body.children, function (n) {
+          if (n.tagName !== "SCRIPT") n.inert = !!janela && !n.contains(janela) && n.id !== "toast-aviso";
+        });
+      }
+      function prenderFoco(janela) {
+        var ativo = document.activeElement;
+        if (ativo && ativo !== document.body && !ativo.closest(".modal-overlay")) quemAbriu = ativo;
+        pararFundo(janela);
+        (function focar(vezes) {   // a janela aparece aos poucos: até ficar visível, nada nela aceita foco
+          if (!janela.classList.contains("aberto") || janela.contains(document.activeElement)) return;
+          var lista = controlesDa(janela);
+          if (lista.length) lista[0].focus({ preventScroll: true });
+          else if (vezes) requestAnimationFrame(function () { focar(vezes - 1); });
+        })(30);
+      }
+      function soltarFoco() {
+        var aberta = document.querySelector(".modal-overlay.aberto");
+        pararFundo(aberta);
+        if (aberta || !quemAbriu) return;
+        quemAbriu.focus({ preventScroll: true });
+        quemAbriu = null;
+      }
+      document.addEventListener("keydown", function (e) {
+        var janela = e.key === "Tab" && document.querySelector(".modal-overlay.aberto");
+        if (!janela) return;
+        var lista = controlesDa(janela);
+        if (!lista.length) { e.preventDefault(); return; }
+        var ponta = e.shiftKey ? lista[0] : lista[lista.length - 1];
+        if (document.activeElement !== ponta && janela.contains(document.activeElement)) return;
+        e.preventDefault();
+        (e.shiftKey ? lista[lista.length - 1] : lista[0]).focus();
+      });
 
       // De quem é a sessão do app agora (null: ninguém entrou). Lê direto do aparelho, então
       // o suporte funciona sem internet e mesmo sem conta.

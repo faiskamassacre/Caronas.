@@ -122,19 +122,11 @@ async function lerTudo(doBanco) {
 
   // Reservas
   reservas.forEach(function (r) {
-    const saida = new Date(r.viagem.data_hora);
-    const souMotorista = r.viagem.motorista === eu.usuario.id;
-    const meuLado = souMotorista ? 'motorista' : 'passageiro';
-    const futura = saida > agora && !r.viagem.cancelada_em;
-    const aberta = r.situacao === 'pendente' || r.situacao === 'contraproposta';
-
-    let grupo;
-    if (aberta && futura) grupo = r.proposto_por !== meuLado ? 'responder' : 'esperando';
-    else if (r.situacao === 'aceita' && futura) grupo = 'aceitas';
-    else if (podeAvaliar(r, agora) && !minhasNotas[r.id]) grupo = 'avaliar';
-    else grupo = 'passadas';
-    $('lista-' + grupo).appendChild(cartaoReserva(r, souMotorista, grupo));
+    const grupo = grupoDaReserva(r, agora);
+    $('lista-' + grupo).appendChild(cartaoReserva(r, r.viagem.motorista === eu.usuario.id, grupo));
   });
+  reservasNaTela = reservas;
+  marcarProximoPrazo();
 
   // Viagens que vou dirigir
   rv.data.forEach(function (v) {
@@ -153,18 +145,64 @@ async function lerTudo(doBanco) {
     console.log('coisas:', erro);
   }
 
+  $('vazio').hidden = mostrarSecoes() > 0;
+  // Primeiro o que espera resposta e as confirmadas; a foto vem depois (ou no topo, se não houver)
+  $('primeiro').hidden = $('secao-responder').hidden && $('secao-aceitas').hidden;
+  $('apresentacao').hidden = false;
+  mostrarSituacaoDaLista('');
+}
+
+function grupoDaReserva(r, agora) {
+  const souMotorista = r.viagem.motorista === eu.usuario.id;
+  const futura = new Date(r.viagem.data_hora) > agora && !r.viagem.cancelada_em;
+  if (futura && (r.situacao === 'pendente' || r.situacao === 'contraproposta')) {
+    return r.proposto_por !== (souMotorista ? 'motorista' : 'passageiro') ? 'responder' : 'esperando';
+  }
+  if (futura && r.situacao === 'aceita') return 'aceitas';
+  return podeAvaliar(r, agora) && !minhasNotas[r.id] ? 'avaliar' : 'passadas';
+}
+
+// Mostra só as seções com cartão. Devolve quantos cartões há ao todo.
+function mostrarSecoes() {
   let total = 0;
   GRUPOS.forEach(function (k) {
     const n = $('lista-' + k).children.length;
     $('secao-' + k).hidden = !n;
     total += n;
   });
-  $('vazio').hidden = total > 0;
-  // Primeiro o que espera resposta e as confirmadas; a foto vem depois (ou no topo, se não houver)
-  $('primeiro').hidden = $('secao-responder').hidden && $('secao-aceitas').hidden;
-  $('apresentacao').hidden = false;
-  mostrarSituacaoDaLista('');
+  return total;
 }
+
+// A avaliação pode abrir ou fechar com a tela aberta. Só o cartão daquela viagem muda: o que a pessoa
+// estiver escrevendo nos outros continua lá.
+let reservasNaTela = [];
+let relogioDoPrazo = null;
+function marcarProximoPrazo() {
+  clearTimeout(relogioDoPrazo);
+  const agora = Date.now();
+  const limites = [];
+  reservasNaTela.forEach(function (r) {
+    const prazo = !minhasNotas[r.id] && prazoDaAvaliacao(r);
+    if (prazo) limites.push(prazo.abre, prazo.fecha + 1);   // no próprio fim ainda pode
+  });
+  const falta = Math.min.apply(null, limites.filter(function (t) { return t > agora; })) - agora;
+  if (falta < 86400000) relogioDoPrazo = setTimeout(conferirPrazos, falta);
+}
+function conferirPrazos() {
+  const agora = new Date();
+  reservasNaTela.forEach(function (r) {
+    if (!prazoDaAvaliacao(r)) return;
+    const cartao = $('reserva-' + r.id);
+    const grupo = grupoDaReserva(r, agora);
+    if (!cartao || (grupo !== 'avaliar' && grupo !== 'passadas') || cartao.parentElement === $('lista-' + grupo)) return;
+    cartao.remove();
+    $('lista-' + grupo).prepend(cartaoReserva(r, r.viagem.motorista === eu.usuario.id, grupo));
+  });
+  mostrarSecoes();
+  marcarProximoPrazo();
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) conferirPrazos(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) conferirPrazos(); });
 
 // ---------- Partes comuns dos cartões ----------
 
@@ -217,12 +255,6 @@ function caixaDeBotoes(pai) {
   return caixa;
 }
 
-function quandoPorExtenso(dataHora) {
-  const d = new Date(dataHora);
-  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' }) +
-    ', às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-}
-
 // O ponto de encontro da viagem é na saída: quem embarca no caminho combina outro
 function textoDoEmbarque(v, trecho) {
   return trecho.embarcaNoCaminho
@@ -263,6 +295,8 @@ function cartaoReserva(r, souMotorista, grupo) {
   if (grupo === 'esperando') texto(li, 'cartao-situacao', 'Esperando ' + primeiroNome(outra) + ' responder.');
   if (grupo === 'passadas') texto(li, 'cartao-situacao', situacaoPassada(r));
   if (grupo === 'avaliar') texto(li, 'cartao-situacao', 'Viagem concluída ✅');
+  const recado = (grupo === 'passadas' || grupo === 'avaliar') && !minhasNotas[r.id] && textoDoPrazo(r);
+  if (recado) texto(li, 'cartao-info prazo-da-avaliacao', recado);
 
   // Botões
   if (grupo === 'responder') li.appendChild(botoesDeResposta(r));
@@ -393,6 +427,20 @@ function situacaoPassada(r) {
 
 // ---------- Avaliação com estrelas ----------
 
+// Quando a avaliação abre e quando fecha, para quem ainda não avaliou
+function textoDoPrazo(r) {
+  const prazo = prazoDaAvaliacao(r);
+  if (!prazo) return '';
+  const agora = Date.now();
+  if (agora < prazo.abre) return 'Você poderá avaliar em ' + diaEHoraDoPrazo(prazo.abre) + '.';
+  if (agora <= prazo.fecha) return 'Avalie até ' + diaEHoraDoPrazo(prazo.fecha) + '.';
+  return 'O prazo para avaliar terminou em ' + diaEHoraDoPrazo(prazo.fecha) + '.';
+}
+function diaEHoraDoPrazo(t) {
+  const d = new Date(t);
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) + ', às ' + horaDoApp(d);
+}
+
 const SIGNIFICADO_ESTRELAS = ['', 'Muito ruim', 'Ruim', 'Normal', 'Boa', 'Ótima'];
 
 // enviarNota (opcional): função que grava a nota; sem ela, grava a nota da reserva r
@@ -502,11 +550,7 @@ function cartaoMinhaViagem(v, passageiros) {
   comIcone(coisas, 'package', 'Ver coisas para levar');
   caixa.appendChild(coisas);
   caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
-    compartilharNoWhatsApp('Vou viajar pelo Lite Caronas:\n' +
-      nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino) + '\n' + quandoPorExtenso(v.data_hora) + '\n' +
-      'Motorista: ' + eu.perfil.nome + '\n' +
-      (v.veiculo ? 'Veículo: ' + textoVeiculo(v.veiculo) + '\n' : '') +
-      (passageiros.length ? 'Passageiros: ' + passageiros.map(function (r) { return r.passageiro_perfil ? r.passageiro_perfil.nome : '?'; }).join(', ') : ''));
+    compartilharViagem(v.id, nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino), v.data_hora);
   }));
   caixa.appendChild(botao('Cancelar viagem', 'botao-perigo', function () { cancelarViagem(v, passageiros.length); }));
   return li;

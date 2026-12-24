@@ -16,6 +16,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     eu = await exigirCadastro();
     if (!eu) return;
     const id = new URLSearchParams(location.search).get('id');
+    if (!NUMERO.test(id)) { mostrarIndisponivel(); return; }   // link incompleto ou cortado
     const [rv, ls] = await Promise.all([
       banco.from('viagem')
         .select('id, motorista, origem, destino, paradas, data_hora, vagas_livres, ponto_encontro, preco_vaga, leva_carga, observacoes, cancelada_em, ' +
@@ -28,7 +29,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     const v = rv.data;
     viagem = v;
     lugares = ls;
-    if (!v) { $('carregando').textContent = 'Essa viagem não existe mais.'; return; }
+    if (!v) { mostrarIndisponivel(); return; }
 
     const nomeDoLugar = function (lid) {
       const l = lugares.find(function (x) { return x.id === lid; });
@@ -90,6 +91,12 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
       if (rr.error) throw rr.error;
       minhaReserva = rr.data[0] || null;
     }
+    if (!acabou) {
+      $('compartilhar').hidden = false;
+      $('compartilhar').onclick = function () {
+        compartilharViagem(v.id, nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino), v.data_hora);
+      };
+    }
     if (minha) {
       $('pedir-vaga').hidden = true;
     } else if (minhaReserva) {
@@ -116,6 +123,12 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
     mostrarErro(erro, { tentar: recarregarTela });
   }
 })();
+
+// O link pode ser antigo: a viagem foi apagada, ou o app não a mostra para esta pessoa
+function mostrarIndisponivel() {
+  $('carregando').textContent = 'Essa viagem não está mais disponível.';
+  $('procurar-outra').hidden = false;
+}
 
 // Veio de uma conversa: mostra o trecho daquela reserva, que pode ser menor que a viagem
 async function mostrarTrechoDaReserva(v, nomeDoLugar) {

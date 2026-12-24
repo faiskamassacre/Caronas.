@@ -173,7 +173,7 @@
     .busca-input {
       width: 100%;
       min-height: 48px;
-      padding: 0 42px 0 46px;
+      padding: 0 50px 0 46px;
       border-radius: 999px;
       border: 1px solid var(--border-card);
       border-top-color: var(--border-top-shine);
@@ -197,11 +197,11 @@
 
     .btn-limpar-busca {
       position: absolute;
-      right: 12px;
+      right: 3px;
       top: 50%;
       transform: translateY(-50%);
-      width: 26px;
-      height: 26px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: none;
       background: rgba(255, 255, 255, 0.10);
@@ -210,7 +210,8 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      padding: 0;
+      padding: 9px;
+      background-clip: content-box;   /* o círculo tem 26 px; o toque, 44 */
     }
 
     /* Lista de cards metalicos */
@@ -481,15 +482,21 @@
       background: var(--bg-app);
       transform: translateX(100%);
       opacity: 0;
+      visibility: hidden;   /* fechado, sai do teclado e do leitor de tela */
       pointer-events: none;
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s 240ms;
     }
 
     .tela-chat.aberta {
       transform: translateX(0);
+      visibility: visible;
+      transition-delay: 0s;
       opacity: 1;
       pointer-events: auto;
     }
+
+    /* Com a conversa aberta, a lista sai do teclado e do leitor de tela depois que o chat a cobre */
+    .sem-rolagem .tela-lista { visibility: hidden; transition: visibility 0s 240ms; }
 
     .chat-topo {
       position: relative;
@@ -504,12 +511,12 @@
       margin: 0 auto;
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 9px;
     }
 
     .btn-circulo {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: rgba(34, 34, 40, 0.90);
@@ -813,6 +820,7 @@
       font-family: inherit;
       font-size: 0.81rem;
       font-weight: 600;
+      min-height: 44px;
       padding: 7px 13px;
       border-radius: 999px;
       white-space: nowrap;
@@ -835,8 +843,8 @@
     }
 
     .btn-comp-esq {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: #17171B;
@@ -859,9 +867,9 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 6px;
-      min-height: 44px;
-      padding: 4px 10px 4px 15px;
+      gap: 2px;
+      min-height: 46px;
+      padding: 0 3px 0 15px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: linear-gradient(180deg, #16161A 0%, #111114 100%);
@@ -888,8 +896,8 @@
     }
 
     .btn-icone-input {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       border: none;
       background: transparent;
       color: var(--text-secondary);
@@ -990,8 +998,8 @@
     }
 
     .modal-fechar {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
       background: rgba(255, 255, 255, 0.06);
@@ -1134,15 +1142,18 @@
     .avatar-circulo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
     .chat-fechada { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: #1c1c1f; color: #d6d6da; font-size: 14px; text-align: center; }
     .chat-restrita { background: #2a2410; color: #ffe08a; border: 1px solid #5a4a12; text-align: left; }
-    .bolha-foto { cursor: zoom-in; background: #222; min-height: 120px; }
+    .bolha-foto { cursor: zoom-in; background: #222; min-width: 120px; min-height: 120px; }
     .msg-bloco.enviando { opacity: .6; }
     .chip-rapido:disabled, .btn-enviar:disabled { opacity: .5; }
     .aviso-caixa { font-family: inherit; }
+    .input-msg { min-height: 44px; }
+    .bolha-foto:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    #chat-nome:focus { outline: none; }   /* recebe o foco só para o leitor dizer de quem é a conversa */
 
     /* Abrindo direto uma conversa (voltar da viagem, notificação): o chat cobre a tela desde o
        primeiro quadro, com um desenho neutro até os dados chegarem. A lista nem aparece. */
     .abrindo-conversa .tela-lista { visibility: hidden; }
-    .abrindo-conversa .tela-chat { transform: none; opacity: 1; pointer-events: auto; }
+    .abrindo-conversa .tela-chat { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
     .abrindo-conversa .tela-chat { transition: none; }
     .abrindo-conversa #chat-avatar-wrap, .abrindo-conversa #btn-ligar-contato, .abrindo-conversa .chat-banner-viagem,
     .abrindo-conversa .chat-rodape-inner { visibility: hidden; }
@@ -1162,13 +1173,18 @@
     .nao-enviadas { max-height: 32vh; overflow-y: auto; }
     .nao-enviada { margin: 0 0 8px; padding: 10px 14px; border-radius: 14px; background: #1c1c1f; font-size: 0.88rem; line-height: 1.45; }
     .nao-enviada p { margin: 0 0 8px; color: #d6d6da; overflow-wrap: anywhere; }
-    .nao-enviada .chip-rapido { min-height: 40px; margin-right: 8px; }
+    .nao-enviada .chip-rapido { margin-right: 8px; }
     .btn-icone-input:disabled, .item-acao-modal:disabled { opacity: .5; }
     /* Tela baixa (celular deitado, teclado aberto): o recado não pode empurrar o campo para fora */
     @media (max-height: 660px) {
       .com-recado .chat-banner-viagem, .com-recado .chips-rapidos { display: none; }
       .limite-envio, .nao-enviada { padding: 6px 12px; }
       .nao-enviadas { max-height: 96px; }
+    }
+    /* Mais baixa ainda: as mensagens ficam com o espaço. O pagamento continua em "Ver viagem" */
+    @media (max-height: 480px) {
+      .chat-banner-viagem { padding: 8px 14px; }
+      .banner-linha-2 { display: none; }
     }
   </style>
   <script>
@@ -1241,7 +1257,7 @@
   <!-- ==========================================================
        TELA 2: DENTRO DA CONVERSA
        ========================================================== -->
-  <section class="tela-chat" id="tela-chat" aria-hidden="true">
+  <section class="tela-chat" id="tela-chat" aria-hidden="true" aria-labelledby="chat-nome">
     <header class="chat-topo">
       <div class="chat-topo-inner">
         <button type="button" class="btn-circulo" id="btn-voltar-lista" aria-label="Voltar para conversas">
@@ -1253,7 +1269,7 @@
         <div class="avatar-wrap pequeno" id="chat-avatar-wrap"></div>
 
         <div class="chat-pessoa-info">
-          <div class="chat-pessoa-nome" id="chat-nome">&nbsp;</div>
+          <div class="chat-pessoa-nome" id="chat-nome" role="heading" aria-level="1" tabindex="-1">&nbsp;</div>
           <div class="chat-pessoa-rota" id="chat-subtitulo">&nbsp;</div>
         </div>
 
@@ -1303,7 +1319,7 @@
           <span id="limite-frase"></span> <span aria-hidden="true">Pode enviar de novo em <strong id="limite-relogio"></strong></span>
         </p>
         <p class="so-leitor" id="limite-leitor" role="status"></p>
-        <div class="chips-rapidos" aria-label="Respostas rápidas">
+        <div class="chips-rapidos" role="group" aria-label="Respostas rápidas">
           <button type="button" class="chip-rapido" data-rapida="Tô a caminho!">Tô a caminho</button>
           <button type="button" class="chip-rapido" data-rapida="Cheguei no ponto de encontro.">Cheguei no ponto</button>
           <button type="button" class="chip-rapido" data-rapida="Vou atrasar uns minutos.">Vou atrasar</button>

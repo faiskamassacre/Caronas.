@@ -365,12 +365,14 @@ const DADOS_SEM_SINAL = 'caronas-dados-2';  // o mesmo nome do sw.js
 const DADOS_ATE_V74 = 'caronas-dados';      // não dizia de que conta era cada resposta
 const RASCUNHOS = 'lite_rascunhos_';               // + número da conta
 const LUGAR_NA_CONVERSA = 'lite_lugar_na_conversa'; // onde a pessoa estava lendo, só nesta aba
+const LUGAR_NO_MURAL = 'lite_lugar_no_mural';       // o ponto da lista onde ela estava (mural.js), idem
 async function apagarDadosGuardados() {
   const valendo = ninguemEntrouDepois();
   // O que a pessoa escreveu e não enviou nas conversas (conversas.js)
   if (contaDaTela && contaDoAparelho() !== contaDaTela) {
     localStorage.removeItem(RASCUNHOS + contaDaTela);
     sessionStorage.removeItem(LUGAR_NA_CONVERSA);
+    sessionStorage.removeItem(LUGAR_NO_MURAL);
   }
   try {
     if (window.caches) {
@@ -552,8 +554,100 @@ document.addEventListener('click', function (e) {
   const seta = e.target.closest && e.target.closest('a.voltar[href="javascript:history.back()"]');
   if (!seta) return;
   e.preventDefault();
-  if (temParaOndeVoltar()) history.back(); else location.replace('./');
+  // data-sem-origem: para onde vai quem abriu esta tela direto. Sem ele, o Início.
+  if (temParaOndeVoltar()) history.back(); else location.replace(seta.dataset.semOrigem || './');
 });
+
+// "Concluir", nas telas que salvam sozinhas: volta para a tela de antes ou, sem ela, para semOrigem
+function concluirTela(semOrigem) {
+  if (temParaOndeVoltar()) history.back(); else location.replace(semOrigem);
+}
+
+// ---------- Janela aberta: o foco fica nela ----------
+// Enquanto uma janela está aberta, a tela de trás sai do teclado e do leitor de tela ("inert"), e o
+// foco dá a volta dentro da janela. Quando ela fecha, o foco volta para o controle que a abriu.
+const presas = [];             // janelas abertas: { janela, antes }. A de cima é a última
+let parados = [];              // o que está "inert" por causa da janela de cima
+let ultimoControle = null;     // o último controle usado fora das janelas
+const FOCAVEIS = 'a[href], button, input, select, textarea, [tabindex]';
+document.addEventListener('focusin', function (e) {
+  if (!e.target.closest('[aria-modal="true"]')) ultimoControle = e.target;
+});
+
+function pararFundo() {
+  parados.forEach(function (n) { n.inert = false; });
+  parados = [];
+  const topo = presas[presas.length - 1];
+  if (!topo || !topo.janela.isConnected) return;
+  for (let no = topo.janela; no !== document.body; no = no.parentElement) {
+    Array.from(no.parentElement.children).forEach(function (irmao) {
+      if (irmao === no || irmao.inert || irmao.tagName === 'SCRIPT') return;
+      irmao.inert = true;
+      parados.push(irmao);
+    });
+  }
+}
+function controlesDa(janela) {
+  return Array.from(janela.querySelectorAll(FOCAVEIS)).filter(function (n) {
+    return n.tabIndex >= 0 && !n.disabled && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
+  });
+}
+// Devolve a função que solta. Quem chama põe o foco no controle certo da janela.
+function prenderFoco(janela) {
+  const ativo = document.activeElement;
+  const dentro = presas.some(function (p) { return p.janela.contains(ativo); });
+  const presa = { janela: janela, antes: ativo && ativo !== document.body && !janela.contains(ativo) &&
+    (dentro || !ativo.closest('[aria-modal="true"]')) ? ativo : ultimoControle };
+  presas.push(presa);
+  pararFundo();
+  const darAVolta = function (e) {
+    if (e.key !== 'Tab') return;
+    const lista = controlesDa(janela);
+    if (!lista.length) { e.preventDefault(); return; }
+    const ponta = e.shiftKey ? lista[0] : lista[lista.length - 1];
+    if (document.activeElement !== ponta && janela.contains(document.activeElement)) return;
+    e.preventDefault();
+    (e.shiftKey ? lista[lista.length - 1] : lista[0]).focus();
+  };
+  janela.addEventListener('keydown', darAVolta);
+  return function () {
+    const i = presas.indexOf(presa);
+    if (i < 0) return;
+    presas.splice(i, 1);
+    janela.removeEventListener('keydown', darAVolta);
+    pararFundo();
+    // Se quem fechou já levou o foco para outro lugar, fica lá
+    const agora = document.activeElement;
+    if (agora && agora !== document.body && !janela.contains(agora)) return;
+    if (presa.antes && presa.antes.isConnected) presa.antes.focus({ preventScroll: true });
+  };
+}
+
+// As janelas que já vêm escritas na tela abrem e fecham trocando o aria-hidden
+(function vigiarJanelasDaTela() {
+  const soltar = new Map();
+  const vigia = new MutationObserver(function (mudancas) {
+    const janelas = new Set(mudancas.map(function (m) { return m.target; }));
+    janelas.forEach(function (j) {   // primeiro as que fecharam
+      if (j.getAttribute('aria-hidden') !== 'false' && soltar.has(j)) { soltar.get(j)(); soltar.delete(j); }
+    });
+    janelas.forEach(function (j) {
+      if (j.getAttribute('aria-hidden') !== 'false' || soltar.has(j)) return;
+      soltar.set(j, prenderFoco(j));
+      if (j.contains(document.activeElement)) return;
+      // Ela aparece aos poucos: até ficar visível, nada nela aceita foco
+      (function focar(vezes) {
+        if (!soltar.has(j) || j.contains(document.activeElement)) return;
+        const lista = controlesDa(j);
+        if (lista.length) lista[0].focus({ preventScroll: true });
+        else if (vezes) requestAnimationFrame(function () { focar(vezes - 1); });
+      })(30);
+    });
+  });
+  document.querySelectorAll('[aria-modal="true"][aria-hidden]').forEach(function (j) {
+    vigia.observe(j, { attributes: true, attributeFilter: ['aria-hidden'] });
+  });
+})();
 
 // ---------- Retomar a ação depois de entrar ----------
 // Quem tocou em "Vou viajar" sem login volta para "Vou viajar" depois de entrar. Fica guardado
@@ -565,7 +659,7 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const TELAS_PARA_RETOMAR = {
   'viagem-nova.html': { origem: NUMERO, destino: NUMERO, data: DIA, pedido: NUMERO },
   'pedido-novo.html': { origem: NUMERO, destino: NUMERO, data: DIA },
-  'mural.html': { tipo: /^(viagens|pedidos|coisas)$/, origem: NUMERO, destino: NUMERO, data: DIA, ordem: /^(proximas|recentes)$/ },
+  'mural.html': { tipo: /^(viagens|pedidos|coisas)$/, origem: NUMERO, destino: NUMERO, data: DIA, ordem: /^(proximas|recentes)$/, foco: /^destino$/ },
   'viagem.html': { id: NUMERO, origem: NUMERO, destino: NUMERO },
   'oferecer.html': { pedido: NUMERO },
   'coisa-nova.html': {},
@@ -714,7 +808,6 @@ async function seguirDepoisDeEntrar(perfil) { location.replace(await destinoDepo
 function mostrarAviso(titulo, texto, botoes, ate) {
   botoes = botoes || [{ texto: 'Entendi', valor: true, principal: true }];
   return new Promise(function (resolver) {
-    const anterior = document.activeElement;
     const fundo = document.createElement('div');
     fundo.className = 'aviso';
     fundo.setAttribute('role', 'alertdialog');
@@ -726,12 +819,16 @@ function mostrarAviso(titulo, texto, botoes, ate) {
     h2.id = 'aviso-titulo-' + Date.now();
     fundo.setAttribute('aria-labelledby', h2.id);
     caixa.appendChild(h2);
+    const recado = document.createElement('div');
+    recado.id = h2.id + '-texto';
+    fundo.setAttribute('aria-describedby', recado.id);
+    caixa.appendChild(recado);
     (Array.isArray(texto) ? texto : String(texto).split('\n')).forEach(function (paragrafo) {
       const p = document.createElement('p');
       const forte = paragrafo.forte && document.createElement('strong');
       if (forte) { forte.textContent = paragrafo.forte; p.appendChild(forte); }
       else p.textContent = paragrafo;
-      caixa.appendChild(p);
+      recado.appendChild(p);
     });
     botoes.forEach(function (b) {
       const botao = document.createElement('button');
@@ -746,23 +843,17 @@ function mostrarAviso(titulo, texto, botoes, ate) {
       if (!fundo.isConnected) return;
       fundo.remove();
       fechou();
-      if (anterior && anterior.focus) anterior.focus();
+      soltarFoco();
       resolver(valor);
     }
     if (ate) ate.then(function () { if (fundo.isConnected) fechar(); }, function () {});
     fundo.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && saida) { e.preventDefault(); fechar(saida.valor); return; }
-      if (e.key !== 'Tab') return;
-      // O foco dá a volta dentro da janela, sem passar para a tela de trás
-      const lista = caixa.querySelectorAll('button');
-      const ponta = e.shiftKey ? lista[0] : lista[lista.length - 1];
-      if (document.activeElement !== ponta) return;
-      e.preventDefault();
-      (e.shiftKey ? lista[lista.length - 1] : lista[0]).focus();
+      if (e.key === 'Escape' && saida) { e.preventDefault(); fechar(saida.valor); }
     });
     fundo.appendChild(caixa);
     document.body.appendChild(fundo);
-    caixa.querySelector('button').focus();
+    const soltarFoco = prenderFoco(fundo);
+    caixa.querySelector('button').focus({ preventScroll: true });  // o título continua à vista
   });
 }
 
@@ -1466,7 +1557,6 @@ function campoDeDigitarLugar(select) {
 // Devolve o id do lugar (novo ou que já existia) ou null se desistir.
 function escreverLugarNovo(lugares) {
   return new Promise(function (resolver) {
-    const anterior = document.activeElement;
     const fundo = document.createElement('div');
     fundo.className = 'aviso';
     fundo.setAttribute('role', 'dialog');
@@ -1487,6 +1577,7 @@ function escreverLugarNovo(lugares) {
       '<button type="button" class="botao-secundario" data-sair>Voltar</button>' +
       '</form>';
     document.body.appendChild(fundo);
+    const soltarFoco = prenderFoco(fundo);
     preencherLugares(fundo.querySelector('#lugar-novo-cidade'), cidades);
     const form = fundo.querySelector('form');
     const erro = fundo.querySelector('.erro-texto');
@@ -1522,7 +1613,7 @@ function escreverLugarNovo(lugares) {
       if (!fundo.isConnected) return;  // já voltou enquanto o lugar era criado
       fundo.remove();
       fechou();
-      if (anterior && anterior.focus) anterior.focus();
+      soltarFoco();
       resolver(valor);
     }
     fundo.querySelector('[data-sair]').addEventListener('click', function () { fechar(null); });
@@ -1998,12 +2089,16 @@ async function reservasEsperandoMinhaResposta(usuario) {
 }
 
 // Avaliação: abre 24 horas depois da saída e fica aberta por 7 dias
-// (o banco confere a mesma regra)
-function podeAvaliar(r, agora) {
-  if (r.situacao !== 'aceita' || !r.viagem || r.viagem.cancelada_em) return false;
+// (o banco confere a mesma regra). Quem não pode avaliar esta reserva: null.
+function prazoDaAvaliacao(r) {
+  if (r.situacao !== 'aceita' || !r.viagem || r.viagem.cancelada_em) return null;
   const saida = new Date(r.viagem.data_hora).getTime();
+  return { abre: saida + 24 * 3600000, fecha: saida + 8 * 86400000 };
+}
+function podeAvaliar(r, agora) {
+  const prazo = prazoDaAvaliacao(r);
   const t = (agora || new Date()).getTime();
-  return t >= saida + 24 * 3600000 && t <= saida + 8 * 86400000;
+  return !!prazo && t >= prazo.abre && t <= prazo.fecha;
 }
 
 // ---------- Reputação (estrelas) ----------
@@ -2037,6 +2132,45 @@ function textoDaPessoa(rep) {
 // Abre o WhatsApp para escolher um contato (ex.: compartilhar a viagem com a família)
 function compartilharNoWhatsApp(texto) {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+
+// O link de uma viagem leva só o número dela. Quem abre sem ter entrado passa por Entrar e volta
+// para a mesma viagem ("Retomar a ação depois de entrar").
+function linkDaViagem(id) { return PASTA_DO_APP + 'viagem.html?id=' + Number(id); }
+
+// Divulgar uma viagem: rota, dia e link. Sem nomes, telefone, veículo nem ponto de encontro; o que
+// vai para a família é outro texto, em Minhas viagens. rota: 'Itamaraty → Itabuna'
+async function compartilharViagem(id, rota, dataHora) {
+  const link = linkDaViagem(id);
+  const texto = 'Carona ' + rota + '\n' + quandoPorExtenso(dataHora) + '\nVeja a viagem no Lite Caronas:';
+  const opcoes = [{ texto: 'Enviar no WhatsApp', valor: 'whatsapp', principal: true }];
+  if (navigator.share) opcoes.push({ texto: 'Enviar por outro app', valor: 'outro' });
+  opcoes.push({ texto: 'Copiar o link', valor: 'copiar' }, { texto: 'Voltar', valor: null });
+  const como = await mostrarAviso('Compartilhar viagem', 'A mensagem leva a rota, o dia e o link. Para ver a viagem, a pessoa entra no app com a conta Google e volta direto para ela.', opcoes);
+  if (como === 'whatsapp') compartilharNoWhatsApp(texto + '\n' + link);
+  if (como === 'copiar') await copiarLink(link);
+  if (como === 'outro') {
+    try { await navigator.share({ title: 'Carona ' + rota, text: texto, url: link }); }
+    catch (erro) {
+      if (erro.name === 'AbortError') return;   // a pessoa desistiu
+      console.log(erro);
+      await copiarLink(link);
+    }
+  }
+}
+async function copiarLink(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    await mostrarAviso('Link copiado', 'Agora é só colar onde quiser.');
+  } catch (erro) {
+    console.log(erro);
+    await mostrarAviso('Copie o link', ['O app não conseguiu copiar sozinho. Segure o dedo no link abaixo e escolha "Copiar":', link]);
+  }
+}
+function quandoPorExtenso(dataHora) {
+  const d = new Date(dataHora);
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' }) +
+    ', às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
 // ---------- Mostrar fotos ----------
@@ -2271,6 +2405,7 @@ function mostrarFaixaDeAviso(aviso) {
   faixa.href = 'avisos.html';
   comIcone(faixa, 'bell', aviso.texto || 'Você tem uma notificação nova.');
   document.body.appendChild(faixa);
+  if (presas.length) pararFundo();   // com uma janela aberta, a faixa também fica atrás dela
   setTimeout(function () { faixa.remove(); }, 8000);
 }
 
@@ -2443,7 +2578,11 @@ async function ligarAvisosNoCelular(silencioso) {
     const j = inscricao.toJSON();
     const { error } = await banco.rpc('guardar_aparelho_push',
       { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
-    if (error) throw error;
+    if (error) {
+      // O banco não guardou este aparelho: não fica "ligado" só aqui. Quem tenta de novo começa do zero.
+      if (!silencioso) await cancelarInscricao(j.endpoint, valendo);
+      throw error;
+    }
     if (valendo()) localStorage.setItem('caronas-push-conferido', String(Date.now()));
     // O endereço trocado sai do banco (cada pessoa só consegue apagar os dela)
     if (antigo && antigo !== j.endpoint) {
@@ -2531,6 +2670,7 @@ function recortarFoto(arquivo) {
         '<div class="recorte-botoes"><button type="button" class="botao-secundario recorte-cancelar">Cancelar</button>' +
         '<button type="button" class="botao-ok recorte-usar">Usar foto</button></div>';
       document.body.appendChild(fundo);
+      const soltarFoco = prenderFoco(fundo);
 
       const palco = fundo.querySelector('.recorte-palco');
       const barra = fundo.querySelector('input[type=range]');
@@ -2612,6 +2752,7 @@ function recortarFoto(arquivo) {
         if (!fundo.isConnected) return;
         fundo.remove();
         fechou();
+        soltarFoco();
         URL.revokeObjectURL(endereco);
         resolver(resultado);
       }

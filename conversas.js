@@ -492,6 +492,8 @@ async function abrirConversa(idDaReserva, semHistorico, lugar) {
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
   document.body.classList.add('sem-rolagem');
+  // O leitor de tela diz de quem é a conversa, sem abrir o teclado
+  if (document.activeElement === document.body || $('tela-lista').contains(document.activeElement)) $('chat-nome').focus({ preventScroll: true });
   mostrarRascunho();
   mostrarLimite();
   if (chegando) {
@@ -525,6 +527,8 @@ function naoEstaMaisEm(reserva) { return Number(new URLSearchParams(location.sea
 
 function fecharConversa(semHistorico) {
   if (!aberta) return;
+  const cartao = cartoes.get(aberta.reserva.id);
+  const focoNoChat = $('tela-chat').contains(document.activeElement);
   if (canal) { try { banco.removeChannel(canal); } catch (e) { console.log(e); } canal = null; }
   mandarLeitura(visita, true);   // o que ela viu até aqui
   aberta = null;
@@ -537,10 +541,13 @@ function fecharConversa(semHistorico) {
   $('tela-chat').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('sem-rolagem');
   if (!semHistorico) marcarEntrada(null, 'conversas.html');
-  if (naoLidas.semContagem) { carregarLista().catch(function (e) { console.log(e); }); return; }
-  conversas.sort(compararConversas);   // o banco pode ter dito que ela já fechou
-  mostrarLista();
-  conferirMensagens();
+  if (naoLidas.semContagem) carregarLista().catch(function (e) { console.log(e); });
+  else {
+    conversas.sort(compararConversas);   // o banco pode ter dito que ela já fechou
+    mostrarLista();
+    conferirMensagens();
+  }
+  if (focoNoChat && cartao && cartao.isConnected) cartao.focus({ preventScroll: true });
 }
 
 // Botão "voltar" do celular fecha a conversa e volta para a lista
@@ -932,8 +939,16 @@ function blocoDaMensagem(m) {
     const img = document.createElement('img');
     img.className = 'bolha-foto';
     img.alt = '';
-    img.setAttribute('aria-label', 'Foto enviada na conversa');
-    img.addEventListener('click', function () { if (img.src) window.open(img.src, '_blank', 'noopener'); });
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', 'Abrir a foto enviada na conversa');
+    const abrirFoto = function () { if (img.src) window.open(img.src, '_blank', 'noopener'); };
+    img.addEventListener('click', abrirFoto);
+    img.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      abrirFoto();
+    });
     bolha.appendChild(img);
     img.dataset.caminho = m.foto;
     const soltarTamanho = function () { delete img.dataset.chegando; img.style.width = img.style.height = ''; };
@@ -945,6 +960,9 @@ function blocoDaMensagem(m) {
       enderecoDaFotoDaConversa(m.foto).then(function (url) {
         if (url) { img.src = url; return; }
         img.alt = 'Foto indisponível';
+        img.removeAttribute('role');
+        img.removeAttribute('tabindex');
+        img.setAttribute('aria-label', 'Foto indisponível');
         soltarTamanho();
         img.dispatchEvent(new Event('error'));
       });
@@ -958,7 +976,7 @@ function blocoDaMensagem(m) {
       ver.type = 'button';
       ver.className = 'chip-rapido';
       ver.textContent = '📷 Toque para ver a foto';
-      ver.addEventListener('click', function () { ver.remove(); carregarFoto(); });
+      ver.addEventListener('click', function () { ver.remove(); carregarFoto(); img.focus({ preventScroll: true }); });
       bolha.insertBefore(ver, img);
     }
     // A foto empurra o que vem depois: quem estava no fim continua no fim
@@ -1424,11 +1442,16 @@ function mostrarNaoEnviadas() {
       if (!vale) { tirarVencidosDaTela(); return; }   // venceu com a tela aberta
       tirar();
       enviarTexto(reserva, p.texto);
-    }], ['Apagar', tirar]].forEach(function (b) {
+    }], ['Apagar', function () {
+      tirar();
+      // O botão tocado sumiu: o foco vai para o que ficou no lugar dele
+      (caixa.querySelector('button:not(:disabled)') || $('btn-mais-opcoes')).focus({ preventScroll: true });
+    }]].forEach(function (b) {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'chip-rapido';
       botao.textContent = b[0];
+      botao.setAttribute('aria-label', b[0] + ' a mensagem: ' + p.texto);
       if (b[0] === 'Enviar') botao.dataset.enviar = '1';
       botao.addEventListener('click', b[1]);
       linha.appendChild(botao);
@@ -1674,12 +1697,11 @@ $('btn-ligar-contato').addEventListener('click', async function () {
   abrirModal('modal-contato');
 });
 
+// O foco entra na janela e volta sozinho para quem a abriu ("Janela aberta", em comum.js)
 const modaisAbertos = {};   // id -> função que avisa o histórico que a janela fechou
 function abrirModal(id) {
   if (modaisAbertos[id]) return;
-  const antes = document.activeElement;
-  const fechou = abrirJanela(function () { fecharModal(id); });
-  modaisAbertos[id] = function () { fechou(); if (antes && antes.focus) antes.focus(); };
+  modaisAbertos[id] = abrirJanela(function () { fecharModal(id); });
   $(id).classList.add('aberto');
   $(id).setAttribute('aria-hidden', 'false');
 }
