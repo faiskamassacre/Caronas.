@@ -403,6 +403,11 @@
       transition: opacity 260ms cubic-bezier(0.33, 1, 0.68, 1), visibility 260ms ease;
     }
 
+    /* Editar ou Remover aberto sobre os detalhes: só a janela de cima aparece */
+    #modal-detalhes:has(~ .modal-overlay.aberto) {
+      opacity: 0;
+    }
+
     .modal-card {
       position: relative;
       overflow: hidden;
@@ -1146,6 +1151,19 @@
         return '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.9 12 22 12 22C12 22 19.5 14.9 19.5 9.5C19.5 5.36 16.14 2 12 2ZM12 12.2C10.51 12.2 9.3 10.99 9.3 9.5C9.3 8.01 10.51 6.8 12 6.8C13.49 6.8 14.7 8.01 14.7 9.5C14.7 10.99 13.49 12.2 12 12.2Z"/></svg>';
       }
 
+      // O cartão abre os detalhes; no teclado e no leitor de tela, quem abre é a parte do nome
+      function ligarAbertura(card, item) {
+        card.dataset.id = item.id;
+        card.addEventListener("click", function () {
+          abrirDetalhes(item);
+        });
+        card.querySelector(".info-favorito").addEventListener("keydown", function (e) {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          abrirDetalhes(item);
+        });
+      }
+
       function criarCardMotorista(item) {
         var card = document.createElement("div");
         card.className = "card-favorito";
@@ -1156,7 +1174,7 @@
 
         card.innerHTML =
           avatarDe(item) +
-          '<div class="info-favorito">' +
+          '<div class="info-favorito" role="button" tabindex="0">' +
             '<div class="titulo-favorito">' + escaparHTML(item.nome) + '</div>' +
             '<div class="sub-favorito">' +
               '<span class="estrela-nota">' + svgEstrelaCheia(12) + '</span>' +
@@ -1167,9 +1185,7 @@
             svgEstrelaCheia(17) +
           '</button>';
 
-        card.addEventListener("click", function () {
-          abrirDetalhes(item);
-        });
+        ligarAbertura(card, item);
 
         card.querySelector(".btn-estrela").addEventListener("click", function (ev) {
           ev.stopPropagation();
@@ -1188,7 +1204,7 @@
 
         card.innerHTML =
           '<div class="icone-rota">' + svgPinRota() + '</div>' +
-          '<div class="info-favorito">' +
+          '<div class="info-favorito" role="button" tabindex="0">' +
             '<div class="titulo-favorito">' + escaparHTML(item.origem) + ' → ' + escaparHTML(item.destino) + '</div>' +
             '<div class="sub-favorito">' +
               '<span class="sub-favorito-texto">' + escaparHTML(subPartes.join(" · ") || "Rota salva") + '</span>' +
@@ -1198,9 +1214,7 @@
             svgEstrelaCheia(17) +
           '</button>';
 
-        card.addEventListener("click", function () {
-          abrirDetalhes(item);
-        });
+        ligarAbertura(card, item);
 
         card.querySelector(".btn-estrela").addEventListener("click", function (ev) {
           ev.stopPropagation();
@@ -1249,8 +1263,33 @@
         }
       }
 
+      // Voltar do Android: fecha a janela de cima, sem mexer na lista (comum.js). Editar e Remover,
+      // abertos pelos detalhes, voltam para eles. O foco volta para o favorito ou, se ele saiu da
+      // lista, para o que ficou no lugar.
+      var origem = {};
+      function cartoes() {
+        return Array.from(document.querySelectorAll(".card-favorito")).filter(function (c) { return c.getClientRects().length; });
+      }
+      function guardarOrigem(id, parte) {
+        origem = { id: id, parte: parte, lugar: cartoes().findIndex(function (c) { return c.dataset.id === id; }) };
+      }
+      function quemAbriu() {
+        var lista = cartoes();
+        var card = lista.find(function (c) { return c.dataset.id === origem.id; }) ||
+          (origem.lugar >= 0 && lista[Math.min(origem.lugar, lista.length - 1)]);
+        return card ? card.querySelector(origem.parte) : btnNovo;
+      }
+      voltarFechaJanela(modalDetalhes, fecharDetalhes, quemAbriu);
+      voltarFechaJanela(modalForm, fecharForm, quemAbriu);
+      voltarFechaJanela(modalExcluir, fecharExcluir, quemAbriu);
+
+      function soltarRolagem() {
+        if (!document.querySelector(".modal-overlay.aberto")) document.body.classList.remove("sem-rolagem");
+      }
+
       function abrirDetalhes(item) {
         detalheAtual = item;
+        guardarOrigem(item.id, ".info-favorito");
         var ehMot = item.tipo === "motorista";
         detalheModalTitulo.textContent = ehMot ? "Motorista favorito" : "Rota favorita";
         btnUsarFavorito.textContent = ehMot ? "Ver perfil" : "Buscar caronas nesta rota";
@@ -1291,7 +1330,7 @@
       function fecharDetalhes() {
         modalDetalhes.classList.remove("aberto");
         modalDetalhes.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("sem-rolagem");
+        soltarRolagem();
       }
 
       function limparErrosForm() {
@@ -1327,6 +1366,7 @@
       function abrirForm(tipoInicial, item) {
         tipoForm = item ? item.tipo : "rota";
         editandoId = item ? item.id : null;
+        if (!item) guardarOrigem(null, "");
         formModalTitulo.textContent = item ? "Editar favorito" : "Adicionar favorito";
         btnSalvarForm.textContent = item ? "Salvar alterações" : "Salvar favorito";
 
@@ -1349,19 +1389,20 @@
         modalForm.setAttribute("aria-hidden", "false");
 
         setTimeout(function () {
-          if (tipoForm === "motorista") inputNome.focus();
+          if (tipoForm === "motorista" && modalForm.classList.contains("aberto")) inputNome.focus();
         }, 120);
       }
 
       function fecharForm() {
         modalForm.classList.remove("aberto");
         modalForm.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("sem-rolagem");
+        soltarRolagem();
         editandoId = null;
       }
 
       function pedirConfirmacaoExclusao(item) {
         excluindoId = item.id;
+        if (!modalDetalhes.classList.contains("aberto")) guardarOrigem(item.id, ".btn-estrela");
         confirmTexto.innerHTML = 'Remover <strong>' + escaparHTML(tituloItem(item)) + '</strong> da sua lista de favoritos?';
         document.body.classList.add("sem-rolagem");
         modalExcluir.classList.add("aberto");
@@ -1371,7 +1412,7 @@
       function fecharExcluir() {
         modalExcluir.classList.remove("aberto");
         modalExcluir.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("sem-rolagem");
+        soltarRolagem();
         excluindoId = null;
       }
 
@@ -1380,6 +1421,7 @@
         if (!salvar(favoritos.filter(function (f) { return f.id !== excluindoId; }))) return;
         renderizar();
         fecharExcluir();
+        fecharDetalhes();
         mostrarToast("Removido dos favoritos.");
       }
 
@@ -1451,15 +1493,11 @@
       });
 
       btnEditarDetalhe.addEventListener("click", function () {
-        var alvo = detalheAtual;
-        fecharDetalhes();
-        if (alvo) abrirForm(alvo.tipo, alvo);
+        if (detalheAtual) abrirForm(detalheAtual.tipo, detalheAtual);
       });
 
       btnRemoverDetalhe.addEventListener("click", function () {
-        var alvo = detalheAtual;
-        fecharDetalhes();
-        if (alvo) pedirConfirmacaoExclusao(alvo);
+        if (detalheAtual) pedirConfirmacaoExclusao(detalheAtual);
       });
 
       btnFecharForm.addEventListener("click", fecharForm);
@@ -1527,14 +1565,15 @@
         if (!salvar(nova)) return;
         renderizar();
         fecharForm();
+        fecharDetalhes();
         mostrarToast(eraEdicao ? "Favorito atualizado!" : "Adicionado aos favoritos!");
       });
 
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
-          if (modalDetalhes.classList.contains("aberto")) fecharDetalhes();
+        if (e.key === "Escape" && !e.defaultPrevented) {   // já usado por um aviso aberto por cima
           if (modalForm.classList.contains("aberto")) fecharForm();
-          if (modalExcluir.classList.contains("aberto")) fecharExcluir();
+          else if (modalExcluir.classList.contains("aberto")) fecharExcluir();
+          else if (modalDetalhes.classList.contains("aberto")) fecharDetalhes();
         }
       });
 

@@ -583,6 +583,11 @@
         visibility 280ms cubic-bezier(0.33, 1, 0.68, 1);
     }
 
+    /* Avaliar aberto sobre os detalhes: só a janela de cima aparece */
+    #modal-detalhes:has(~ #modal-avaliar.aberto) {
+      opacity: 0;
+    }
+
     .modal-card {
       position: relative;
       width: min(360px, 100%);
@@ -1604,6 +1609,7 @@
         grupo.itens.forEach((v) => {
           const card = document.createElement("div");
           card.className = "card-viagem" + (v.status === "cancelada" ? " cancelada" : "");
+          card.dataset.id = v.id;
           card.setAttribute("role", "button");
           card.setAttribute("tabindex", "0");
           card.setAttribute("aria-label", v.origem + " para " + v.destino + ", " + textoStatus(v));
@@ -1670,6 +1676,7 @@
           });
 
           card.addEventListener("keydown", (e) => {
+            if (e.target !== card) return;   // Enter em "Avaliar" abre a avaliação, não os detalhes
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               abrirDetalhes(v.id);
@@ -1705,6 +1712,7 @@
       const v = viagens.find((item) => item.id === id);
       if (!v) return;
       viagemSelecionadaId = id;
+      guardarLugar(id);
 
       detalheTitulo.textContent = v.tipo === "encomenda" ? "Detalhes da encomenda" : "Detalhes da viagem";
       detalheStatus.className = "badge-status " + v.status;
@@ -1769,12 +1777,13 @@
       const v = viagens.find((item) => item.id === id);
       if (!v) return;
       viagemAvaliarId = id;
+      guardarLugar(id);
       notaEscolhida = 5;
       avaliarSub.textContent = v.origem + " → " + v.destino + " com " + v.motorista;
       tagsElogio.querySelectorAll(".tag-elogio").forEach((t) => t.classList.remove("ativa"));
       atualizarEstrelasUI();
 
-      fecharDetalhes();
+      // Aberta pelos detalhes, eles continuam por baixo: fechar a avaliação volta para lá
       document.body.classList.add("sem-rolagem");
       modalAvaliar.classList.add("aberto");
       modalAvaliar.setAttribute("aria-hidden", "false");
@@ -1784,8 +1793,25 @@
       if (!modalAvaliar.classList.contains("aberto")) return;
       modalAvaliar.classList.remove("aberto");
       modalAvaliar.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("sem-rolagem");
+      if (!modalDetalhes.classList.contains("aberto")) {
+        document.body.classList.remove("sem-rolagem");
+      }
     }
+
+    // Voltar do Android: fecha a janela de cima (comum.js). O foco volta para a viagem dela ou, se
+    // ela saiu da lista, para a que ficou no lugar.
+    function viagemNaLista(id) {
+      const cards = Array.from(containerHistorico.querySelectorAll(".card-viagem"));
+      return cards.find((c) => c.dataset.id === String(id)) ||
+        cards[Math.min(lugarNaLista, cards.length - 1)] || barraFiltros.querySelector(".chip-filtro.ativo");
+    }
+    let lugarNaLista = 0;
+    function guardarLugar(id) {
+      lugarNaLista = Math.max(0, Array.from(containerHistorico.querySelectorAll(".card-viagem"))
+        .findIndex((c) => c.dataset.id === String(id)));
+    }
+    voltarFechaJanela(modalDetalhes, fecharDetalhes, () => viagemNaLista(viagemSelecionadaId));
+    voltarFechaJanela(modalAvaliar, fecharModalAvaliar, () => viagemNaLista(viagemAvaliarId));
 
     // ==========================================================
     // Eventos
@@ -1902,12 +1928,14 @@
       v.minhaNota = notaEscolhida;
       v.podeAvaliar = false;
       renderizarLista();
-      fecharModalAvaliar();
+      // A pessoa pode ter voltado, e aberto outra viagem, enquanto a nota era enviada
+      if (viagemAvaliarId === v.id) fecharModalAvaliar();
+      if (viagemSelecionadaId === v.id) fecharDetalhes();
       mostrarToast("Avaliação enviada (" + notaEscolhida + " ★). Obrigado!");
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {   // já usado por um aviso aberto por cima
         if (modalAvaliar.classList.contains("aberto")) fecharModalAvaliar();
         else if (modalDetalhes.classList.contains("aberto")) fecharDetalhes();
       }

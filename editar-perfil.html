@@ -1555,8 +1555,12 @@
       if (e.target === modalFoto) fecharMenuFoto();
     });
 
+    // Voltar do Android: fecha a janela, sem trocar nem apagar a foto (comum.js)
+    voltarFechaJanela(modalFoto, fecharMenuFoto, () => btnAbrirMenu);
+    voltarFechaJanela(modalEditor, fecharEditor, () => btnAbrirMenu);
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {   // já usado por um aviso aberto por cima
         if (modalEditor.classList.contains("aberto")) fecharEditor();
         else fecharMenuFoto();
       }

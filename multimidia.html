@@ -1180,6 +1180,7 @@
         salvarNoStorage();
       });
 
+      voltarFechaJanela(modalCache, fecharModalCache);   // Voltar do Android: cancela (comum.js)
       btnAbrirLimpar.addEventListener("click", abrirModalCache);
       btnFecharCache.addEventListener("click", fecharModalCache);
       btnCancelarCache.addEventListener("click", fecharModalCache);
@@ -1195,7 +1196,7 @@
       });
 
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && modalCache.classList.contains("aberto")) {
+        if (e.key === "Escape" && !e.defaultPrevented && modalCache.classList.contains("aberto")) {
           fecharModalCache();
         }
       });
