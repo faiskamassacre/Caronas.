@@ -365,6 +365,12 @@ async function mostrarNotas(p, itens) {
   });
 }
 
+quandoVoltarInteira(async function () {
+  const notas = Array.from($('lista').querySelectorAll('small[data-pessoa]'));
+  Object.assign(niveis, await carregarNiveis(notas.map(function (n) { return n.dataset.pessoa; }), true));
+  notas.forEach(function (n) { if (!n.dataset.nota) n.textContent = textoDaPessoa(niveis[n.dataset.pessoa]); });
+});
+
 // A primeira página é pedida junto com o perfil e os lugares, com o filtro que está no endereço.
 // Só é usada se o filtro da tela for o mesmo na hora de mostrar.
 let adiantada = null;
@@ -692,6 +698,7 @@ function criarCartao(perfil) {
   const nome = document.createElement('strong');
   nome.textContent = perfil ? perfil.nome : 'Pessoa';
   const nota = document.createElement('small');
+  if (perfil) nota.dataset.pessoa = perfil.id;
   if (perfil && !niveis[perfil.id]) {
     nota.dataset.nota = perfil.id;     // mostrarNotas preenche
     nota.textContent = '\u00a0';

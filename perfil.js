@@ -173,8 +173,7 @@ async function carregarOutraPessoa() {
     pintarCartao({ nome: perfil.nome, bio: perfil.bio || '', apoio: textosDoApoio(perfil.apoio),
       som: textosDoSom(perfil.som_no_carro), veiculo: textoDoVeiculo(rv.data) });
     trocarFoto(perfil.foto || '', function () { return !largando; }, function () {});
-    const niveis = await carregarNiveis([perfil.id]);
-    pintarCartao({ nota: textoDaPessoa(niveis[perfil.id]) });
+    await mostrarNotaDaPessoa();
     await prepararBotoesDeOutraPessoa(perfil);
     // O voltar volta para a tela de antes
     $('botao-voltar').addEventListener('click', function (e) {
@@ -185,6 +184,11 @@ async function carregarOutraPessoa() {
     $('carregando').textContent = 'Não consegui carregar o perfil.';
     mostrarErro(erro);
   }
+}
+
+async function mostrarNotaDaPessoa(doBanco) {
+  const niveis = await carregarNiveis([ID_PEDIDO], doBanco);
+  pintarCartao({ nota: textoDaPessoa(niveis[ID_PEDIDO]) });
 }
 
 // ---------- Sair e excluir ----------
@@ -383,4 +387,7 @@ if (EH_MEU) {
     focarOpcaoUsada();   // o navegador tira o foco do que ficou escondido enquanto a tela estava guardada
     carregarMeuPerfil();
   });
-} else carregarOutraPessoa();
+} else {
+  carregarOutraPessoa();
+  quandoVoltarInteira(function () { if (cartao.nome) mostrarNotaDaPessoa(true); });
+}

@@ -202,7 +202,26 @@ function conferirPrazos() {
   marcarProximoPrazo();
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) conferirPrazos(); });
-window.addEventListener('pageshow', function (e) { if (e.persisted) conferirPrazos(); });
+quandoVoltarInteira(function () { conferirPrazos(); conferirNotas(); });
+
+// A nota pode ter sido dada no Histórico, e a média das pessoas pode ter mudado. Como em
+// conferirPrazos, só muda o que é preciso.
+async function conferirNotas() {
+  if (!eu || !reservasNaTela.length) return;
+  try {
+    const { data, error } = await lerDoBancoAgora(banco.from('avaliacao').select('reserva, estrelas').eq('quem_avaliou', eu.usuario.id));
+    if (error) throw error;
+    data.forEach(function (a) { minhasNotas[a.reserva] = a.estrelas; });
+    conferirPrazos();
+    Object.assign(niveis, await carregarNiveis(reservasNaTela.map(function (r) {
+      return r.viagem.motorista === eu.usuario.id ? r.passageiro : r.viagem.motorista;
+    }), true));
+    reservasNaTela.forEach(function (r) {
+      const legenda = document.querySelector('#reserva-' + r.id + ' .cartao-pessoa small');
+      if (legenda) legenda.textContent = legendaDaReserva(r, r.viagem.motorista === eu.usuario.id, grupoDaReserva(r, new Date()));
+    });
+  } catch (erro) { console.log(erro); }   // a lista de antes continua, e o banco recusa nota repetida
+}
 
 // ---------- Partes comuns dos cartões ----------
 
@@ -264,12 +283,16 @@ function textoDoEmbarque(v, trecho) {
 
 // ---------- Cartão de reserva ----------
 
+function legendaDaReserva(r, souMotorista, grupo) {
+  const outra = souMotorista ? r.passageiro_perfil : r.viagem.perfil;
+  return (souMotorista ? 'Passageiro na sua viagem' : 'Motorista') +
+    (grupo === 'responder' || grupo === 'esperando' ? ' · ' + textoDaPessoa(niveis[outra && outra.id]) : '');
+}
+
 function cartaoReserva(r, souMotorista, grupo) {
   const v = r.viagem;
   const outra = souMotorista ? r.passageiro_perfil : v.perfil;
-  const legenda = (souMotorista ? 'Passageiro na sua viagem' : 'Motorista') +
-    (grupo === 'responder' || grupo === 'esperando' ? ' · ' + textoDaPessoa(niveis[outra && outra.id]) : '');
-  const li = cartaoComPessoa(outra, legenda);
+  const li = cartaoComPessoa(outra, legendaDaReserva(r, souMotorista, grupo));
   li.id = 'reserva-' + r.id;
 
   texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
@@ -427,22 +450,6 @@ function situacaoPassada(r) {
 
 // ---------- Avaliação com estrelas ----------
 
-// Quando a avaliação abre e quando fecha, para quem ainda não avaliou
-function textoDoPrazo(r) {
-  const prazo = prazoDaAvaliacao(r);
-  if (!prazo) return '';
-  const agora = Date.now();
-  if (agora < prazo.abre) return 'Você poderá avaliar em ' + diaEHoraDoPrazo(prazo.abre) + '.';
-  if (agora <= prazo.fecha) return 'Avalie até ' + diaEHoraDoPrazo(prazo.fecha) + '.';
-  return 'O prazo para avaliar terminou em ' + diaEHoraDoPrazo(prazo.fecha) + '.';
-}
-function diaEHoraDoPrazo(t) {
-  const d = new Date(t);
-  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) + ', às ' + horaDoApp(d);
-}
-
-const SIGNIFICADO_ESTRELAS = ['', 'Muito ruim', 'Ruim', 'Normal', 'Boa', 'Ótima'];
-
 // enviarNota (opcional): função que grava a nota; sem ela, grava a nota da reserva r
 function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
   const form = document.createElement('form');
@@ -471,14 +478,14 @@ function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
     b.textContent = '★';
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', 'false');
-    b.setAttribute('aria-label', n + (n === 1 ? ' estrela' : ' estrelas') + ': ' + SIGNIFICADO_ESTRELAS[n]);
+    b.setAttribute('aria-label', textoDasEstrelas(n) + ': ' + SIGNIFICADO_ESTRELAS[n]);
     b.addEventListener('click', function () {
       escolha = n;
       botoesEstrela.forEach(function (x, i) {
         x.classList.toggle('acesa', i < n);
         x.setAttribute('aria-checked', i === n - 1 ? 'true' : 'false');
       });
-      significado.textContent = n + (n === 1 ? ' estrela' : ' estrelas') + ': ' + SIGNIFICADO_ESTRELAS[n];
+      significado.textContent = textoDasEstrelas(n) + ': ' + SIGNIFICADO_ESTRELAS[n];
       enviar.disabled = false;
     });
     botoesEstrela.push(b);
@@ -500,18 +507,9 @@ function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
         carregar();
         return;
       }
-      const { error } = await banco.from('avaliacao').insert({
-        reserva: r.id,
-        quem_avaliou: eu.usuario.id,
-        quem_foi_avaliado: outra.id,
-        estrelas: escolha
-      });
-      if (error) {
-        if (error.code === '23505') throw { code: 'P0001', message: 'Você já avaliou esta viagem.' };
-        if (error.code === '42501') throw { code: 'P0001', message: 'Não dá para avaliar esta viagem agora. A avaliação abre 24 horas depois da saída e fica aberta por 7 dias.' };
-        throw error;
-      }
-      await mostrarAviso('Obrigado!', 'Sua avaliação ajuda a comunidade a viajar com mais confiança.');
+      const nota = await gravarAvaliacao(r.id, eu.usuario.id, outra.id, escolha);
+      if (nota.jaExistia) await mostrarAviso('Nota já enviada', 'Você já avaliou esta viagem: ' + textoDasEstrelas(nota.estrelas) + '.');
+      else await mostrarAviso('Obrigado!', 'Sua avaliação ajuda a comunidade a viajar com mais confiança.');
     } catch (erro) {
       if (semRespostaDoBanco(erro)) { await mostrarEnvioIncerto(erro); return; }
       await mostrarErro(erro);
