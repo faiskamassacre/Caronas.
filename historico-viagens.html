@@ -369,6 +369,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;          /* sem espaço para o nome, o valor desce */
       gap: 10px;
       padding-top: 11px;
       border-top: 1px solid rgba(255, 255, 255, 0.07);
@@ -379,7 +380,7 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
-      flex: 1;
+      flex: 1 1 8.5rem;
     }
 
     .mini-avatar {
@@ -446,7 +447,34 @@
       transform: scale(0.95);
     }
 
+    /* Avaliação dos passageiros, no cartão de quem dirigiu, e a nota que a pessoa já deu */
+    .card-avaliacao {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 11px;
+      font-size: 0.84rem;
+      line-height: 1.35;
+      color: #C7C7CC;
+    }
+
+    .card-avaliacao > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .card-avaliacao .btn-avaliar-chip,
+    .linha-passageiro .btn-avaliar-chip {
+      min-height: 44px;
+      padding: 6px 16px;
+      font-size: 0.84rem;
+      margin-left: auto;
+    }
+
     .valor-seta {
+      margin-left: auto;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -645,6 +673,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 12px;
     }
@@ -674,7 +703,7 @@
       font-size: 1.04rem;
       font-weight: 700;
       color: #F5F5F5;
-      flex: 1;
+      flex: 1 1 5.5rem;
     }
 
     .detalhe-data {
@@ -763,6 +792,96 @@
       font-size: 0.82rem;
       color: #9A9A9E;
       margin-top: 3px;
+    }
+
+    .detalhe-estado {
+      margin: 6px 0 0;
+      font-size: 0.84rem;
+      line-height: 1.35;
+      color: #C7C7CC;
+    }
+
+    .detalhe-passageiros {
+      margin-top: 14px;
+    }
+
+    .detalhe-passageiros h3 {
+      margin: 0 0 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #9A9A9E;
+    }
+
+    .detalhe-passageiros ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .linha-passageiro {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .linha-passageiro:first-child {
+      border-top: none;
+    }
+
+    .linha-passageiro .mini-avatar {
+      width: 36px;
+      height: 36px;
+    }
+
+    .linha-texto {
+      flex: 1 1 8.5rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .linha-texto strong {
+      display: block;
+      font-size: 0.94rem;
+      color: #F5F5F5;
+    }
+
+    .linha-texto small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: #A9A9AE;
+    }
+
+    .linha-texto .linha-estado {
+      color: #E5E5EA;
+      font-weight: 600;
+    }
+
+    .faixa-notas {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #151517;
+      border: 1px solid rgba(255, 210, 63, 0.35);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      color: #D1D1D6;
+    }
+
+    .faixa-notas span {
+      flex: 1 1 9rem;
+    }
+
+    .faixa-notas .btn-sec-modal {
+      padding: 0 16px;
     }
 
     .detalhe-pagamento {
@@ -901,22 +1020,52 @@
     }
 
     /* Modal de Avaliacao */
+    .avaliar-quem {
+      margin: 0 0 4px;
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #F5F5F5;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
     .avaliar-sub {
       margin: 0 0 14px;
       font-size: 0.86rem;
+      line-height: 1.4;
       color: #A1A1A6;
       text-align: center;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    .avaliar-significado {
+      min-height: 1.4em;
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: #E5E5EA;
+      text-align: center;
+    }
+
+    #btn-enviar-avaliacao:disabled,
+    #btn-enviar-avaliacao[aria-disabled="true"] {
+      background: #3A3A3E;
+      color: #B4B4B9;
+      cursor: default;
     }
 
     .estrelas-wrap {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: clamp(2px, 2vw, 8px);
+      margin-bottom: 10px;
     }
 
     .estrela-btn {
+      flex-shrink: 0;
       width: 44px;
       height: 44px;
       border-radius: 50%;
@@ -1163,8 +1312,16 @@
               <button type="button" class="btn-avaliar-chip oculto" id="detalhe-btn-avaliar">★ Avaliar</button>
             </div>
             <div class="detalhe-veiculo" id="detalhe-veiculo"></div>
+            <p class="detalhe-estado" id="detalhe-estado" hidden></p>
           </div>
         </div>
+
+        <!-- Quem dirigiu: uma linha por reserva aceita -->
+        <section class="detalhe-passageiros" id="detalhe-passageiros" aria-labelledby="titulo-passageiros" hidden>
+          <h3 id="titulo-passageiros">Passageiros</h3>
+          <ul id="lista-passageiros"></ul>
+        </section>
+        <button type="button" class="btn-sec-modal" id="detalhe-tentar" style="width:100%;margin-top:10px" hidden>Tentar de novo</button>
 
         <div class="detalhe-divisor"></div>
 
@@ -1214,6 +1371,8 @@
           </div>
         </div>
 
+        <p class="so-leitor recado-da-janela" role="status"></p>
+
         <!-- Confirmacao rapida para ocultar -->
         <div class="box-confirmar-ocultar oculto" id="box-confirmar-ocultar">
           <p>Ocultar esta viagem do seu histórico neste aparelho?</p>
@@ -1226,8 +1385,8 @@
     </div>
   </div>
 
-  <!-- Modal Avaliar motorista (Visual 5) -->
-  <div class="modal-overlay" id="modal-avaliar" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="avaliar-titulo">
+  <!-- Modal Avaliar motorista ou passageiro (Visual 5) -->
+  <div class="modal-overlay" id="modal-avaliar" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="avaliar-titulo avaliar-quem" aria-describedby="avaliar-sub">
     <div class="modal-card">
       <div class="modal-conteudo">
         <div class="modal-topo">
@@ -1240,25 +1399,28 @@
           <h2 class="modal-titulo" id="avaliar-titulo">Avaliar motorista</h2>
         </div>
 
-        <p class="avaliar-sub" id="avaliar-sub">Como foi sua carona?</p>
+        <p class="avaliar-quem" id="avaliar-quem"></p>
+        <p class="avaliar-sub" id="avaliar-sub"></p>
 
         <div class="estrelas-wrap" id="estrelas-wrap" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
-          <button type="button" class="estrela-btn" data-nota="1" aria-label="1 estrela">
+          <button type="button" class="estrela-btn" role="radio" aria-checked="false" data-nota="1" aria-label="1 estrela">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
-          <button type="button" class="estrela-btn" data-nota="2" aria-label="2 estrelas">
+          <button type="button" class="estrela-btn" role="radio" aria-checked="false" data-nota="2" aria-label="2 estrelas">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
-          <button type="button" class="estrela-btn" data-nota="3" aria-label="3 estrelas">
+          <button type="button" class="estrela-btn" role="radio" aria-checked="false" data-nota="3" aria-label="3 estrelas">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
-          <button type="button" class="estrela-btn" data-nota="4" aria-label="4 estrelas">
+          <button type="button" class="estrela-btn" role="radio" aria-checked="false" data-nota="4" aria-label="4 estrelas">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
-          <button type="button" class="estrela-btn" data-nota="5" aria-label="5 estrelas">
+          <button type="button" class="estrela-btn" role="radio" aria-checked="false" data-nota="5" aria-label="5 estrelas">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
         </div>
+
+        <p class="avaliar-significado" id="avaliar-significado" aria-live="polite"></p>
 
         <div class="tags-elogio" id="tags-elogio" style="display:none">
           <button type="button" class="tag-elogio" data-tag="Pontual">Pontual</button>
@@ -1267,7 +1429,8 @@
           <button type="button" class="tag-elogio" data-tag="Simpático">Simpático</button>
         </div>
 
-        <button type="button" class="btn-primario-modal" id="btn-enviar-avaliacao">Enviar avaliação</button>
+        <button type="button" class="btn-primario-modal" id="btn-enviar-avaliacao" disabled>Enviar avaliação</button>
+        <p class="so-leitor recado-da-janela" role="status"></p>
       </div>
     </div>
   </div>
@@ -1304,6 +1467,10 @@
     const detalheNota = $("detalhe-nota");
     const detalheBtnAvaliar = $("detalhe-btn-avaliar");
     const detalheVeiculo = $("detalhe-veiculo");
+    const detalheEstado = $("detalhe-estado");
+    const secaoPassageiros = $("detalhe-passageiros");
+    const listaPassageiros = $("lista-passageiros");
+    const detalheTentar = $("detalhe-tentar");
     const detalhePagamento = $("detalhe-pagamento");
     const detalheValor = $("detalhe-valor");
     const btnRepetirRota = $("btn-repetir-rota");
@@ -1318,7 +1485,10 @@
 
     const modalAvaliar = $("modal-avaliar");
     const btnFecharAvaliar = $("btn-fechar-avaliar");
+    const avaliarTitulo = $("avaliar-titulo");
+    const avaliarQuem = $("avaliar-quem");
     const avaliarSub = $("avaliar-sub");
+    const avaliarSignificado = $("avaliar-significado");
     const estrelasWrap = $("estrelas-wrap");
     const tagsElogio = $("tags-elogio");
     const btnEnviarAvaliacao = $("btn-enviar-avaliacao");
@@ -1333,8 +1503,13 @@
     let filtroAtual = "todas";
     let viagens = [];
     let viagemSelecionadaId = null;
-    let viagemAvaliarId = null;
-    let notaEscolhida = 5;
+    let alvoAberto = null;      // { viagemId, reservaId } de quem está na janela de avaliação
+    let vezDaJanela = 0;        // muda a cada abertura: uma resposta atrasada não mexe na janela de outra pessoa
+    let notaEscolhida = 0;      // 0: nenhuma estrela escolhida
+    const notas = {};           // { número da reserva: estrelas que eu dei }. Uma nota enviada não muda mais
+    let notasIndisponiveis = false;   // a última leitura das minhas notas falhou
+    const enviando = new Set(); // reservas com a nota a caminho
+    const niveis = {};          // reputação das pessoas (média pública)
     let timerToast = null;
 
     function diasAtrasISO(dias, hora, minuto) {
@@ -1349,6 +1524,10 @@
       toastAviso.classList.add("visivel");
       clearTimeout(timerToast);
       timerToast = setTimeout(() => toastAviso.classList.remove("visivel"), 2600);
+      // Com uma janela aberta, o leitor de tela só ouve o que está dentro dela
+      const janela = modalAvaliar.classList.contains("aberto") ? modalAvaliar : modalDetalhes;
+      const recado = janela.classList.contains("aberto") && janela.querySelector(".recado-da-janela");
+      if (recado) recado.textContent = texto;
     }
 
     function iniciais(nome) {
@@ -1427,29 +1606,38 @@
       return [nomes[ve.tipo], ve.modelo, ve.cor].filter(Boolean).join(" · ");
     }
 
-    // Junta as viagens de verdade: as que fui de passageiro, as que dirigi e as coisas que mandei ou levei
-    async function carregarViagens() {
-      eu = await exigirCadastro();
+    // Junta as viagens de verdade: as que fui de passageiro, as que dirigi e as coisas que mandei ou levei.
+    // doBanco: não aceita a resposta guardada no aparelho.
+    let vezDaLeitura = 0;
+    async function carregarViagens(doBanco) {
+      const vez = ++vezDaLeitura;
+      const ler = doBanco ? lerDoBancoAgora : (consulta) => consulta;
+      if (!eu) eu = await exigirCadastro();
       if (!eu) return false;
-      lugaresDoApp = await carregarLugares();
+      if (!lugaresDoApp.length) lugaresDoApp = await carregarLugares();
       const agora = new Date();
       const agoraISO = agora.toISOString();
       const id = eu.usuario.id;
       const [rp, rd, re, ra] = await Promise.all([
-        banco.from("reserva")
+        ler(banco.from("reserva")
           .select("*, pedido:pedido_mural(origem, destino), viagem(id, motorista, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, veiculo(tipo, modelo, cor), perfil(id, nome, foto))")
-          .eq("passageiro", id).in("situacao", ["aceita", "cancelada", "nao_apareceu"]).limit(300),
-        banco.from("viagem")
-          .select("id, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, vagas_total, veiculo(tipo, modelo, cor), reserva(id, situacao, vagas)")
-          .eq("motorista", id).lt("data_hora", agoraISO).order("data_hora", { ascending: false }).limit(300),
-        banco.from("encomenda")
+          .eq("passageiro", id).in("situacao", ["aceita", "cancelada", "nao_apareceu"]).limit(300)),
+        // Os passageiros vêm junto: uma consulta só, com o que a pessoa já vê em Viagens
+        ler(banco.from("viagem")
+          .select("id, origem, destino, data_hora, preco_vaga, ponto_encontro, cancelada_em, vagas_total, veiculo(tipo, modelo, cor), " +
+            "reserva(id, situacao, vagas, origem, destino, criada_em, passageiro, pedido:pedido_mural(origem, destino), passageiro_perfil:perfil!reserva_passageiro_fkey(id, nome, foto))")
+          .eq("motorista", id).eq("reserva.situacao", "aceita").lt("data_hora", agoraISO).order("data_hora", { ascending: false }).limit(300)),
+        ler(banco.from("encomenda")
           .select("id, remetente, motorista, origem, destino, data, descricao, valor, situacao, onde_entregar, entregue_em, criada_em, remetente_perfil:perfil!encomenda_remetente_fkey(id, nome, foto), motorista_perfil:perfil!encomenda_motorista_fkey(id, nome, foto)")
-          .or("remetente.eq." + id + ",motorista.eq." + id).in("situacao", ["entregue", "cancelada"]).limit(300),
-        banco.from("avaliacao").select("reserva, encomenda, estrelas").eq("quem_avaliou", id)
+          .or("remetente.eq." + id + ",motorista.eq." + id).in("situacao", ["entregue", "cancelada"]).limit(300)),
+        ler(banco.from("avaliacao").select("reserva, estrelas").eq("quem_avaliou", id).not("reserva", "is", null))
       ]);
-      [rp, rd, re, ra].forEach((r) => { if (r.error) throw r.error; });
-      const minhasNotas = {};
-      ra.data.forEach((a) => { if (a.reserva) minhasNotas["r" + a.reserva] = a.estrelas; if (a.encomenda) minhasNotas["e" + a.encomenda] = a.estrelas; });
+      if (vez !== vezDaLeitura) return false;   // uma leitura mais nova já está a caminho
+      [rp, rd, re].forEach((r) => { if (r.error) throw r.error; });
+      // Sem as minhas notas, o resto do histórico continua servindo; só não dá para dizer quem falta avaliar
+      notasIndisponiveis = !!ra.error;
+      if (ra.error) console.log(ra.error);
+      else ra.data.forEach((a) => { notas[a.reserva] = a.estrelas; });
       const escondidas = new Set(ocultas());
       const lista = [];
 
@@ -1470,8 +1658,7 @@
           pontoOrigem: trecho.embarcaNoCaminho ? "" : v.ponto_encontro || "", pontoDestino: "",
           motorista: motorista.nome, pessoa: motorista, papel: "Motorista",
           reservaId: r.id, viagemId: v.id,
-          avaliada: !!minhasNotas["r" + r.id], minhaNota: minhasNotas["r" + r.id] || null,
-          podeAvaliar: !cancelada && podeAvaliar({ situacao: r.situacao, viagem: v }, agora) && !minhasNotas["r" + r.id],
+          alvos: [alvoDaAvaliacao(r, v, v.perfil)],
           veiculo: textoDoVeiculo(v.veiculo),
           valor: r.valor_proposto != null ? r.valor_proposto : v.preco_vaga,
           oculta: escondidas.has("r" + r.id)
@@ -1479,7 +1666,8 @@
       });
 
       rd.data.forEach((v) => {
-        const aceitas = (v.reserva || []).filter((r) => r.situacao === "aceita");
+        const aceitas = (v.reserva || []).filter((r) => r.situacao === "aceita")
+          .sort((a, b) => a.id - b.id);
         const passageiros = aceitas.reduce((n, r) => n + (r.vagas || 1), 0);
         lista.push({
           id: "v" + v.id, tipo: "carona", souMotorista: true,
@@ -1490,7 +1678,8 @@
           pontoOrigem: v.ponto_encontro || "", pontoDestino: "",
           motorista: "Você dirigiu · " + passageiros + (passageiros === 1 ? " passageiro" : " passageiros"),
           pessoa: { id: id, nome: eu.perfil.nome, foto: eu.perfil.foto }, papel: "Você",
-          viagemId: v.id, avaliada: true, podeAvaliar: false,
+          viagemId: v.id,
+          alvos: v.cancelada_em ? [] : aceitas.map((r) => alvoDaAvaliacao(r, v, r.passageiro_perfil)),
           veiculo: textoDoVeiculo(v.veiculo),
           valor: v.preco_vaga,
           oculta: escondidas.has("v" + v.id)
@@ -1508,21 +1697,140 @@
           origemId: c.origem, destinoId: c.destino,
           pontoOrigem: c.descricao, pontoDestino: c.onde_entregar || "",
           motorista: mandei ? outra.nome : "Você levou · de " + outra.nome, pessoa: outra, papel: mandei ? "Motorista" : "Quem mandou",
-          encomendaId: c.id,
-          avaliada: true, podeAvaliar: false,
+          encomendaId: c.id, alvos: [],
           veiculo: "", valor: c.valor,
           oculta: escondidas.has("e" + c.id)
         });
       });
 
       viagens = lista.sort((a, b) => new Date(b.dataISO) - new Date(a.dataISO));
-      // Nota de cada pessoa (média das estrelas)
-      const niveis = await carregarNiveis(viagens.map((v) => v.pessoa && v.pessoa.id));
-      viagens.forEach((v) => {
-        const n = v.pessoa && niveis[v.pessoa.id];
-        v.notaMotorista = n && n.media ? n.media : null;
-      });
+      // Nota de cada pessoa (média das estrelas). A dos passageiros vem ao abrir os detalhes.
+      const pessoas = viagens.filter((v) => !v.souMotorista && v.pessoa.id).map((v) => v.pessoa.id).concat(Object.keys(niveis));
+      const lidos = await carregarNiveis(pessoas, doBanco);
+      if (vez !== vezDaLeitura) return false;
+      pessoas.forEach((id) => { niveis[id] = lidos[id] || {}; });
       return true;
+    }
+
+    // ==========================================================
+    // Avaliação: quem avalia quem é decidido pela reserva
+    // ==========================================================
+    // Um alvo é a outra pessoa de uma reserva: o passageiro, se eu dirigi; o motorista, se fui de passageiro.
+    function alvoDaAvaliacao(r, v, pessoa) {
+      const trecho = trechoDaReserva({ origem: r.origem, destino: r.destino, pedido: r.pedido, viagem: v });
+      return {
+        reservaId: r.id, pessoa: pessoa || { id: null, nome: "Conta excluída" },
+        reserva: { situacao: r.situacao, viagem: v }, vagas: r.vagas, pedidaEm: r.criada_em,
+        trecho: nomeDoLugar(trecho.origem) + " → " + nomeDoLugar(trecho.destino), parcial: trecho.parcial
+      };
+    }
+
+    // A situação da minha nota para um alvo. null: não há o que avaliar (cancelada, não apareceu...).
+    // A janela de 24 horas a 8 dias é a de comum.js, a mesma de Viagens e do banco.
+    function situacaoDaNota(alvo) {
+      if (!alvo) return null;
+      if (notas[alvo.reservaId]) return "enviada";
+      const prazo = prazoDaAvaliacao(alvo.reserva);
+      if (!prazo || !alvo.pessoa.id || alvo.pessoa.id === eu.usuario.id) return null;
+      if (enviando.has(alvo.reservaId)) return "enviando";
+      if (notasIndisponiveis) return "indisponivel";
+      if (podeAvaliar(alvo.reserva)) return "aberta";
+      return Date.now() < prazo.abre ? "antes" : "encerrada";
+    }
+
+    function textoDaSituacao(alvo) {
+      const situacao = situacaoDaNota(alvo);
+      if (situacao === "enviada") return "Você deu " + textoDasEstrelas(notas[alvo.reservaId]);
+      if (situacao === "enviando") return "Enviando sua avaliação…";
+      if (situacao === "indisponivel") return "Não deu para conferir sua avaliação agora.";
+      if (situacao === "aberta" || situacao === "antes") return textoDoPrazo(alvo.reserva);
+      if (situacao === "encerrada") return "Prazo encerrado";
+      return "";
+    }
+
+    // O que diferencia duas reservas: vagas, trecho e, entre pessoas de mesmo nome, quando pediu
+    function identificacaoDaReserva(alvo, v) {
+      const chave = (a) => semAcento(a.pessoa.nome.trim());
+      const homonimos = v.alvos.filter((a) => chave(a) === chave(alvo)).length > 1;
+      const partes = [textoDasVagas(alvo.vagas)];
+      if (alvo.parcial || homonimos) partes.push(alvo.trecho);
+      if (homonimos && alvo.pedidaEm) partes.push("reserva feita em " + formatarDataCurta(alvo.pedidaEm));
+      return partes.join(" · ");
+    }
+
+    // A linha de avaliação do cartão. Com um passageiro só, o botão abre direto a avaliação dele;
+    // com vários, abre os detalhes, e a pessoa escolhe quem.
+    function avaliacaoNoCartao(v) {
+      const situacoes = v.alvos.map(situacaoDaNota);
+      const total = situacoes.filter(Boolean).length;
+      if (!total) return null;
+      const enviadas = situacoes.filter((x) => x === "enviada").length;
+      const aberta = situacoes.includes("aberta");
+      if (!v.souMotorista) {
+        if (aberta) return { texto: "", botao: "Avaliar motorista", alvo: v.alvos[0] };
+        return enviadas ? { texto: textoDaSituacao(v.alvos[0]) } : null;
+      }
+      if (total === 1) {
+        const alvo = v.alvos.find(situacaoDaNota);
+        if (aberta) return { texto: alvo.pessoa.nome, botao: "Avaliar", alvo: alvo };
+        return enviadas ? { texto: alvo.pessoa.nome + " · " + textoDaSituacao(alvo) } : null;
+      }
+      if (aberta) return { texto: enviadas ? enviadas + " de " + total + " avaliados" : "", botao: "Avaliar passageiros" };
+      return enviadas ? { texto: enviadas === total ? "Você avaliou os " + total + " passageiros" : "Você avaliou " + enviadas + " de " + total + " passageiros" } : null;
+    }
+
+    function acharAlvo(viagemId, reservaId) {
+      const v = viagens.find((item) => item.id === viagemId);
+      const alvo = v && v.alvos.find((a) => a.reservaId === reservaId);
+      return alvo ? { v: v, alvo: alvo } : null;
+    }
+
+    // Redesenha o que depende das notas, do prazo e da reputação, sem mudar filtro, rolagem nem foco
+    function atualizarTela() {
+      const ativo = document.activeElement;
+      const card = ativo && ativo.closest(".card-viagem");
+      const noBotao = !!card && ativo !== card;
+      renderizarLista();
+      if (card) {
+        const novo = Array.from(containerHistorico.querySelectorAll(".card-viagem")).find((c) => c.dataset.id === card.dataset.id);
+        if (novo) ((noBotao && novo.querySelector("[data-avaliar-id]")) || novo).focus({ preventScroll: true });
+      }
+      if (modalDetalhes.classList.contains("aberto")) pintarAvaliacoes();
+      if (modalAvaliar.classList.contains("aberto")) pintarJanelaDeAvaliar();
+      marcarProximoPrazo();
+    }
+
+    // O prazo pode abrir ou fechar com a tela aberta
+    let relogioDoPrazo = null;
+    function marcarProximoPrazo() {
+      clearTimeout(relogioDoPrazo);
+      const agora = Date.now();
+      const limites = [];
+      viagens.forEach((v) => v.alvos.forEach((a) => {
+        const prazo = !notas[a.reservaId] && prazoDaAvaliacao(a.reserva);
+        if (prazo) limites.push(prazo.abre, prazo.fecha + 1);   // no próprio fim ainda pode
+      }));
+      const falta = Math.min(...limites.filter((t) => t > agora)) - agora;
+      if (falta < 86400000) relogioDoPrazo = setTimeout(atualizarTela, falta);
+    }
+
+    // Lê de novo no banco e atualiza. Se falhar, a lista de antes continua.
+    async function atualizarDoBanco() {
+      try {
+        if (await carregarViagens(true)) atualizarTela();
+      } catch (erro) {
+        console.log(erro);
+        if (!largando) mostrarToast("Não consegui atualizar agora.");
+      }
+    }
+
+    // A média pública de quem recebeu a nota, ou dos passageiros da viagem aberta
+    async function lerReputacao(ids, doBanco) {
+      const novos = await carregarNiveis(ids, doBanco);
+      if (largando) return;
+      ids.forEach((id) => { niveis[id] = novos[id] || {}; });
+      if (viagens.some((v) => !v.souMotorista && ids.includes(v.pessoa.id))) atualizarTela();
+      else if (modalDetalhes.classList.contains("aberto")) pintarAvaliacoes();   // na lista, a média dos passageiros não aparece
     }
 
     function obterFiltradas() {
@@ -1551,6 +1859,13 @@
     function renderizarLista() {
       const lista = obterFiltradas();
       containerHistorico.innerHTML = "";
+
+      if (notasIndisponiveis && lista.some((v) => v.alvos.some((a) => situacaoDaNota(a) === "indisponivel"))) {
+        const faixa = document.createElement("div");
+        faixa.className = "faixa-notas";
+        faixa.innerHTML = '<span>Não deu para conferir suas avaliações agora.</span><button type="button" class="btn-sec-modal" id="btn-tentar-notas">Tentar de novo</button>';
+        containerHistorico.appendChild(faixa);
+      }
 
       if (lista.length === 0) {
         const vazio = document.createElement("div");
@@ -1612,7 +1927,9 @@
           card.dataset.id = v.id;
           card.setAttribute("role", "button");
           card.setAttribute("tabindex", "0");
-          card.setAttribute("aria-label", v.origem + " para " + v.destino + ", " + textoStatus(v));
+          const avaliacao = avaliacaoNoCartao(v);
+          card.setAttribute("aria-label", v.origem + " para " + v.destino + ", " + textoStatus(v) +
+            (avaliacao && avaliacao.texto && !avaliacao.alvo ? ", " + avaliacao.texto : ""));
 
           const tagEncomenda = v.tipo === "encomenda"
             ? '<span class="tag-tipo">Encomenda</span>'
@@ -1620,14 +1937,19 @@
 
           let blocoNota = "";
           if (v.status === "concluida") {
-            if (v.minhaNota) {
-              blocoNota = '<span class="nota-inline" title="Sua avaliação"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(v.minhaNota) + '</span>';
-            } else if (v.notaMotorista && !v.souMotorista) {
-              blocoNota = '<span class="nota-inline"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(v.notaMotorista) + '</span>';
+            const media = !v.souMotorista && v.pessoa && (niveis[v.pessoa.id] || {}).media;
+            if (media) {
+              blocoNota = '<span class="nota-inline" title="Média das avaliações">' + ESTRELINHA + formatarNota(media) + '</span>';
             }
-            if (v.podeAvaliar) {
-              blocoNota += '<button type="button" class="btn-avaliar-chip" data-avaliar-id="' + v.id + '">★ Avaliar</button>';
-            }
+          }
+          let blocoAvaliacao = "";
+          if (avaliacao) {
+            blocoAvaliacao = '<div class="card-avaliacao">' +
+              (avaliacao.texto ? '<span>' + escaparHTML(avaliacao.texto) + '</span>' : '') +
+              (avaliacao.botao ? '<button type="button" class="btn-avaliar-chip" data-avaliar-id="' + v.id + '"' +
+                (avaliacao.alvo ? ' aria-label="Avaliar ' + (v.souMotorista ? 'passageiro' : 'motorista') + ', ' + escaparHTML(avaliacao.alvo.pessoa.nome) + '"' : '') +
+                '>★ ' + avaliacao.botao + '</button>' : '') +
+            '</div>';
           }
 
           card.innerHTML =
@@ -1655,7 +1977,7 @@
             '</div>' +
             '<div class="card-rodape">' +
               '<div class="motorista-mini">' +
-                '<span class="mini-avatar">' + avatarDaPessoa(v) + '</span>' +
+                '<span class="mini-avatar">' + avatarDaPessoa(v.pessoa) + '</span>' +
                 '<span class="motorista-nome">' + escaparHTML(v.motorista) + '</span>' +
                 blocoNota +
               '</div>' +
@@ -1663,13 +1985,15 @@
                 '<span class="valor-viagem">' + formatarMoeda(v.valor) + '</span>' +
                 '<svg class="seta-card" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>' +
               '</div>' +
-            '</div>';
+            '</div>' + blocoAvaliacao;
 
           card.addEventListener("click", (e) => {
             const btnAvaliar = e.target.closest("[data-avaliar-id]");
             if (btnAvaliar) {
               e.stopPropagation();
-              abrirModalAvaliar(v.id);
+              // Só abre direto quando há uma pessoa só. Com várias, quem escolhe é quem avalia.
+              if (avaliacao.alvo) abrirModalAvaliar(v.id, avaliacao.alvo.reservaId);
+              else abrirDetalhes(v.id);
               return;
             }
             abrirDetalhes(v.id);
@@ -1692,9 +2016,11 @@
       porFotos(containerHistorico);
     }
 
-    function avatarDaPessoa(v) {
-      if (v.pessoa && v.pessoa.foto) return '<img data-foto="' + escaparHTML(v.pessoa.foto) + '" data-iniciais="' + escaparHTML(iniciais(v.pessoa.nome)) + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
-      return escaparHTML(iniciais(v.pessoa ? v.pessoa.nome : v.motorista));
+    const ESTRELINHA = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+    function avatarDaPessoa(pessoa) {
+      if (pessoa.foto) return '<img data-foto="' + escaparHTML(pessoa.foto) + '" data-iniciais="' + escaparHTML(iniciais(pessoa.nome)) + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
+      return escaparHTML(iniciais(pessoa.nome));
     }
 
     function escaparHTML(str) {
@@ -1722,19 +2048,15 @@
       detalheOrigemPonto.textContent = v.pontoOrigem || "Ponto combinado";
       detalheDestino.textContent = v.destino;
       detalheDestinoPonto.textContent = v.pontoDestino || "Ponto combinado";
-      detalheAvatar.innerHTML = avatarDaPessoa(v);
+      detalheAvatar.innerHTML = avatarDaPessoa(v.pessoa);
       porFotos(detalheAvatar);
       detalheMotorista.textContent = v.motorista;
       detalheVeiculo.textContent = v.tipo === "encomenda" ? (v.papel === "Motorista" ? "Levou sua encomenda" : "Você levou a encomenda") : (v.veiculo || "Veículo não informado");
 
-      const notaMostrar = v.minhaNota || v.notaMotorista;
-      if (v.status === "concluida" && notaMostrar && !v.souMotorista) {
-        detalheNota.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' + formatarNota(notaMostrar) + (v.minhaNota ? " (sua nota)" : "");
-        detalheNota.classList.remove("oculto");
-      } else {
-        detalheNota.classList.add("oculto");
-      }
-      detalheBtnAvaliar.classList.toggle("oculto", !v.podeAvaliar);
+      modalDetalhes.querySelector(".recado-da-janela").textContent = "";
+      pintarAvaliacoes();
+      const passageiros = v.souMotorista ? v.alvos.map((a) => a.pessoa.id).filter((p) => p && (!niveis[p] || niveis[p].indisponivel)) : [];
+      if (passageiros.length) lerReputacao(passageiros);
 
       detalhePagamento.textContent = v.valor != null && v.tipo !== "encomenda" ? "Rateio por vaga" : "Pagamento direto entre vocês";
       detalheValor.textContent = formatarMoeda(v.valor);
@@ -1753,6 +2075,51 @@
       modalDetalhes.setAttribute("aria-hidden", "false");
     }
 
+    // A parte dos detalhes que muda com as notas, o prazo e a reputação
+    function pintarAvaliacoes() {
+      const v = viagens.find((item) => item.id === viagemSelecionadaId);
+      if (!v) return;
+      const situacoes = v.alvos.map(situacaoDaNota);
+
+      const mostrarMedia = v.status === "concluida" && !v.souMotorista && !!v.pessoa.id;
+      detalheNota.textContent = mostrarMedia ? textoDaPessoa(niveis[v.pessoa.id]) : "";
+      detalheNota.classList.toggle("oculto", !mostrarMedia);
+      detalheBtnAvaliar.classList.toggle("oculto", v.souMotorista || situacoes[0] !== "aberta");
+      detalheBtnAvaliar.setAttribute("aria-label", "Avaliar motorista, " + v.pessoa.nome);
+      detalheEstado.textContent = v.souMotorista ? "" : textoDaSituacao(v.alvos[0]);
+      detalheEstado.hidden = !detalheEstado.textContent;
+      detalheTentar.hidden = !situacoes.includes("indisponivel");
+
+      const focada = listaPassageiros.contains(document.activeElement) ? document.activeElement.dataset.avaliarReserva : null;
+      const linhas = v.souMotorista ? v.alvos.filter((a, i) => situacoes[i]) : [];
+      secaoPassageiros.hidden = !linhas.length;
+      $("titulo-passageiros").textContent = linhas.length === 1 ? "Passageiro" : "Passageiros";
+      listaPassageiros.innerHTML = linhas.map((a) => {
+        const rep = niveis[a.pessoa.id];
+        const quem = identificacaoDaReserva(a, v);
+        return '<li class="linha-passageiro">' +
+          '<span class="mini-avatar" aria-hidden="true">' + avatarDaPessoa(a.pessoa) + '</span>' +
+          '<span class="linha-texto">' +
+            '<strong>' + escaparHTML(a.pessoa.nome) + '</strong>' +
+            '<small>' + escaparHTML(quem) + '</small>' +
+            '<small>' + (rep ? textoDaPessoa(rep) : "\u00a0") + '</small>' +
+            '<small class="linha-estado">' + escaparHTML(textoDaSituacao(a)) + '</small>' +
+          '</span>' +
+          (situacaoDaNota(a) === "aberta"
+            ? '<button type="button" class="btn-avaliar-chip" data-avaliar-reserva="' + a.reservaId + '" aria-label="' +
+              escaparHTML("Avaliar " + a.pessoa.nome + ", " + quem) + '">★ Avaliar</button>' : '') +
+        '</li>';
+      }).join("");
+      porFotos(listaPassageiros);
+      const botao = focada && (listaPassageiros.querySelector('[data-avaliar-reserva="' + focada + '"]') || proximoPendente());
+      if (botao) botao.focus({ preventScroll: true });
+    }
+
+    // Quem recebe o foco quando a avaliação fecha: o próximo passageiro por avaliar
+    function proximoPendente() {
+      return listaPassageiros.querySelector("[data-avaliar-reserva]") || btnFecharDetalhes;
+    }
+
     function fecharDetalhes() {
       if (!modalDetalhes.classList.contains("aberto")) return;
       modalDetalhes.classList.remove("aberto");
@@ -1763,25 +2130,37 @@
     }
 
     // ==========================================================
-    // Modal Avaliar motorista
+    // Modal Avaliar motorista ou passageiro
     // ==========================================================
+    const estrelas = Array.from(estrelasWrap.querySelectorAll(".estrela-btn"));
+
     function atualizarEstrelasUI() {
-      estrelasWrap.querySelectorAll(".estrela-btn").forEach((btn) => {
+      estrelas.forEach((btn) => {
         const n = Number(btn.dataset.nota);
         btn.classList.toggle("ativa", n <= notaEscolhida);
         btn.setAttribute("aria-checked", n === notaEscolhida ? "true" : "false");
+        btn.tabIndex = n === (notaEscolhida || 1) ? 0 : -1;   // no teclado, as setas passam pelas outras
       });
     }
 
-    function abrirModalAvaliar(id) {
-      const v = viagens.find((item) => item.id === id);
-      if (!v) return;
-      viagemAvaliarId = id;
-      guardarLugar(id);
-      notaEscolhida = 5;
-      avaliarSub.textContent = v.origem + " → " + v.destino + " com " + v.motorista;
+    function abrirModalAvaliar(viagemId, reservaId) {
+      const achado = acharAlvo(viagemId, reservaId);
+      if (!achado) return;
+      // O prazo pode ter acabado desde que a tela foi desenhada
+      if (situacaoDaNota(achado.alvo) !== "aberta") { atualizarTela(); return; }
+      const v = achado.v, alvo = achado.alvo;
+      alvoAberto = { viagemId: viagemId, reservaId: reservaId };
+      vezDaJanela++;
+      if (!modalDetalhes.classList.contains("aberto")) guardarLugar(viagemId);
+      notaEscolhida = 0;
+      avaliarTitulo.textContent = v.souMotorista ? "Avaliar passageiro" : "Avaliar motorista";
+      avaliarQuem.textContent = alvo.pessoa.nome;
+      avaliarSub.textContent = alvo.trecho + "\n" + formatarDataCompleta(v.dataISO) +
+        (v.souMotorista ? "\n" + identificacaoDaReserva(alvo, v) : "");
       tagsElogio.querySelectorAll(".tag-elogio").forEach((t) => t.classList.remove("ativa"));
-      atualizarEstrelasUI();
+      avaliarSignificado.textContent = "";
+      modalAvaliar.querySelector(".recado-da-janela").textContent = "";
+      pintarJanelaDeAvaliar();
 
       // Aberta pelos detalhes, eles continuam por baixo: fechar a avaliação volta para lá
       document.body.classList.add("sem-rolagem");
@@ -1789,8 +2168,32 @@
       modalAvaliar.setAttribute("aria-hidden", "false");
     }
 
+    function escolherNota(n) {
+      const achado = alvoAberto && acharAlvo(alvoAberto.viagemId, alvoAberto.reservaId);
+      if (!achado || situacaoDaNota(achado.alvo) !== "aberta") { atualizarTela(); return; }
+      notaEscolhida = n;
+      pintarJanelaDeAvaliar();
+    }
+
+    function pintarJanelaDeAvaliar() {
+      const achado = alvoAberto && acharAlvo(alvoAberto.viagemId, alvoAberto.reservaId);
+      const situacao = achado && situacaoDaNota(achado.alvo);
+      atualizarEstrelasUI();
+      const aberta = situacao === "aberta", indo = situacao === "enviando";
+      // Durante o envio, o botão só fica marcado como indisponível: desligado, ele perderia o foco
+      btnEnviarAvaliacao.disabled = !indo && !(aberta && notaEscolhida);
+      btnEnviarAvaliacao.setAttribute("aria-disabled", indo ? "true" : "false");
+      btnEnviarAvaliacao.textContent = indo ? "Enviando…" : "Enviar avaliação";
+      const recado = aberta || indo
+        ? (notaEscolhida ? textoDasEstrelas(notaEscolhida) + ": " + SIGNIFICADO_ESTRELAS[notaEscolhida] : "Toque nas estrelas para escolher a nota.")
+        : situacao ? textoDaSituacao(achado.alvo) : "Esta viagem não pode mais ser avaliada.";
+      if (avaliarSignificado.textContent !== recado) avaliarSignificado.textContent = recado;
+    }
+
     function fecharModalAvaliar() {
       if (!modalAvaliar.classList.contains("aberto")) return;
+      vezDaJanela++;
+      notaEscolhida = 0;
       modalAvaliar.classList.remove("aberto");
       modalAvaliar.setAttribute("aria-hidden", "true");
       if (!modalDetalhes.classList.contains("aberto")) {
@@ -1811,7 +2214,11 @@
         .findIndex((c) => c.dataset.id === String(id)));
     }
     voltarFechaJanela(modalDetalhes, fecharDetalhes, () => viagemNaLista(viagemSelecionadaId));
-    voltarFechaJanela(modalAvaliar, fecharModalAvaliar, () => viagemNaLista(viagemAvaliarId));
+    voltarFechaJanela(modalAvaliar, fecharModalAvaliar, () => {
+      if (!modalDetalhes.classList.contains("aberto")) return viagemNaLista(alvoAberto.viagemId);
+      const mesma = listaPassageiros.querySelector('[data-avaliar-reserva="' + alvoAberto.reservaId + '"]');
+      return mesma || (detalheBtnAvaliar.classList.contains("oculto") ? proximoPendente() : detalheBtnAvaliar);
+    });
 
     // ==========================================================
     // Eventos
@@ -1834,8 +2241,27 @@
     });
 
     detalheBtnAvaliar.addEventListener("click", () => {
-      if (viagemSelecionadaId) abrirModalAvaliar(viagemSelecionadaId);
+      const v = viagens.find((item) => item.id === viagemSelecionadaId);
+      if (v) abrirModalAvaliar(v.id, v.alvos[0].reservaId);
     });
+
+    listaPassageiros.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-avaliar-reserva]");
+      if (btn) abrirModalAvaliar(viagemSelecionadaId, Number(btn.dataset.avaliarReserva));
+    });
+
+    detalheTentar.addEventListener("click", tentarNotas);
+    containerHistorico.addEventListener("click", (e) => {
+      if (e.target.closest("#btn-tentar-notas")) tentarNotas(e);
+      if (e.target.closest("#btn-tentar-historico")) comecar();
+    });
+    async function tentarNotas(e) {
+      const btn = e.target.closest("button");
+      btn.disabled = true;
+      await atualizarDoBanco();
+      btn.disabled = false;
+      if (notasIndisponiveis) mostrarToast("Ainda não deu para conferir suas avaliações.");
+    }
 
     btnRepetirRota.addEventListener("click", () => {
       const v = viagens.find((item) => item.id === viagemSelecionadaId);
@@ -1901,8 +2327,16 @@
     estrelasWrap.addEventListener("click", (e) => {
       const btn = e.target.closest(".estrela-btn");
       if (!btn) return;
-      notaEscolhida = Number(btn.dataset.nota);
-      atualizarEstrelasUI();
+      escolherNota(Number(btn.dataset.nota));
+    });
+    estrelasWrap.addEventListener("keydown", (e) => {
+      const passo = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!passo) return;
+      e.preventDefault();
+      const atual = Number(document.activeElement.dataset.nota) || 1;
+      const n = notaEscolhida ? Math.min(5, Math.max(1, atual + passo)) : atual;
+      escolherNota(n);
+      estrelas[n - 1].focus();
     });
 
     tagsElogio.addEventListener("click", (e) => {
@@ -1912,26 +2346,42 @@
     });
 
     btnEnviarAvaliacao.addEventListener("click", async () => {
-      const v = viagens.find((item) => item.id === viagemAvaliarId);
-      if (!v || !v.reservaId) return;
+      const achado = alvoAberto && acharAlvo(alvoAberto.viagemId, alvoAberto.reservaId);
+      if (!achado || !notaEscolhida) return;
+      const v = achado.v, alvo = achado.alvo, vez = vezDaJanela;
+      // Confere de novo: o prazo pode ter acabado, ou a nota já estar a caminho (toque duplo)
+      if (situacaoDaNota(alvo) !== "aberta") { atualizarTela(); return; }
       if (!navigator.onLine) { mostrarToast("Sem internet. Tente de novo quando tiver sinal."); return; }
-      btnEnviarAvaliacao.disabled = true;
-      const { error } = await banco.from("avaliacao").insert({
-        reserva: v.reservaId,
-        quem_avaliou: eu.usuario.id,
-        quem_foi_avaliado: v.pessoa.id,
-        estrelas: notaEscolhida
-      });
-      btnEnviarAvaliacao.disabled = false;
-      if (error) { mostrarErro(error); return; }
-      v.avaliada = true;
-      v.minhaNota = notaEscolhida;
-      v.podeAvaliar = false;
-      renderizarLista();
-      // A pessoa pode ter voltado, e aberto outra viagem, enquanto a nota era enviada
-      if (viagemAvaliarId === v.id) fecharModalAvaliar();
-      if (viagemSelecionadaId === v.id) fecharDetalhes();
-      mostrarToast("Avaliação enviada (" + notaEscolhida + " ★). Obrigado!");
+
+      enviando.add(alvo.reservaId);
+      atualizarTela();
+      let nota, erro;
+      try { nota = await gravarAvaliacao(alvo.reservaId, eu.usuario.id, alvo.pessoa.id, notaEscolhida); } catch (e) { erro = e; }
+      enviando.delete(alvo.reservaId);
+      if (largando || !conferirConta()) return;
+
+      if (erro) {
+        atualizarTela();
+        console.error(erro);
+        if (semRespostaDoBanco(erro)) {
+          await mostrarAviso("Envio sem confirmação", ["Avaliação para " + alvo.pessoa.nome + ".",
+            "A conexão caiu e não deu para saber se a nota foi gravada. Quando a internet voltar, envie de novo: o app confere antes, e a nota não fica repetida."]);
+        } else if (erro.code === "P0001") {
+          await mostrarAviso("Não deu certo", ["Avaliação para " + alvo.pessoa.nome + ".", erro.message]);
+        } else await mostrarErro(erro);
+        if (erro.recusada) atualizarDoBanco();   // algo mudou no banco desde que a tela foi carregada
+        return;
+      }
+
+      notas[alvo.reservaId] = nota.estrelas;
+      atualizarTela();
+      // A pessoa pode ter voltado, e aberto outra avaliação, enquanto a nota era enviada
+      if (vez === vezDaJanela) fecharModalAvaliar();
+      const falta = (viagens.find((item) => item.id === v.id) || v).alvos.some((a) => ["aberta", "enviando"].includes(situacaoDaNota(a)));
+      if (viagemSelecionadaId === v.id && !falta && !modalAvaliar.classList.contains("aberto")) fecharDetalhes();
+      mostrarToast(nota.jaExistia ? "Você já tinha avaliado: " + textoDasEstrelas(nota.estrelas) + "."
+        : "Avaliação enviada (" + nota.estrelas + " ★). Obrigado!");
+      lerReputacao([alvo.pessoa.id], true);
     });
 
     document.addEventListener("keydown", (e) => {
@@ -1941,11 +2391,17 @@
       }
     });
 
-    containerHistorico.innerHTML = '<p class="estado-carregando" style="text-align:center;color:#9a9aa0;margin:32px 0">Carregando...</p>';
-    carregarViagens().then((ok) => { if (ok) renderizarLista(); }).catch((erro) => {
-      containerHistorico.innerHTML = '<p style="text-align:center;color:#9a9aa0;margin:32px 0">Não consegui carregar o histórico.</p>';
-      mostrarErro(erro);
-    });
+    function comecar() {
+      containerHistorico.innerHTML = '<p class="estado-carregando" style="text-align:center;color:#9a9aa0;margin:32px 0">Carregando...</p>';
+      carregarViagens().then((ok) => { if (ok) atualizarTela(); }).catch((erro) => {
+        containerHistorico.innerHTML = '<p style="text-align:center;color:#9a9aa0;margin:32px 0 16px">Não consegui carregar o histórico.</p>' +
+          '<p style="text-align:center"><button type="button" class="btn-vazio-primario" id="btn-tentar-historico">Tentar de novo</button></p>';
+        mostrarErro(erro);
+      });
+    }
+    comecar();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && viagens.length) atualizarTela(); });
+    quandoVoltarInteira(() => { if (viagens.length) { atualizarTela(); atualizarDoBanco(); } });
   })();
   </script>
 </body>

@@ -2167,6 +2167,57 @@ function podeAvaliar(r, agora) {
   return !!prazo && t >= prazo.abre && t <= prazo.fecha;
 }
 
+// Quando a avaliação abre e quando fecha, para quem ainda não avaliou
+function textoDoPrazo(r) {
+  const prazo = prazoDaAvaliacao(r);
+  if (!prazo) return '';
+  const agora = Date.now();
+  if (agora < prazo.abre) return 'Você poderá avaliar em ' + diaEHoraDoPrazo(prazo.abre) + '.';
+  if (agora <= prazo.fecha) return 'Avalie até ' + diaEHoraDoPrazo(prazo.fecha) + '.';
+  return 'O prazo para avaliar terminou em ' + diaEHoraDoPrazo(prazo.fecha) + '.';
+}
+function diaEHoraDoPrazo(t) {
+  const d = new Date(t);
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) + ', às ' + horaDoApp(d);
+}
+
+const SIGNIFICADO_ESTRELAS = ['', 'Muito ruim', 'Ruim', 'Normal', 'Boa', 'Ótima'];
+function textoDasEstrelas(n) { return n + (n === 1 ? ' estrela' : ' estrelas'); }
+
+// Grava a nota de uma reserva. Viagens e Histórico usam este mesmo caminho.
+// Devolve { estrelas, jaExistia }. As estrelas são as que estão no banco: se já havia uma nota
+// (outra aba, ou um envio cuja resposta se perdeu), vale a que ficou gravada.
+// Erro sem código (semRespostaDoBanco): não deu para saber se gravou. A próxima tentativa confere
+// antes de enviar.
+const notasSemConfirmacao = new Set();
+async function gravarAvaliacao(reservaId, autorId, destinatarioId, estrelas) {
+  async function notaNoBanco() {
+    const { data, error } = await lerDoBancoAgora(banco.from('avaliacao').select('estrelas')
+      .eq('reserva', reservaId).eq('quem_avaliou', autorId).maybeSingle());
+    if (error) throw error;
+    notasSemConfirmacao.delete(reservaId);
+    return data && data.estrelas;
+  }
+  if (notasSemConfirmacao.has(reservaId)) {
+    const antes = await notaNoBanco();
+    if (antes) return { estrelas: antes, jaExistia: true };
+  }
+  const { error } = await banco.from('avaliacao').insert({
+    reserva: reservaId, quem_avaliou: autorId, quem_foi_avaliado: destinatarioId, estrelas: estrelas });
+  if (!error) return { estrelas: estrelas, jaExistia: false };
+  if (error.code === '42501') {
+    throw { code: 'P0001', recusada: true, message: 'Não dá para avaliar esta viagem agora. A avaliação abre 24 horas depois da saída e fica aberta por 7 dias.' };
+  }
+  const semResposta = semRespostaDoBanco(error);
+  if (!semResposta && error.code !== '23505') throw error;
+  if (semResposta) notasSemConfirmacao.add(reservaId);
+  let gravada;
+  try { gravada = await notaNoBanco(); } catch (erro) { console.log(erro); throw semResposta ? error : erro; }
+  if (gravada) return { estrelas: gravada, jaExistia: !semResposta };
+  notasSemConfirmacao.add(reservaId);   // o envio ainda pode chegar ao banco: a próxima tentativa confere
+  throw { code: 'P0001', message: 'A conexão falhou e a sua nota ainda não aparece. Tente de novo.' };
+}
+
 // ---------- Reputação (estrelas) ----------
 // O nível de cancelamento não aparece mais para os outros (decisão D-04):
 // virou dado interno do moderador. Aqui só vêm as estrelas.
@@ -2174,10 +2225,12 @@ function podeAvaliar(r, agora) {
 // Devolve { idDaPessoa: { media, quantidade } }
 //   media e quantidade: nota em estrelas (só aparece depois da 1ª avaliação)
 //   indisponivel: não deu para saber agora
-async function carregarNiveis(ids) {
+// doBanco: não aceita a resposta guardada no aparelho (depois de enviar uma nota, ela é de antes)
+async function carregarNiveis(ids, doBanco) {
   const unicos = Array.from(new Set(ids.filter(Boolean)));
   if (!unicos.length) return {};
-  const ra = await banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos);
+  const consulta = banco.from('nota_perfil').select('perfil, media, quantidade').in('perfil', unicos);
+  const ra = await (doBanco ? lerDoBancoAgora(consulta) : consulta);
   const mapa = {};
   function pegar(id) { return mapa[id] || (mapa[id] = {}); }
   // Sem resposta não é o mesmo que sem avaliações
@@ -2196,6 +2249,11 @@ function textoDaPessoa(rep) {
   rep = rep || {};
   if (rep.indisponivel) return 'Avaliações indisponíveis agora';
   return rep.quantidade ? textoDaNota(rep.media, rep.quantidade) : 'Novo no app';
+}
+
+// O navegador devolveu a tela inteira, sem recarregar: o que ela mostra pode ter mudado no banco
+function quandoVoltarInteira(fazer) {
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !largando) fazer(); });
 }
 
 // Abre o WhatsApp para escolher um contato (ex.: compartilhar a viagem com a família)
