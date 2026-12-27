@@ -40,6 +40,8 @@
     <button class="botao" id="ana">Ana manda uma mensagem agora</button>
     <button class="botao" id="sinal"></button>
     <button class="botao" id="alertas"></button>
+    <button class="botao" id="sem-viagem">Perfil da Ana sem viagem publicada</button>
+    <button class="botao" id="sem-reserva">Perfil da Ana sem reserva confirmada</button>
     <button class="botao" id="login"></button>
 
     <h2>Sair do teste</h2>
@@ -68,6 +70,9 @@
     $('continuar').onclick = function () { location.href = 'index.html'; };
     $('zerar').onclick = function () { logar(); LiteTeste.reiniciar(); pintar(); LiteTeste.recado('Pronto: os dados do teste voltaram ao começo.'); };
     $('ana').onclick = function () { LiteTeste.recado(LiteTeste.mensagemDaAna() ? 'Ana mandou uma mensagem. Veja o número em Mensagens.' : 'Não há conversa aberta com a Ana. Reinicie os dados do teste.'); };
+    [['sem-viagem', 'ana-sem-viagem'], ['sem-reserva', 'ana-sem-reserva']].forEach(function (s) {
+      $(s[0]).onclick = function () { logar(); LiteTeste.reiniciar(s[1]); location.href = 'perfil.html?id=00000000-0000-4000-8000-000000000002'; };
+    });
     function virar(chave) { const ligado = localStorage.getItem(chave) === '1'; localStorage.setItem(chave, ligado ? '' : '1'); pintar(); }
     $('sinal').onclick = function () { virar('lite_teste_sem_sinal'); };
     $('alertas').onclick = function () { virar('lite_teste_falha_alertas'); };

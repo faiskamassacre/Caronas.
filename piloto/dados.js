@@ -137,6 +137,9 @@
 
   // Situações prontas, para comparar com cada página do PDF
   window.LiteTeste.situacoes = {
+    // Perfil da Ana sem viagem publicada, e sem reserva confirmada entre vocês
+    'ana-sem-viagem': function (b) { b.viagem = b.viagem.filter(function (v) { return v.motorista !== ANA || new Date(v.data_hora) < ZERO || b.reserva.some(function (r) { return r.viagem === v.id; }); }); b.viagem.forEach(function (v) { if (v.motorista === ANA) v.vagas_livres = 0; }); },
+    'ana-sem-reserva': function (b) { b.reserva.forEach(function (r) { const v = b.viagem.find(function (x) { return x.id === r.viagem; }); if (v && r.situacao === 'aceita' && (v.motorista === ANA || r.passageiro === ANA)) r.situacao = 'recusada'; }); },
     'pdf-responder': function (b) {   // 5B: a oferta da Ana para hoje, sem outra confirmada
       b.reserva = b.reserva.filter(function (r) { return ![302, 303, 306].includes(r.id); });
       b.reserva.find(function (r) { return r.id === 301; }).viagem = 101;
