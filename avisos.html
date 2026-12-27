@@ -10,26 +10,38 @@
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="telas-lc09.css">
 </head>
-<body>
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="javascript:history.back()" data-sem-origem="perfil.html" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
-    <h1>Notificações</h1>
-    <p class="subtitulo">Reservas e viagens na sua rota</p>
-  </header>
+<body class="tela-viva lc09 tela-avisos">
+  <main class="lc-coluna">
+    <header class="av-topo">
+      <a class="lc-icone-botao" href="javascript:history.back()" data-sem-origem="perfil.html" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
+      <div class="lc-topo">
+        <h1>Notificações</h1>
+        <a class="lc-icone-botao" href="avisos-config.html" aria-label="Configurar as notificações no celular"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg></a>
+      </div>
+    </header>
 
-  <main class="pagina">
-    <section id="alertas" class="caixa-alerta" aria-labelledby="alertas-titulo">
-      <h2 id="alertas-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Seus alertas de viagem</h2>
-      <p id="alertas-vazio" class="nota">Você não tem alertas. Para criar, abra "Preciso de carona", escolha para onde vai e toque em "Me avise".</p>
-      <ul id="lista-alertas" class="lista-alertas"></ul>
-      <a class="link-botao" href="mural.html?tipo=viagens">Criar alerta em "Preciso de carona"</a>
+    <section aria-labelledby="novas-titulo">
+      <div class="lc-titulo">
+        <h2 id="novas-titulo">Novas <span id="novas-numero" class="av-numero" hidden></span></h2>
+        <button type="button" id="marcar-todos" class="lc-texto lc-dourado" hidden>Marcar todas como lidas</button>
+      </div>
+      <p id="novas-recado" class="av-recado" role="status">Carregando...</p>
+      <ul id="lista-novas" class="av-lista"></ul>
     </section>
 
-    <p id="carregando" class="destaque" role="status">Carregando...</p>
-    <p id="vazio" class="destaque" hidden>Nenhuma notificação por enquanto.</p>
-    <button id="marcar-todos" class="botao-secundario" hidden>Marcar todos como lidos</button>
-    <ul id="lista-avisos" class="lista-cartoes"></ul>
+    <section id="alertas" aria-labelledby="alertas-titulo">
+      <div class="lc-titulo">
+        <h2 id="alertas-titulo">Alertas de viagem</h2>
+        <a class="lc-texto lc-dourado" href="mural.html?tipo=viagens&amp;foco=destino"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#plus"></use></svg>Criar alerta</a>
+      </div>
+      <p id="alertas-recado" class="av-recado" role="status">Carregando...</p>
+      <ul id="lista-alertas" class="av-lista"></ul>
+    </section>
 
+    <section id="anteriores" aria-labelledby="anteriores-titulo" hidden>
+      <div class="lc-titulo"><h2 id="anteriores-titulo">Anteriores</h2></div>
+      <ul id="lista-anteriores" class="av-lista"></ul>
+    </section>
   </main>
 
   <!-- Barra de baixo -->

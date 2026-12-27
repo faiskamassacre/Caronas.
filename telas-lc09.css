@@ -507,6 +507,7 @@ body.tela-historico { background: var(--lc-fundo); font-family: "Figtree", sans-
 .tela-historico .estado-vazio { margin-top: 1.5rem; }
 
 html.fonte-grande .tela-historico .barra-filtros, html.fonte-extra .tela-historico .barra-filtros { flex-wrap: nowrap; }
+html.fonte-extra .tela-historico .chip-filtro { padding: 0 .25rem; font-size: .92rem; }
 
 /* ---------- 11B: avaliar ---------- */
 .tela-historico #modal-avaliar { align-items: flex-end; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .72); backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -524,3 +525,31 @@ html.fonte-grande .tela-historico .barra-filtros, html.fonte-extra .tela-histori
 .tela-historico .estrela-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 3.4rem; min-width: 2.75rem; height: 3.4rem; padding: 0; border: 0; border-radius: .7rem; background: none; color: #a4a5ac; font-size: 2.5rem; }
 .tela-historico .estrela-btn.ativa { color: var(--lc-amarelo); }
 .tela-historico .avaliar-significado { margin: 0 0 1.2rem; font-weight: 800; }
+
+/* ---------- 12: Notificações ---------- */
+.tela-avisos .av-topo { padding-top: max(1rem, env(safe-area-inset-top)); }
+.tela-avisos .av-topo > .lc-icone-botao { background: var(--lc-cartao); font-size: 1.35rem; }
+.tela-avisos .av-topo .lc-topo { padding-top: .3rem; }
+.tela-avisos .lc-titulo { flex-wrap: wrap; margin-top: 1.1rem; gap: 0 .6rem; }
+.tela-avisos .lc-titulo h2 { display: flex; align-items: center; gap: .55rem; }
+.tela-avisos .av-numero { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55rem; height: 1.55rem; padding: 0 .4rem; box-sizing: border-box; border-radius: 99px; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: .9rem; font-weight: 800; }
+.tela-avisos #alertas { margin-top: 2.2rem; scroll-margin-top: 1rem; }
+.tela-avisos .av-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.tela-avisos .av-recado { margin: .3rem 0; color: var(--lc-suave); font-weight: 700; line-height: 1.45; }
+.tela-avisos .av-recado .link-botao { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--lc-amarelo); }
+.tela-avisos .av-aviso { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 5.2rem; border: 0; color: #fff; font: inherit; text-align: left; text-decoration: none; }
+.tela-avisos .av-aviso:active { background: #2e2f32; }
+.tela-avisos .av-figura { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; overflow: hidden; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: 1.45rem; }
+.tela-avisos .av-figura img { width: 100%; height: 100%; object-fit: cover; }
+.tela-avisos .av-corpo { flex: 1; min-width: 0; line-height: 1.4; }
+.tela-avisos .av-corpo strong { display: block; font-weight: 800; }
+.tela-avisos .av-corpo > span { display: block; margin-top: .15rem; color: #dcdde1; overflow-wrap: anywhere; }
+.tela-avisos .av-aviso small { align-self: flex-start; flex-shrink: 0; margin-top: .3rem; color: var(--lc-suave); font-size: .85rem; font-weight: 700; }
+.tela-avisos .av-aviso.lido .av-figura { background: var(--lc-cartao-claro); color: #fff; }
+.tela-avisos .av-alerta { display: flex; align-items: stretch; padding: 0 0 0 1.05rem; }
+.tela-avisos .av-alerta .lc-linha { flex: 1; min-width: 0; flex-wrap: wrap; gap: .3rem .8rem; padding: 1rem .8rem 1rem 0; align-items: center; }
+.tela-avisos .av-alerta .lc-lado { margin-left: auto; }
+.tela-avisos .av-alerta .av-dia { color: var(--lc-amarelo); font-size: 1.15rem; font-weight: 800; }
+.tela-avisos .av-alerta.passou .av-dia { color: var(--lc-suave); }
+.tela-avisos .av-lixeira { position: relative; flex-shrink: 0; width: 3.1rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0 1.25rem 1.25rem 0; background: none; color: #fff; font-size: 1.35rem; }
+.tela-avisos .av-lixeira::before { content: ""; position: absolute; left: 0; top: 28%; bottom: 28%; border-left: 1px solid var(--lc-contorno); }

@@ -539,7 +539,7 @@
         const v = achar('viagem', r.viagem);
         try { aceitar(r, v, r.pedido_mural && achar('pedido_mural', r.pedido_mural)); } catch (erro) { console.log(erro); r.situacao = 'recusada'; }
         guardar();
-        avisar('reserva_' + r.situacao, nomeDe(outra) + (r.situacao === 'aceita' ? ' aceitou: ' : ' não pôde aceitar: ') + lugarDe(v.origem) + ' → ' + lugarDe(v.destino) + '.', 'minhas-viagens.html');
+        avisar('reserva_' + r.situacao, (r.situacao === 'aceita' ? nomeDe(outra).split(' ')[0] + ' aceitou. Reserva confirmada: ' : 'A reserva foi recusada: ') + lugarDe(v.origem) + ' → ' + lugarDe(v.destino) + '.', 'minhas-viagens.html');
       }
     });
   }, 1000);
@@ -547,7 +547,7 @@
     const r = b.reserva.find(function (x) { return x.situacao === 'aceita' && outraDa(x) === LiteTeste.eu.replace(/1$/, '2') && !motivo(x.id); });
     if (!r) return false;
     novaMensagem(r.id, outraDa(r), 'Cheguei no ponto de encontro.');
-    avisar('mensagem', 'Ana Souza: Cheguei no ponto de encontro.', 'conversa.html?reserva=' + r.id);
+    avisar('mensagem', 'Ana mandou mensagem: "Cheguei no ponto de encontro."', 'conversa.html?reserva=' + r.id);
     return true;
   };
 

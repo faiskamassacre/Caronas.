@@ -122,9 +122,9 @@
       avaliacao: [{ id: 601, reserva: 305, encomenda: null, quem_avaliou: EU, quem_foi_avaliado: LUCAS, estrelas: 5, antiga: true, criada_em: em(-12, '10:00') },
         { id: 602, reserva: 307, encomenda: null, quem_avaliou: EU, quem_foi_avaliado: MARIANA, estrelas: 5, criada_em: em(-1, '15:00') }],
       aviso: [
-        { id: 701, para_quem: EU, tipo: 'mensagem', texto: 'Ana Souza: Estou perto da praça.', link: 'conversa.html?reserva=302', lido: false, criado_em: em(0, '06:40') },
-        { id: 702, para_quem: EU, tipo: 'alerta_viagem', texto: 'Carona na sua rota: Gandu → Itabuna, sáb., 26/12 às 07:30.', link: 'viagem.html?id=101', lido: false, criado_em: em(0, '06:30') },
-        { id: 703, para_quem: EU, tipo: 'reserva_aceita', texto: 'Ana Souza aceitou a sua reserva: Itabuna → Gandu, 26/12 às 17:30.', link: 'minhas-viagens.html', lido: true, criado_em: em(-1, '19:30') }
+        { id: 701, para_quem: EU, tipo: 'mensagem', texto: 'Ana mandou mensagem: "Estou perto da praça."', link: 'conversa.html?reserva=302', lido: false, criado_em: em(0, '06:40') },
+        { id: 702, para_quem: EU, tipo: 'alerta_viagem', texto: 'Saiu uma viagem que você queria: Gandu → Itabuna, 26/12 às 07:30. Toque para ver.', link: 'viagem.html?id=101', lido: false, criado_em: em(0, '06:30') },
+        { id: 703, para_quem: EU, tipo: 'reserva_aceita', texto: 'Ana aceitou. Sua vaga está confirmada: Itabuna → Gandu, 26/12 às 17:30. Combine pelo WhatsApp.', link: 'minhas-viagens.html', lido: true, criado_em: em(-1, '19:30') }
       ],
       alerta_viagem: [
         { id: 801, dono: EU, origem: L('Gandu'), destino: L('Itabuna'), data: dataDe(1), criado_em: em(-1, '12:00') },

@@ -2576,6 +2576,7 @@ function ouvirAvisos(usuario, aoChegar) {
           const aviso = mudanca.new || {};
           mostrarFaixaDeAviso(aviso);
           atualizarBolinhas();
+          document.dispatchEvent(new CustomEvent('lite:aviso-novo'));
           if (aoChegar) aoChegar(aviso);
         })
       .subscribe();
