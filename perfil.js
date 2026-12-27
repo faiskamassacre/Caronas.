@@ -9,6 +9,7 @@ const $ = function (id) { return document.getElementById(id); };
 
 const ID_PEDIDO = new URLSearchParams(location.search).get('id');
 const EH_MEU = !ID_PEDIDO || ID_PEDIDO === contaDaTela;
+escolherVista(EH_MEU);
 
 function prepararMeuPerfil() {
   $('meus-botoes').hidden = false;
@@ -17,7 +18,7 @@ function prepararMeuPerfil() {
   $('cartao').setAttribute('aria-busy', 'true');
   if (!cartao.nome) {
     // Primeira abertura: as linhas que sempre existem já ocupam o lugar delas
-    pintarCartao({ nome: '', nota: 'Carregando…', telefone: '\u00a0' });
+    pintarCartao({ nome: '', nota: 'Carregando…' });
     $('ver-numeros').hidden = false;
   }
 }
@@ -54,7 +55,7 @@ async function carregarMeuPerfil() {
     prepararMeuPerfil();
     confirmado = true;
     const p = eu.perfil;
-    mostrar({ nome: p.nome, bio: p.bio || '', apoio: textosDoApoio(p.apoio), som: textosDoSom(p.som_no_carro), moderador: !!p.eh_moderador });
+    mostrar({ nome: p.nome, cidade: p.cidade || '', bio: p.bio || '', apoio: textosDoApoio(p.apoio), som: textosDoSom(p.som_no_carro), moderador: !!p.eh_moderador });
     trocarFoto(p.foto || '', vale, guardar);
   } catch (erro) {
     if (!vale()) return;
@@ -170,10 +171,13 @@ async function carregarOutraPessoa() {
     const rv = await banco.from('veiculo').select('tipo, modelo, cor').eq('dono', perfil.id).maybeSingle();
     if (rv.error) throw rv.error;
 
-    pintarCartao({ nome: perfil.nome, bio: perfil.bio || '', apoio: textosDoApoio(perfil.apoio),
+    document.title = perfil.nome + ' · Lite Caronas';
+    // Cidade e total de viagens: o banco não tem uma fonte autorizada, então ficam fora da tela
+    pintarCartao({ nome: perfil.nome, cidade: perfil.cidade || '', bio: perfil.bio || '', apoio: textosDoApoio(perfil.apoio),
       som: textosDoSom(perfil.som_no_carro), veiculo: textoDoVeiculo(rv.data) });
+    if (perfil.viagens_concluidas != null) pintarCartao({ viagens: perfil.viagens_concluidas });
     trocarFoto(perfil.foto || '', function () { return !largando; }, function () {});
-    await mostrarNotaDaPessoa();
+    await Promise.all([mostrarNotaDaPessoa(), mostrarPublicada(rv.data)]);
     await prepararBotoesDeOutraPessoa(perfil);
     // O voltar volta para a tela de antes
     $('botao-voltar').addEventListener('click', function (e) {
@@ -189,6 +193,72 @@ async function carregarOutraPessoa() {
 async function mostrarNotaDaPessoa(doBanco) {
   const niveis = await carregarNiveis([ID_PEDIDO], doBanco);
   pintarCartao({ nota: textoDaPessoa(niveis[ID_PEDIDO]) });
+}
+
+// A próxima viagem que o Mural também mostra: não cancelada, com vaga e ainda por sair.
+// O que o banco esconde do Mural (bloqueio, conta suspensa) ele esconde aqui.
+async function mostrarPublicada(veiculo) {
+  $('publicada-falhou').hidden = true;
+  const [rv, lugares] = await Promise.all([
+    banco.from('viagem').select('id, origem, destino, data_hora, veiculo(tipo, modelo, cor)')
+      .eq('motorista', ID_PEDIDO).is('cancelada_em', null).gt('vagas_livres', 0)
+      .gte('data_hora', new Date().toISOString()).order('data_hora').limit(1),
+    carregarLugares().catch(function (erro) { return { erro: erro }; })
+  ]);
+  const erro = rv.error || lugares.erro;
+  if (erro) console.log(erro);
+  const v = !erro && rv.data[0];
+  $('publicada-falhou').hidden = !erro;
+  $('publicada-tentar').onclick = function () { mostrarPublicada(veiculo).catch(mostrarErro); };
+  $('publicada').hidden = !v;
+  const nomeVeiculo = nomeDoVeiculo((v && v.veiculo) || veiculo);
+  $('so-veiculo').hidden = !!v || !nomeVeiculo;
+  $('so-veiculo').querySelector('span').textContent = nomeVeiculo;
+  if (!v) return;
+  const nome = function (id) { return (lugares.find(function (l) { return l.id === id; }) || { nome: '?' }).nome; };
+  const linha = document.createElement('div');
+  linha.className = 'lc-linha';
+  linha.innerHTML = '<div class="lc-lado"><p class="lc-hora"></p><p></p></div>';
+  linha.querySelector('.lc-hora').textContent = new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  linha.querySelector('.lc-hora + p').textContent = diaDaSemanaCurto(v.data_hora);
+  linha.prepend(blocoDaRota(nome(v.origem), nome(v.destino)));
+  $('publicada-rota').replaceChildren(linha);
+  $('publicada-veiculo').textContent = nomeVeiculo || 'Veículo não informado';
+  $('publicada-ver').href = 'viagem.html?id=' + v.id;
+}
+
+// ---------- Mensagem ----------
+// Só leva a uma conversa que já existe: a de uma reserva confirmada entre as duas pessoas.
+const DOIS_DIAS = 2 * 86400000;   // depois disso o banco fecha a conversa
+async function conversasComAPessoa() {
+  const { data, error } = await banco.from('reserva')
+    .select('id, passageiro, origem, destino, pedido:pedido_mural(origem, destino), viagem(motorista, origem, destino, data_hora, cancelada_em)')
+    .eq('situacao', 'aceita');
+  if (error) throw error;
+  return data.filter(function (r) {
+    const v = r.viagem;
+    if (!v || v.cancelada_em || new Date(v.data_hora) < Date.now() - DOIS_DIAS) return false;
+    return (r.passageiro === eu.usuario.id && v.motorista === ID_PEDIDO) || (r.passageiro === ID_PEDIDO && v.motorista === eu.usuario.id);
+  }).sort(function (a, b) { return new Date(a.viagem.data_hora) - new Date(b.viagem.data_hora); });
+}
+async function abrirMensagem(nome) {
+  if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
+  try {
+    const [conversas, lugares] = await Promise.all([conversasComAPessoa(), carregarLugares()]);
+    if (!conversas.length) {
+      await mostrarAviso('Conversa indisponível', 'A conversa com ' + nome + ' fica disponível quando uma reserva entre vocês é confirmada.');
+      return;
+    }
+    let reserva = conversas[0].id;
+    if (conversas.length > 1) {
+      const lugar = function (id) { return (lugares.find(function (l) { return l.id === id; }) || { nome: '?' }).nome; };
+      reserva = await mostrarAviso('Qual viagem?', 'Você tem mais de uma reserva com ' + nome + '.', conversas.map(function (r) {
+        const t = trechoDaReserva(r);
+        return { texto: lugar(t.origem) + ' → ' + lugar(t.destino) + ' · ' + diaProximo(r.viagem.data_hora), valor: r.id };
+      }).concat({ texto: 'Voltar', valor: false }));
+    }
+    if (reserva) location.href = 'conversas.html?reserva=' + reserva;
+  } catch (erro) { mostrarErro(erro); }
 }
 
 // ---------- Sair e excluir ----------
@@ -272,6 +342,7 @@ async function prepararBotoesDeOutraPessoa(perfil) {
     .eq('quem_bloqueou', eu.usuario.id).eq('quem_foi_bloqueado', perfil.id).maybeSingle();
   if (error) throw error;
   mostrarBloqueio(!!data);
+  $('botao-mensagem').onclick = function () { abrirMensagem(perfil.nome.split(' ')[0]); };
   $('botao-denunciar').onclick = function () { denunciarPessoa(perfil); };
   $('botao-bloquear').onclick = async function () {
     const bloqueado = $('botao-bloquear').dataset.bloqueado === 'sim';
@@ -303,8 +374,10 @@ function prepararFavorito(perfil) {
   function mostrar() {
     const ja = ehFavorito(perfil.id);
     $('texto-favorito').textContent = ja ? 'Tirar dos favoritos' : 'Guardar nos favoritos';
-    $('botao-favorito').classList.toggle('favorito-ligado', ja);
+    $('botao-favorito').setAttribute('aria-pressed', String(ja));
+    $('botao-favorito').querySelector('use').setAttribute('href', 'icons/icones.svg#' + (ja ? 'bookmark-cheio' : 'bookmark'));
   }
+  $('botao-favorito').hidden = false;
   $('botao-favorito').onclick = function () {
     let salvou;
     if (ehFavorito(perfil.id)) {
@@ -313,7 +386,7 @@ function prepararFavorito(perfil) {
       salvou = guardarFavorito({
         perfilId: perfil.id,
         nome: perfil.nome,
-        veiculo: $('ver-veiculo').hidden ? '' : $('ver-veiculo').textContent,
+        veiculo: cartao.veiculo || '',
         nota: /^★/.test(cartao.nota || '') ? cartao.nota.replace(/^★\s*/, '') : ''
       });
     }
@@ -327,6 +400,7 @@ function mostrarBloqueio(bloqueado) {
   $('botao-bloquear').dataset.bloqueado = bloqueado ? 'sim' : 'nao';
   $('texto-bloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
   $('aviso-bloqueado').hidden = !bloqueado;
+  document.body.classList.toggle('bloqueada', bloqueado);
 }
 
 // ---------- Minhas pessoas bloqueadas ----------

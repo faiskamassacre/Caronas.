@@ -10,6 +10,9 @@ const TELEFONE_CONFERINDO = 'WhatsApp: conferindo…';
 
 const cartao = {};   // o que está na tela agora
 function noPerfil(id) { return document.getElementById(id); }
+// Meu perfil e o de outra pessoa têm capas e partes diferentes (perfil.js confere pelo login)
+function escolherVista(ehMeu) { document.body.classList.toggle('de-outra', !ehMeu); }
+escolherVista(!new URLSearchParams(location.search).get('id'));
 
 // Muda na tela só o que veio em "d" e está diferente
 function pintarCartao(d) {
@@ -24,7 +27,8 @@ function pintarCartao(d) {
     if (cartao.fotinha === '') noPerfil('ver-inicial').textContent = noPerfil('ver-inicial').dataset.letra;
   }
   if (d.fotinha !== undefined) pintarFoto(d.fotinha);
-  if (d.nota !== undefined) texto('ver-nota', d.nota);
+  if (d.nota !== undefined) pintarNota(d.nota);
+  if (d.cidade !== undefined) pintarCidade(d.cidade);
   if (d.bio !== undefined) texto('ver-bio', d.bio);
   if (d.veiculo !== undefined) texto('ver-veiculo', d.veiculo);
   if (d.telefone !== undefined) texto('ver-telefone', d.telefone);
@@ -47,6 +51,24 @@ function pintarCartao(d) {
   if (d.moderador !== undefined) noPerfil('item-moderador').hidden = !d.moderador;
   Object.assign(cartao, d);
   noPerfil('cartao').hidden = false;
+}
+
+// nota é o texto do app: "★ 4,9 (38 avaliações)", "Novo no app" (sem avaliação confirmada) ou um recado
+function pintarNota(nota) {
+  const partes = /^★ ([\d,]+) \((\d+)/.exec(nota);
+  const nova = nota === 'Novo no app';
+  noPerfil('ver-media').textContent = partes ? partes[1] : nova ? 'Novo' : '–';
+  noPerfil('ver-avaliacoes').textContent = partes ? partes[2] : nova ? '0' : '–';
+  noPerfil('ver-estrela').hidden = !partes;
+  const recado = noPerfil('ver-nota');
+  recado.textContent = partes || nova || nota === 'Carregando…' ? '' : nota;
+  recado.hidden = !recado.textContent;
+}
+function pintarCidade(cidade) {
+  const el = noPerfil('ver-cidade');
+  el.innerHTML = '<svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#map-pin"></use></svg><span></span>';
+  el.lastChild.textContent = cidade;
+  el.hidden = !cidade;
 }
 
 // endereco vazio: a primeira letra do nome. Enquanto não se sabe, o círculo fica neutro.
@@ -74,6 +96,7 @@ function voltarAoLugarNoPerfil() {
   const chegada = performance.getEntriesByType('navigation')[0];
   const antes = history.state && history.state.opcao;
   const link = chegada && chegada.type === 'back_forward' && antes && opcaoDoPerfil(antes.href);
+  if (link && link.closest('details')) link.closest('details').open = true;   // a opção estava em "Mais opções"
   if (!link || !link.getClientRects().length) return;
   // A posição que o navegador guardou não serve se a letra ou o cartão mudou de tamanho
   history.scrollRestoration = 'manual';
