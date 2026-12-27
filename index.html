@@ -5,50 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lite Caronas</title>
   <meta name="description" content="Caronas comunitárias para Itamaraty, Ibirapitanga e região.">
-  <meta name="theme-color" content="#111111">
+  <meta name="theme-color" content="#101113">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="telas-lc09.css">
 </head>
-<body class="tela-viva">
+<body class="tela-viva lc09 tela-inicio">
   <script src="abertura.js"></script>
-  <!-- Mapa interativo em camada de fundo da Home -->
-  <div class="mapa-regiao mapa-fundo" aria-label="Mapa interativo da região de Itamaraty e Ibirapitanga">
-    <div class="mapa-quadro">
-      <span class="pino" style="left:44%;top:31.5%"><i></i>Itamaraty</span>
-      <span class="pino" style="left:73%;top:72.5%"><i></i>Ibirapitanga</span>
-    </div>
-  </div>
+  <main class="lc-coluna">
+    <header class="lc-topo">
+      <a class="lc-logo" href="./" aria-label="LITE - Início"><img src="imagens/logo-lite-linha.svg" width="90" height="17" alt="LITE"></a>
+      <!-- Cidade: só aparece quando houver uma fonte autorizada para ela (o cadastro ainda não tem) -->
+      <span class="lc-cidade" id="cidade-atual" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#map-pin"></use></svg><span></span></span>
+      <a class="lc-icone-botao lc-sino" href="avisos.html" aria-label="Notificações" aria-describedby="contador-avisos"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg><span id="contador-avisos" class="contador-bolinha" hidden></span></a>
+    </header>
+    <h1 id="saudacao">Olá!</h1>
 
-  <header class="topo topo-inicio">
-    <div class="home-topbar">
-      <a class="home-logo" href="./" aria-label="LITE - Início"><img src="imagens/logo-lite-linha.svg" alt="LITE"></a>
-      <a class="home-perfil" href="avisos.html" aria-label="Notificações"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#bell-ring"></use></svg></a>
-    </div>
-    <p class="subtitulo" id="saudacao">Olá!</p>
-    <h1><span>Para onde</span><span>você vai?</span></h1>
-  </header>
-  <main class="inicio">
-    <div class="busca-com-credito">
+    <div class="lc-mapa-e-busca">
+      <div class="lc-mapa mapa-regiao">
+        <!-- Desenho parado das estradas (funciona sem internet), com o norte para a direita. O toque abre o mapa que mexe (mapa.js) -->
+        <div class="lc-mapa-desenho" role="img" aria-label="Mapa das estradas da região, com a rota de Gandu a Itabuna">
+          <div class="lc-mapa-quadro">
+            <img src="imagens/mapa-gandu-itabuna.svg" alt="">
+            <span class="lc-pino" style="left:21%;top:61%"><b>Itabuna</b></span>
+            <span class="lc-pino lc-claro" style="left:77.2%;top:31.8%"><b>Gandu</b></span>
+          </div>
+        </div>
+      </div>
       <p class="mapa-creditos"><span id="credito-satelite" hidden><a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
-      <a class="busca" href="mural.html?tipo=viagens&amp;foco=destino"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar destino...</span><span class="busca-seta" aria-hidden="true">→</span></a>
+      <a class="lc-busca" href="mural.html?tipo=viagens&amp;foco=destino"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#search"></use></svg><span>Buscar carona</span><span class="lc-bola" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#arrow-right"></use></svg></span></a>
     </div>
 
-    <div class="atalhos-inicio">
-      <button class="botao-grande botao-motorista" data-pagina="viagem-nova.html">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#car"></use></svg></span>
-        <span class="botao-texto"><strong>Vou viajar</strong><small>Tenho vagas no carro</small></span>
-      </button>
-      <button class="botao-grande botao-passageiro" data-pagina="mural.html?tipo=viagens">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#users"></use></svg></span>
-        <span class="botao-texto"><strong>Preciso de carona</strong><small>Quero ir para algum lugar</small></span>
-      </button>
-      <button class="botao-grande botao-passageiro botao-coisa so-leva-pra-mim" data-pagina="coisa-nova.html">
-        <span class="botao-icone" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#package"></use></svg></span>
-        <span class="botao-texto"><strong>Leva pra mim?</strong><small>Mandar uma coisa</small></span>
-      </button>
+    <div class="lc-atalhos">
+      <a class="lc-atalho" href="viagem-nova.html"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg><svg class="icone lc-canto" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-up-right"></use></svg>Oferecer carona</a>
+      <a class="lc-atalho" href="pedido-novo.html"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#clipboard-list"></use></svg><svg class="icone lc-canto" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-up-right"></use></svg>Publicar pedido</a>
+      <a class="lc-atalho so-leva-pra-mim" href="coisa-nova.html"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#package"></use></svg><svg class="icone lc-canto" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-up-right"></use></svg>Leva pra mim?</a>
     </div>
 
     <section id="convite-push" class="convite-push" hidden aria-labelledby="convite-push-titulo">
@@ -61,15 +55,18 @@
       <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#shield"></use></svg> Painel do moderador
       <span id="contador-denuncias" class="contador-bolinha" hidden></span>
     </button>
+
+    <!-- Viagens que saem hoje (só para quem entrou) -->
+    <section id="saindo-hoje" class="saindo-hoje" hidden aria-labelledby="saindo-hoje-titulo">
+      <div class="lc-titulo">
+        <h2 id="saindo-hoje-titulo">Saindo hoje</h2>
+        <a id="ver-todas" class="lc-texto lc-dourado" href="mural.html?tipo=viagens">Ver todas <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-right"></use></svg></a>
+      </div>
+      <div id="lista-hoje" class="lc-hoje"></div>
+    </section>
   </main>
 
-  <!-- Viagens que saem hoje (só para quem entrou) -->
-  <section id="saindo-hoje" class="saindo-hoje" hidden aria-labelledby="saindo-hoje-titulo">
-    <h2 id="saindo-hoje-titulo" class="titulo-secao">Saindo hoje</h2>
-    <div id="lista-hoje" class="menu-lista"></div>
-  </section>
-
-  <!-- Barra de baixo: Início, Viagens, Perfil -->
+  <!-- Barra de baixo -->
   <nav id="barra-baixo" data-ativa="inicio"></nav>
 
   <script src="config.js"></script>

@@ -999,9 +999,9 @@ let ultimasBolinhas = 0;
   if (!lugar) return;
 const iconesBarra = {
     inicio: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.3 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.7"/></svg>',
-    viagens: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.3A2 2 0 0 1 8.4 5.3h7.2a2 2 0 0 1 1.9 1.4L19 11"/><rect x="3" y="11" width="18" height="6.8" rx="2"/><path d="M6 17.8v2M18 17.8v2"/><circle cx="7.5" cy="14.4" r="1" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14.4" r="1" fill="currentColor" stroke="none"/></svg>',
+    viagens: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
     mural: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
-    conversas: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    conversas: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
     perfil: '<svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>'
   };
   const itens = [
@@ -1009,7 +1009,7 @@ const iconesBarra = {
     ['viagens', 'minhas-viagens.html', 'Viagens', 'contador-reservas'],
     ['mural', 'mural.html', 'Mural', ''],
     ['conversas', 'conversas.html', 'Mensagens', 'contador-conversas'],
-    ['perfil', 'perfil.html', 'Perfil', 'contador-perfil']
+    ['perfil', 'perfil.html', 'Perfil', '']
   ];
   lugar.className = 'barra-baixo';
   lugar.setAttribute('aria-label', 'Menu principal');
@@ -1024,7 +1024,7 @@ const iconesBarra = {
 })();
 
 // Bolinhas com número no menu: reservas esperando em Viagens, mensagens não lidas em Mensagens
-// e avisos não lidos em Perfil. Vários pedidos seguidos (uma rajada de avisos) viram um só.
+// e avisos não lidos no sino e em Meu perfil (contador-avisos). Vários pedidos seguidos (uma rajada de avisos) viram um só.
 function atualizarBolinhas() {
   if (!bolinhasMarcadas) {
     bolinhasMarcadas = new Promise(function (resolver) {
@@ -1045,7 +1045,6 @@ async function buscarBolinhas() {
     if (!naoLidas.tela) conferirMensagens();
     const [avisos, reservas] = await Promise.all([avisosNaoLidos(), reservasEsperandoMinhaResposta(usuario)]);
     preencherBolinha('contador-reservas', reservas, ' esperando por você');
-    preencherBolinha('contador-perfil', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
     preencherBolinha('contador-avisos', avisos, avisos === 1 ? ' notificação nova' : ' notificações novas');
   } catch (erro) { console.log(erro); }
 }
@@ -1319,6 +1318,70 @@ function dinheiro(valor) {
 }
 
 // Total do rateio. A conta é feita em centavos inteiros, para não sobrar fração.
+// ---------- Peças das telas novas (LC-09.2). O visual está em telas-lc09.css ----------
+
+// Rateio curto: "R$ 24", "R$ 12,50", "Sem rateio" (zero combinado) ou "A combinar" (sem valor)
+function rateioCurto(valor) {
+  if (valor == null || valor === '') return 'A combinar';
+  if (Number(valor) === 0) return 'Sem rateio';
+  return dinheiro(valor).replace(/,00$/, '').replace('R$ ', 'R$\u00a0');
+}
+function rateioPorVaga(valor) { return Number(valor) ? rateioCurto(valor) + ' por vaga' : rateioCurto(valor); }
+
+// Origem em cima do destino, ligados por uma linha
+function blocoDaRota(origem, destino) {
+  const bloco = document.createElement('div');
+  bloco.className = 'lc-rota';
+  [['De ', origem], ['Para ', destino]].forEach(function (ponta) {
+    const p = document.createElement('p');
+    const s = document.createElement('span');
+    s.className = 'so-leitor';
+    s.textContent = ponta[0];
+    p.append(s, ponta[1]);
+    bloco.appendChild(p);
+  });
+  return bloco;
+}
+
+function maiuscula(texto) { return texto.charAt(0).toUpperCase() + texto.slice(1); }
+// "26 dez."
+function diaEMes(data) { return new Date(data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace(' de ', ' '); }
+// "Sáb., 26 dez."
+function diaDaSemanaCurto(data) {
+  return maiuscula(new Date(data).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')) + '., ' + diaEMes(data);
+}
+// "Hoje, 26 dez.", "Amanhã, 27 dez." ou "Seg., 28 dez."
+function diaProximo(data) {
+  const dia = dataLocal(new Date(data));
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  if (dia === dataLocal(new Date())) return 'Hoje, ' + diaEMes(data);
+  if (dia === dataLocal(amanha)) return 'Amanhã, ' + diaEMes(data);
+  return diaDaSemanaCurto(data);
+}
+
+// Nota com a estrela amarela: "4,9 (32)" ou, por extenso, "4,9 · 32 avaliações".
+// Sem resposta do banco não vira "Novo no app": isso só vale quando se sabe que não há avaliação.
+function porNota(elemento, rep, porExtenso) {
+  elemento.textContent = '';
+  if (!rep || rep.indisponivel || !rep.quantidade) { elemento.textContent = textoDaPessoa(rep); return; }
+  elemento.insertAdjacentHTML('beforeend', '<svg class="icone lc-estrela" aria-hidden="true" focusable="false"><use href="icons/icones.svg#estrela-cheia"></use></svg>');
+  const leitor = document.createElement('span');
+  leitor.className = 'so-leitor';
+  leitor.textContent = 'Nota ';
+  const media = rep.media.toFixed(1).replace('.', ',');
+  elemento.append(leitor, porExtenso
+    ? media + ' · ' + rep.quantidade + (rep.quantidade === 1 ? ' avaliação' : ' avaliações')
+    : media + ' (' + rep.quantidade + ')');
+}
+
+// "Gol prata"; sem modelo, "Carro prata"
+function nomeDoVeiculo(veiculo) {
+  if (!veiculo) return '';
+  const tipos = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
+  return [veiculo.modelo || tipos[veiculo.tipo] || 'Veículo', veiculo.cor].filter(Boolean).join(' ');
+}
+
 function totalDoRateio(valorPorVaga, vagas) { return Math.round(Number(valorPorVaga) * 100) * vagas / 100; }
 function textoDasVagas(vagas) { return vagas + (vagas === 1 ? ' vaga' : ' vagas'); }
 // "R$ 12,00 por vaga · Total: R$ 24,00" (o total só aparece com mais de uma vaga)

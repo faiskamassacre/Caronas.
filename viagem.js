@@ -1,7 +1,6 @@
 // Detalhes de uma viagem: viagem.html?id=123
 
 const $ = function (id) { return document.getElementById(id); };
-const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
 
 let eu = null;
 let viagem = null;
@@ -13,7 +12,7 @@ let valorMexido = false;     // a pessoa já escreveu o valor? então não troca
 
 async function mostrarNota(doBanco) {
   const niveis = await carregarNiveis([viagem.motorista], doBanco);
-  $('nota').textContent = textoDaPessoa(niveis[viagem.motorista]);
+  porNota($('nota'), niveis[viagem.motorista], true);
 }
 quandoVoltarInteira(function () { if (viagem) mostrarNota(true); });
 
@@ -46,24 +45,28 @@ quandoVoltarInteira(function () { if (viagem) mostrarNota(true); });
     montarTrecho();
 
     porFoto($('foto'), v.perfil && v.perfil.foto);
-    $('foto').alt = 'Foto de ' + (v.perfil ? v.perfil.nome : 'motorista');
     $('nome').textContent = v.perfil ? v.perfil.nome : 'Motorista';
     $('pessoa').href = 'perfil.html?id=' + v.motorista;
     await mostrarNota();
 
-    const veiculo = v.veiculo ? [NOMES_VEICULO[v.veiculo.tipo], v.veiculo.modelo, v.veiculo.cor].filter(Boolean).join(' · ') : 'Não informado';
+    $('rota').replaceWith(blocoDaRota(nomeDoLugar(v.origem), nomeDoLugar(v.destino)));
+    $('hora').textContent = quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    $('dia').textContent = diaProximo(quando);
+    $('vagas-livres').textContent = textoDasVagas(v.vagas_livres);
+    $('rateio').textContent = rateioCurto(v.preco_vaga);
+    $('veiculo').textContent = nomeDoVeiculo(v.veiculo) || 'Não informado';
+    // "Praça central, em frente ao coreto." vira título e complemento; as palavras são as do motorista
+    const ponto = (v.ponto_encontro || '').trim();
+    const virgula = ponto.indexOf(', ');
+    $('ponto').textContent = virgula > 0 ? ponto.slice(0, virgula) : ponto || 'A combinar';
+    $('ponto-resto').textContent = virgula > 0 ? maiuscula(ponto.slice(virgula + 2)) : '';
+
     preencherResumo($('detalhes'), [
-      ['Rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino)],
       ['Passa por', v.paradas && v.paradas.length ? v.paradas.map(nomeDoLugar).join(', ') : 'Vai direto'],
-      ['Quando', quando.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) +
-                 ', às ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })],
-      ['Vagas livres', String(v.vagas_livres)],
-      ['Veículo', veiculo],
-      ['Ponto de encontro', v.ponto_encontro || 'A combinar'],
-      ['Preço por vaga', v.preco_vaga != null ? dinheiro(v.preco_vaga) : 'A combinar'],
       ['Aceita carga', v.leva_carga ? 'Sim' : 'Não'],
       ['Observações', v.observacoes || 'Nenhuma']
     ]);
+    $('mais').open = !!((v.paradas && v.paradas.length) || v.observacoes);
 
     // Abrir o ponto de saída no aplicativo de GPS da pessoa
     const gps = botaoDoGps(v.origem, lugares, v.ponto_encontro, 'botao-secundario botao-gps');
@@ -104,6 +107,7 @@ quandoVoltarInteira(function () { if (viagem) mostrarNota(true); });
     }
     if (minha) {
       $('pedir-vaga').hidden = true;
+      $('depende').textContent = 'Esta viagem é sua.';
     } else if (minhaReserva) {
       const textos = { pendente: 'Você já pediu vaga nessa viagem. Esperando o motorista.',
                        contraproposta: 'Há uma contraproposta nessa viagem. Veja em Minhas viagens.',
@@ -118,6 +122,7 @@ quandoVoltarInteira(function () { if (viagem) mostrarNota(true); });
     } else {
       const rp = await banco.rpc('rota_conhecida_da_viagem', { p_viagem: v.id });
       rotaConhecida = !rp.error && rp.data === true;
+      $('depende').textContent = 'O pedido depende da confirmação de ' + (v.perfil ? v.perfil.nome.split(' ')[0] : 'quem dirige') + '.';
     }
     ligarPassos(mostrarPasso);
 
@@ -146,8 +151,8 @@ async function mostrarTrechoDaReserva(v, nomeDoLugar) {
   if (!t.parcial) return;
   const dt = document.createElement('dt'); dt.textContent = 'Trecho da reserva';
   const dd = document.createElement('dd'); dd.textContent = nomeDoLugar(t.origem) + ' → ' + nomeDoLugar(t.destino);
-  $('detalhes').insertBefore(dt, $('detalhes').children[2]);
-  $('detalhes').insertBefore(dd, $('detalhes').children[3]);
+  $('detalhes').prepend(dt, dd);
+  $('mais').open = true;
 }
 
 // ---------- Pedir vaga ----------
@@ -237,6 +242,7 @@ function mostrarPasso(passo) {
     atualizarVagas();
   }
   $('conteudo').hidden = passo === 2;
+  $('compartilhar').classList.toggle('vg-fora', passo === 2);
   $('formulario').hidden = passo !== 2;
   window.scrollTo(0, 0);
 }
@@ -249,6 +255,7 @@ $('cancelar').addEventListener('click', function () { history.back(); });
 // Enviou: o formulário não abre mais nesta tela
 function mostrarEnvio(qual) {
   $('conteudo').hidden = $('formulario').hidden = true;
+  $('compartilhar').classList.add('vg-fora');
   $(qual).hidden = false;
   terminarPassos();
   window.scrollTo(0, 0);

@@ -8,7 +8,9 @@ const $ = function (id) { return document.getElementById(id); };
 const parametros = new URLSearchParams(location.search);
 const TIPO = ['pedidos', 'coisas'].includes(parametros.get('tipo')) ? parametros.get('tipo') : 'viagens';
 const NOMES_TAMANHO = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' };
-const NOMES_VEICULO = { carro: 'Carro', moto: 'Moto', caminhonete: 'Caminhonete' };
+
+const TITULOS = { viagens: 'Próximas viagens', pedidos: 'Pedidos de carona', coisas: 'Coisas para levar' };
+$('titulo').textContent = TITULOS[TIPO];
 
 let eu = null;
 let meuId = null;
@@ -20,14 +22,23 @@ function alternarFiltros() {
   abrirPainel($('mb-painel').hidden);
   // Aberto ou fechado fica na entrada do histórico, como os filtros: quem volta acha como deixou
   marcarEntrada({ painel: !$('mb-painel').hidden });
-  if (!$('caixa-alerta').hidden) mostrarCaixaDeAlerta(lerFiltro());
 }
 function abrirPainel(abrir) {
   $('mb-painel').hidden = !abrir;
   for (const id of ['mb-dia', 'mb-filtros']) $(id).setAttribute('aria-expanded', String(abrir));
 }
 $('mb-filtros').addEventListener('click', alternarFiltros);
-$('mb-dia').addEventListener('click', alternarFiltros);
+$('mb-dia').addEventListener('click', function () {
+  alternarFiltros();
+  if (!$('mb-painel').hidden) $('data').focus({ preventScroll: true });
+});
+$('mb-ver').addEventListener('click', mostrarResultado);
+// Fecha os filtros e leva a tela ao resultado: ele não fica escondido embaixo do painel
+function mostrarResultado() {
+  if (!$('mb-painel').hidden) alternarFiltros();
+  $('titulo').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
 $('mb-limpar').addEventListener('click', limparFiltros);
 // "Buscar destino", no Início, abre o mural já no campo de destino. Vale só nesta chegada: carregar()
 // tira isto do endereço, e a aba Mural, o voltar e o recarregar não mexem no foco.
@@ -37,15 +48,12 @@ abrirPainel(PAINEL_DE_ANTES === undefined ? TIPO === 'coisas' || QUER_DESTINO : 
 
 (async function comecar() {
   if (TIPO === 'viagens') {
-    $('titulo').textContent = 'Próximas viagens';
     $('subtitulo').textContent = 'Viagens oferecidas pelos motoristas';
     document.title = 'Viagens · Lite Caronas';
   } else if (TIPO === 'pedidos') {
-    $('titulo').textContent = 'Pedidos de carona';
     $('subtitulo').textContent = 'Pedidos dos passageiros';
     document.title = 'Pedidos · Lite Caronas';
   } else {
-    $('titulo').textContent = 'Coisas para levar';
     $('subtitulo').textContent = 'Quem quer mandar uma coisa';
     document.title = 'Coisas · Lite Caronas';
   }
@@ -100,6 +108,13 @@ function mostrarEstado(qual, filtro) {
   const botao = $('estado-botao');
   let texto = '';
   let acao = null;
+  // Nenhuma viagem: a caixa do "Me avise" explica (mostrarSemViagem)
+  if (TIPO === 'viagens' && (qual === 'sem-resultado' || qual === 'vazio')) {
+    caixa.dataset.estado = qual;
+    caixa.hidden = true;
+    mostrarSemViagem(filtro);
+    return;
+  }
   if (qual === 'sem-internet') {
     texto = 'Sem internet agora. Quando o sinal voltar, o mural carrega sozinho.';
     acao = ['Tentar de novo', tentarDeNovo];
@@ -111,12 +126,10 @@ function mostrarEstado(qual, filtro) {
       : 'Ainda não achei nada para essa busca, mas a busca não terminou.') + ' Continue para olhar o resto.';
     acao = ['Continuar busca', continuarBusca];
   } else if (qual === 'sem-resultado') {
-    texto = TIPO === 'viagens' ? 'Nenhuma viagem para essa busca.'
-      : TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
+    texto = TIPO === 'pedidos' ? 'Nenhum pedido para essa busca.' : 'Nenhuma coisa para levar nessa busca.';
     acao = ['Limpar filtros', limparFiltros];
   } else {
-    texto = TIPO === 'viagens' ? 'Ainda não tem viagem marcada nos próximos dias.'
-      : TIPO === 'pedidos' ? 'Ninguém pediu carona nos próximos dias.' : 'Ninguém quer mandar coisa nos próximos dias.';
+    texto = TIPO === 'pedidos' ? 'Ninguém pediu carona nos próximos dias.' : 'Ninguém quer mandar coisa nos próximos dias.';
   }
   $('estado-texto').textContent = texto;
   botao.hidden = !acao;
@@ -143,6 +156,8 @@ window.addEventListener('online', function () {
 });
 
 ['origem', 'destino', 'data'].forEach(function (id) { $(id).addEventListener('change', carregar); });
+// Escolheu para onde vai: o painel fecha e a tela mostra o que achou. Os filtros continuam a um toque.
+$('destino').addEventListener('change', function () { if ($('destino').value) mostrarResultado(); });
 $('ordem').addEventListener('change', carregar);
 // Busca: espera a pessoa parar de digitar (350 ms) antes de procurar
 let esperaBusca = null;
@@ -192,9 +207,14 @@ async function carregar() {
   const filtro = lerFiltro();
   ultimaBusca = filtro.texto;
 
-  $('mb-dia').textContent = (filtro.dia ? filtro.dia.split('-').reverse().join('/') : 'Todos os dias') + ' ⌄';
+  $('mb-dia-texto').textContent = filtro.dia ? diaProximo(filtro.dia + 'T12:00') : 'Todos os dias';
+  $('mb-limpar').hidden = !temFiltro(filtro) && filtro.ordem !== 'recentes';
+  mostrarRotaNaBusca(filtro);
   $('mb-filtros').classList.toggle('com-filtro', !!(filtro.origem || filtro.destino || filtro.dia || filtro.ordem === 'recentes'));
-  if (TIPO === 'viagens') $('titulo').textContent = filtro.dia ? 'Viagens' : 'Próximas viagens';
+  $('titulo').textContent = TITULOS[TIPO];
+  $('mb-cabeca').hidden = false;
+  $('mb-avise').hidden = true;
+  $('mb-ver').textContent = 'Ver resultado';
   // Guarda o filtro na URL (para o botão voltar e para compartilhar)
   const url = new URL(location.href);
   url.searchParams.set('tipo', TIPO);
@@ -249,6 +269,7 @@ async function buscarMais(p) {
   $('ver-mais').disabled = false;
   $('ver-mais').textContent = p.pausada ? 'Continuar busca' : 'Ver mais';
   $('ver-mais').hidden = !!falha || p.acabou || (p.pausada && !p.mostrados);
+  $('mb-avise').hidden = TIPO !== 'viagens' || !p.mostrados;
   if (falha) { mostrarEstado(navigator.onLine ? 'erro' : 'sem-internet'); return; }
   if (!p.acabou) {
     // Ainda há o que olhar: nada aqui pode parecer o fim da busca
@@ -257,7 +278,13 @@ async function buscarMais(p) {
     seguirSePerto();
     return;
   }
-  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio');
+  // O número só aparece quando a busca terminou
+  if (p.mostrados && TIPO !== 'coisas') {
+    const quantas = p.mostrados + ' ' + (TIPO === 'viagens' ? 'viage' + (p.mostrados === 1 ? 'm' : 'ns') : 'pedido' + (p.mostrados === 1 ? '' : 's'));
+    $('titulo').textContent = quantas;
+    $('mb-ver').textContent = 'Ver ' + quantas;
+  }
+  if (!p.mostrados) mostrarEstado(temFiltro(p.filtro) ? 'sem-resultado' : 'vazio', p.filtro);
   mostrarBotaoDoFim(p.filtro);
 }
 
@@ -310,6 +337,15 @@ function tentarDeNovo() {
   return pagina ? buscarMais(pagina) : carregar();
 }
 
+// A caixa de busca mostra a rota escolhida nos filtros. Escrever nela procura também por texto.
+function mostrarRotaNaBusca(filtro) {
+  const rota = filtro.origem && filtro.destino ? nomeDoLugar(filtro.origem) + ' → ' + nomeDoLugar(filtro.destino)
+    : filtro.origem ? 'Saindo de ' + nomeDoLugar(filtro.origem) : filtro.destino ? 'Para ' + nomeDoLugar(filtro.destino) : '';
+  $('busca').placeholder = rota || 'Buscar origem ou destino';
+  $('busca').classList.toggle('com-rota', !!rota);
+  $('busca').setAttribute('aria-label', 'Buscar origem ou destino' + (rota ? '. Rota nos filtros: ' + rota.replace('→', 'para') : ''));
+}
+
 function lerFiltro() {
   const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
   return {
@@ -358,17 +394,17 @@ async function mostrarNotas(p, itens) {
   const notas = await carregarNiveis(itens.map(function (i) { return i.perfil && i.perfil.id; }));
   if (p !== pagina) return;
   Object.assign(niveis, notas);
-  $('lista').querySelectorAll('small[data-nota]').forEach(function (nota) {
+  $('lista').querySelectorAll('[data-nota]').forEach(function (nota) {
     if (!itens.some(function (i) { return i.perfil && i.perfil.id === nota.dataset.nota; })) return;
-    nota.textContent = textoDaPessoa(niveis[nota.dataset.nota]);
+    porNota(nota, niveis[nota.dataset.nota]);
     nota.removeAttribute('data-nota');
   });
 }
 
 quandoVoltarInteira(async function () {
-  const notas = Array.from($('lista').querySelectorAll('small[data-pessoa]'));
+  const notas = Array.from($('lista').querySelectorAll('[data-pessoa]'));
   Object.assign(niveis, await carregarNiveis(notas.map(function (n) { return n.dataset.pessoa; }), true));
-  notas.forEach(function (n) { if (!n.dataset.nota) n.textContent = textoDaPessoa(niveis[n.dataset.pessoa]); });
+  notas.forEach(function (n) { if (!n.dataset.nota) porNota(n, niveis[n.dataset.pessoa]); });
 });
 
 // A primeira página é pedida junto com o perfil e os lugares, com o filtro que está no endereço.
@@ -441,13 +477,13 @@ if ('IntersectionObserver' in window) {
 }
 
 function mostrarBotaoDoFim(filtro) {
-  if (TIPO === 'viagens') mostrarCaixaDeAlerta(filtro);
   const consulta = new URLSearchParams();
   if (filtro.origem) consulta.set('origem', filtro.origem);
   if (filtro.destino) consulta.set('destino', filtro.destino);
   if (filtro.dia) consulta.set('data', filtro.dia);
   if (TIPO === 'viagens') {
     $('publicar-pedido').href = 'pedido-novo.html?' + consulta;
+    $('publicar-pedido').className = pagina.mostrados ? 'lc-texto mb-fim' : 'lc-botao lc-contornado mb-fim';
     $('publicar-pedido').hidden = false;
   } else if (TIPO === 'coisas') {
     $('publicar-coisa').href = 'coisa-nova.html?' + consulta;
@@ -468,17 +504,20 @@ function textoDoAlerta(filtro) {
     ' para ' + nomeDoLugar(filtro.destino) + ', ' + dia;
 }
 
-function mostrarCaixaDeAlerta(filtro) {
+// Nenhuma viagem na busca: primeiro o "Me avise", depois o pedido
+function mostrarSemViagem(filtro) {
+  const dia = filtro.dia ? (filtro.dia === dataLocal(new Date()) ? 'hoje' : 'em ' + diaEMes(filtro.dia + 'T12:00')) : '';
+  $('mb-cabeca').hidden = true;
+  $('alerta-titulo').textContent = 'Nenhuma viagem ' + (dia || (temFiltro(filtro) ? 'nessa busca' : 'marcada'));
+  $('alerta-texto').textContent = filtro.destino ? 'Podemos avisar quando alguém publicar essa viagem.'
+    : 'Diga para onde você vai e avisamos quando alguém publicar a viagem.';
+  $('carregando').textContent = $('alerta-titulo').textContent;   // o leitor de tela anuncia
   $('caixa-alerta').hidden = false;
-  if (!filtro.destino) {
-    $('alerta-texto').textContent = ($('mb-painel').hidden ? 'Abra os filtros e escolha o destino em "Indo para".'
-      : 'Escolha acima para onde você vai ("Indo para").') + ' Quando um motorista publicar essa viagem, o app te avisa.';
-  } else {
-    $('alerta-texto').textContent = textoDoAlerta(filtro) + '. Quando um motorista publicar essa viagem, o app te avisa.';
-  }
 }
 
-$('criar-alerta').addEventListener('click', async function () {
+$('criar-alerta').addEventListener('click', criarAlerta);
+$('mb-avise').addEventListener('click', criarAlerta);
+async function criarAlerta() {
   const filtro = { origem: Number($('origem').value) || null, destino: Number($('destino').value) || null, dia: $('data').value };
   if (!filtro.destino) {
     await mostrarAviso('Para onde você vai?', 'Escolha o destino em "Indo para", nos filtros, e toque de novo em "Me avise".');
@@ -486,11 +525,15 @@ $('criar-alerta').addEventListener('click', async function () {
     $('destino')._digitar.campo.focus();
     return;
   }
-  const botao = $('criar-alerta');
-  botao.disabled = true;
+  const certeza = await mostrarAviso('Criar alerta?', textoDoAlerta(filtro) + '.\nO app avisa quando um motorista publicar essa viagem.', [
+    { texto: 'Criar alerta', valor: true, principal: true }, { texto: 'Agora não', valor: false }
+  ]);
+  if (!certeza) return;
+  const botoes = [$('criar-alerta'), $('mb-avise')];
+  botoes.forEach(function (b) { b.disabled = true; });
   const { error } = await banco.from('alerta_viagem')
     .insert({ origem: filtro.origem, destino: filtro.destino, data: filtro.dia || null });
-  botao.disabled = false;
+  botoes.forEach(function (b) { b.disabled = false; });
   if (error) {
     if (error.code === 'P0001') await mostrarAviso('Não deu', error.message);
     else if (!navigator.onLine) await mostrarAviso('Sem internet', 'Precisa de internet para criar o alerta.');
@@ -506,9 +549,12 @@ $('criar-alerta').addEventListener('click', async function () {
     ]);
     if (ligar && await ligarAvisosNoCelular()) await mostrarAviso('Pronto', 'As notificações no celular estão ligadas.');
   } else {
-    await mostrarAviso('Alerta criado', texto + (situacao === 'ligado' ? '\nA notificação chega também com o app fechado.' : ''));
+    const ver = await mostrarAviso('Alerta criado', texto + (situacao === 'ligado' ? '\nA notificação chega também com o app fechado.' : ''), [
+      { texto: 'Entendi', valor: false, principal: true }, { texto: 'Ver meus alertas', valor: true }
+    ]);
+    if (ver) location.href = 'avisos.html#alertas';
   }
-});
+}
 
 // ---------- Viagens (mural de motoristas) ----------
 
@@ -518,7 +564,7 @@ async function buscarViagens(filtro, cursor) {
   // nos filtros abaixo precisa estar no select (regra do Supabase para funções).
   let consulta = filtro.texto ? banco.rpc('buscar_viagens', { p_texto: filtro.texto }) : banco.from('viagem');
   consulta = consulta
-    .select('id, motorista, origem, destino, paradas, data_hora, criada_em, cancelada_em, vagas_livres, preco_vaga, leva_carga, perfil(id, nome, foto), veiculo(tipo)')
+    .select('id, motorista, origem, destino, paradas, data_hora, criada_em, cancelada_em, vagas_livres, preco_vaga, leva_carga, perfil(id, nome, foto), veiculo(tipo, modelo, cor)')
     .is('cancelada_em', null)
     .gt('vagas_livres', 0)
     .gte('data_hora', agora.toISOString())
@@ -538,40 +584,30 @@ async function buscarViagens(filtro, cursor) {
 
 function cartaoViagem(v, filtro) {
   const quando = new Date(v.data_hora);
-  const li = criarCartao(v.perfil);
-  linha(li, 'mb-vagas', v.vagas_livres + (v.vagas_livres === 1 ? ' vaga' : ' vagas'));
-  const corpo = li.querySelector('.cartao-corpo');
+  const li = document.createElement('li');
+  li.className = 'lc-cartao';
+  const lado = document.createElement('div');
+  lado.className = 'lc-lado';
+  linha(lado, 'lc-hora', quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+  if (!filtro.dia) linha(lado, '', diaProximo(quando));
+  linha(lado, '', textoDasVagas(v.vagas_livres));
+  linha(lado, 'lc-forte', rateioPorVaga(v.preco_vaga));
+  li.appendChild(rotaEDados(v, lado));
 
-  linha(corpo, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
   const usaParada = (filtro.origem && filtro.origem !== v.origem) || (filtro.destino && filtro.destino !== v.destino);
-  if (v.paradas && v.paradas.length) {
-    linha(corpo, 'cartao-parada' + (usaParada ? ' destaque-parada' : ''), 'Passa por: ' + v.paradas.map(nomeDoLugar).join(', '));
-  }
-  linha(corpo, 'cartao-info',
-    quando.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
-    quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-  linha(corpo, 'cartao-info',
-    (v.veiculo ? NOMES_VEICULO[v.veiculo.tipo] || 'Veículo' : 'Carona') +
-    (v.leva_carga ? ' · leva carga' : ''));
-  linha(corpo, 'cartao-preco', v.preco_vaga != null ? dinheiro(v.preco_vaga) + ' por vaga' : 'Preço a combinar');
+  if (v.paradas && v.paradas.length) linha(li, 'mb-extra' + (usaParada ? ' lc-dourado' : ''), 'Passa por: ' + v.paradas.map(nomeDoLugar).join(', '));
+  if (v.leva_carga) linha(li, 'mb-extra', 'Leva carga');
   if (usaParada) {
     const trecho = [];
     if (filtro.origem && filtro.origem !== v.origem) trecho.push('pega você em ' + nomeDoLugar(filtro.origem));
     if (filtro.destino && filtro.destino !== v.destino) trecho.push('deixa você em ' + nomeDoLugar(filtro.destino));
-    linha(corpo, 'cartao-parada destaque-parada', 'No caminho: ' + trecho.join(' e ') +
-      (v.preco_vaga != null ? '. O preço é da viagem inteira: combine o valor do seu trecho.' : '.'));
+    linha(li, 'mb-extra lc-dourado', 'No caminho: ' + trecho.join(' e ') +
+      (Number(v.preco_vaga) ? '. O preço é da viagem inteira: combine o valor do seu trecho.' : '.'));
   }
 
-  const botao = document.createElement('a');
-  botao.className = 'botao-ok botao-link botao-cartao';
   // Leva a busca junto, para a tela já abrir com o trecho da pessoa
-  botao.href = 'viagem.html?id=' + v.id + (filtro.origem ? '&origem=' + filtro.origem : '') +
-    (filtro.destino ? '&destino=' + filtro.destino : '');
-  botao.textContent = 'Ver viagem →';
-  const rodape = document.createElement('div');
-  rodape.className = 'mb-rodape';
-  rodape.append(corpo.querySelector('.cartao-preco'), botao);
-  li.appendChild(rodape);
+  li.appendChild(pessoaEBotao(v.perfil, nomeDoVeiculo(v.veiculo), 'Ver viagem', 'viagem.html?id=' + v.id +
+    (filtro.origem ? '&origem=' + filtro.origem : '') + (filtro.destino ? '&destino=' + filtro.destino : '')));
   return li;
 }
 
@@ -593,23 +629,19 @@ async function buscarPedidos(filtro, cursor) {
 }
 
 function cartaoPedido(p) {
-  const li = criarCartao(p.perfil);
-  linha(li, 'mb-vagas', p.vagas + (p.vagas === 1 ? ' vaga' : ' vagas'));
-  const corpo = li.querySelector('.cartao-corpo');
-  linha(corpo, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
-  linha(corpo, 'cartao-info',
-    new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) + (p.leva_carga ? ' · leva carga' : ''));
-  if (p.observacoes) linha(corpo, 'cartao-obs', '“' + p.observacoes + '”');
-  linha(corpo, 'cartao-preco', p.valor_oferecido != null ? 'Oferece ' + dinheiro(p.valor_oferecido) + ' por vaga' : 'Valor a combinar');
-
-  const botao = document.createElement('a');
-  botao.className = 'botao-ok botao-link botao-cartao';
-  botao.href = 'oferecer.html?pedido=' + p.id;
-  botao.textContent = 'Oferecer carona';
-  const rodape = document.createElement('div');
-  rodape.className = 'mb-rodape';
-  rodape.append(corpo.querySelector('.cartao-preco'), botao);
-  li.appendChild(rodape);
+  const li = document.createElement('li');
+  li.className = 'lc-cartao';
+  const lado = document.createElement('div');
+  lado.className = 'lc-lado';
+  linha(lado, 'lc-hora', diaEMes(p.data + 'T12:00'));
+  linha(lado, '', diaProximo(p.data + 'T12:00').split(',')[0]);
+  linha(lado, '', textoDasVagas(p.vagas));
+  linha(lado, 'lc-forte', p.valor_oferecido == null ? 'Valor a combinar'
+    : Number(p.valor_oferecido) ? 'Oferece ' + rateioPorVaga(p.valor_oferecido) : 'Sem rateio');
+  li.appendChild(rotaEDados(p, lado));
+  if (p.leva_carga) linha(li, 'mb-extra', 'Leva carga');
+  if (p.observacoes) linha(li, 'mb-extra', '“' + p.observacoes + '”');
+  li.appendChild(pessoaEBotao(p.perfil, '', 'Oferecer carona', 'oferecer.html?pedido=' + p.id));
   return li;
 }
 
@@ -681,6 +713,38 @@ async function euLevo(c, botao) {
 }
 
 // ---------- Partes do cartão ----------
+
+function rotaEDados(v, lado) {
+  const linhaDeCima = document.createElement('div');
+  linhaDeCima.className = 'lc-linha';
+  linhaDeCima.append(blocoDaRota(nomeDoLugar(v.origem), nomeDoLugar(v.destino)), lado);
+  return linhaDeCima;
+}
+
+// Foto, nome, nota e, nas viagens, o veículo; à direita, o botão do cartão
+function pessoaEBotao(perfil, veiculo, textoDoBotao, endereco) {
+  const rodape = document.createElement('div');
+  rodape.className = 'mb-pessoa';
+  const pessoa = document.createElement('a');
+  pessoa.className = 'lc-pessoa';
+  pessoa.href = 'perfil.html?id=' + (perfil ? perfil.id : '');
+  pessoa.innerHTML = '<img alt="" width="40" height="40" loading="lazy"><span><strong></strong><small><span class="mb-nota"></span></small></span>';
+  porFoto(pessoa.querySelector('img'), perfil && perfil.foto);
+  pessoa.querySelector('strong').textContent = perfil ? perfil.nome : 'Pessoa';
+  const nota = pessoa.querySelector('.mb-nota');
+  if (perfil) {
+    nota.dataset.pessoa = perfil.id;
+    if (niveis[perfil.id]) porNota(nota, niveis[perfil.id]);
+    else nota.dataset.nota = perfil.id;   // mostrarNotas preenche
+  }
+  if (veiculo) nota.after(' · ' + veiculo);
+  const botao = document.createElement('a');
+  botao.className = 'lc-botao lc-branco';
+  botao.href = endereco;
+  botao.textContent = textoDoBotao;
+  rodape.append(pessoa, botao);
+  return rodape;
+}
 
 function criarCartao(perfil) {
   const li = document.createElement('li');
