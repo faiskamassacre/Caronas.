@@ -8,3 +8,5 @@
   position: fixed; left: 16px; right: 16px; bottom: 96px; z-index: 99999; max-width: 26rem; margin: 0 auto; padding: 14px 18px; border-radius: 16px;
   background: #fff; color: #111; font: 700 15px/1.35 "Figtree", system-ui, sans-serif; text-align: center; box-shadow: 0 8px 30px #000a;
 }
+/* A conversa e as janelas de tela cheia começam embaixo da faixa: o teste fica sempre marcado */
+.tela-chat { top: 30px !important; }

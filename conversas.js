@@ -46,6 +46,7 @@ if (chegando) {
   try {
     eu = await exigirCadastro();
     if (!eu) return;
+    porFoto($('minha-foto'), eu.perfil.foto);
     lugares = await carregarLugares();
     await carregarLista();
     lerRascunhos();   // tira do aparelho os vencidos de qualquer conversa
@@ -104,14 +105,16 @@ function horaCurta(data) {
   const ontem = new Date(Date.now() - 86400000);
   if (d.toDateString() === hoje.toDateString()) return horaDoApp(d);
   if (d.toDateString() === ontem.toDateString()) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return diaEMes(d);
 }
 
+// "Hoje, 26 de dezembro"
 function nomeDoDia(data) {
   const d = new Date(data);
-  if (d.toDateString() === new Date().toDateString()) return 'Hoje';
-  if (d.toDateString() === new Date(Date.now() - 86400000).toDateString()) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dia = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  if (d.toDateString() === new Date().toDateString()) return 'Hoje, ' + dia;
+  if (d.toDateString() === new Date(Date.now() - 86400000).toDateString()) return 'Ontem, ' + dia;
+  return maiuscula(d.toLocaleDateString('pt-BR', { weekday: 'long' })) + ', ' + dia;
 }
 
 const SEM_MENSAGENS = 'Vocês não trocaram mensagens nessa viagem.';
@@ -123,8 +126,7 @@ function previaDa(c) {
   return quem + (m.foto ? '📷 ' : '') + m.texto;
 }
 
-const svgCarro = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l1.6-4.6A2 2 0 0 1 8.5 6h7a2 2 0 0 1 1.9 1.4L19 12"></path><rect x="3.5" y="12" width="17" height="5.5" rx="2"></rect></svg>';
-const svgChecks = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1.5 13 6 17.5 15.5 7.5"></polyline><polyline points="8.5 13 13 17.5 22.5 7.5"></polyline></svg>';
+const svgChecks = icone('check-check');
 
 // ---------- Lista ----------
 
@@ -365,8 +367,8 @@ function cartaoDaConversa(c) {
       '<div class="avatar-wrap"></div>' +
       '<div class="conversa-centro">' +
         '<div class="conversa-linha-topo"><span class="conversa-nome"></span><span class="conversa-hora"></span></div>' +
-        '<div class="conversa-rota-linha">' + svgCarro + '<span class="conversa-rota-texto"></span></div>' +
         '<div class="conversa-linha-base"><span class="conversa-previa"></span></div>' +
+        '<div class="conversa-rota-texto"></div>' +
       '</div>';
     const reserva = c.reserva.id;
     cartao.addEventListener('click', function () { abrirConversa(reserva); });
@@ -379,7 +381,7 @@ function cartaoDaConversa(c) {
   cartao.className = 'card-conversa' + (c.novas || c.nova ? ' nao-lida' : '');
   por('.conversa-nome', c.outra.nome);
   por('.conversa-hora', horaCurta(c.ultima ? c.ultima.criada_em : c.viagem.data_hora));
-  por('.conversa-rota-texto', c.papel + ' • ' + c.rota);
+  por('.conversa-rota-texto', c.rota);
   por('.conversa-previa', previaDa(c));
   const avatar = avatarHTML(c.outra);
   if (cartao.dataset.avatar !== avatar) {
@@ -480,14 +482,17 @@ async function abrirConversa(idDaReserva, semHistorico, lugar) {
   $('chat-avatar-wrap').innerHTML = avatarHTML(c.outra);
   porFotos($('chat-avatar-wrap'));
   $('chat-nome').textContent = c.outra.nome;
-  $('chat-subtitulo').innerHTML = svgCarro + '<span>' + escapar(c.papel + ' · ' + c.rota) + '</span>';
+  $('chat-subtitulo').textContent = c.papel + ', ' + c.rota;
   const d = new Date(c.viagem.data_hora);
-  $('banner-titulo').textContent = 'Carona ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
-    ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + c.rota;
-  $('banner-status').textContent = textoDaSituacao(c);
+  $('cartao-rota').replaceChildren(blocoDaRota(nomeDoLugar(c.trecho.origem), nomeDoLugar(c.trecho.destino)));
+  $('cartao-hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  // A situação só aparece quando não é a esperada: cancelada, encerrada ou concluída
+  const situacao = textoDaSituacao(c);
+  $('cartao-dia').textContent = diaProximo(d).replace(/^(Hoje|Amanhã),.*/, '$1') + ' · ' +
+    (situacao === 'Confirmada' ? textoDasVagas(c.reserva.vagas) : situacao);
   // O valor combinado na reserva, o mesmo de Minhas viagens
   $('banner-pagamento').textContent = textoDasVagas(c.reserva.vagas) + ' · ' + textoDoValor(c.reserva.valor_proposto, c.reserva.vagas) +
-    ' · Pagamento direto entre motorista e passageiro';
+    '. Pagamento direto entre motorista e passageiro.';
   $('acao-ver-perfil').href = c.outra.id ? 'perfil.html?id=' + c.outra.id : '#';
   $('tela-chat').classList.add('aberta');
   $('tela-chat').setAttribute('aria-hidden', 'false');
@@ -886,8 +891,6 @@ function aliviarMemoria(descendo) {
 function mostrarDica(texto) {
   const dica = document.createElement('div');
   dica.className = 'divisor-dia dica-conversa';
-  dica.style.textTransform = 'none';
-  dica.style.letterSpacing = '0';
   dica.textContent = texto;
   $('chat-mensagens-inner').appendChild(dica);
 }
@@ -997,8 +1000,8 @@ function blocoDaMensagem(m) {
   meta.className = 'msg-meta';
   meta.innerHTML = '<span>' + escapar(horaDoApp(m.criada_em)) + '</span>' +
     (minha ? '<span class="msg-checks">' + svgChecks + '</span>' : '');
+  bolha.appendChild(meta);
   bloco.appendChild(bolha);
-  bloco.appendChild(meta);
   return bloco;
 }
 
@@ -1543,6 +1546,7 @@ $('form-enviar').addEventListener('submit', async function (e) {
 document.querySelectorAll('.chip-rapido[data-rapida]').forEach(function (botao) {
   botao.addEventListener('click', async function () {
     if (!aberta) return;
+    fecharModal('modal-mais');
     botao.dataset.indo = '1';
     atualizarBotoesDeEnvio();
     await enviar(aberta.reserva.id, botao.dataset.rapida);
@@ -1678,11 +1682,13 @@ async function verViagem() {
     '&reserva=' + c.reserva.id;
 }
 $('acao-ver-viagem').addEventListener('click', verViagem);
+$('cartao-da-viagem').addEventListener('click', verViagem);
 $('ver-viagem-fechada').addEventListener('click', verViagem);
 $('acao-ver-perfil').addEventListener('click', function () { fecharModal('modal-mais'); });
 
 // Contato: ligar ou WhatsApp (o telefone só aparece com a reserva aceita)
 $('btn-ligar-contato').addEventListener('click', async function () {
+  fecharModal('modal-mais');
   if (!aberta || !aberta.outra.id) return;
   const { data, error } = await banco.rpc('telefone_de', { outra: aberta.outra.id });
   if (error) { mostrarErro(error); return; }

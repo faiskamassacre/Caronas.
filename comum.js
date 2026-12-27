@@ -898,8 +898,8 @@ function mostrarAviso(titulo, texto, botoes, ate) {
     });
     botoes.forEach(function (b) {
       const botao = document.createElement('button');
-      botao.className = b.principal ? 'botao-ok' : 'botao-secundario';
-      botao.textContent = b.texto;
+      botao.className = b.principal ? 'botao-ok' : b.perigo ? 'botao-perigo' : 'botao-secundario';
+      if (b.icone) comIcone(botao, b.icone, b.texto); else botao.textContent = b.texto;
       botao.addEventListener('click', function () { fechar(b.valor); });
       caixa.appendChild(botao);
     });
