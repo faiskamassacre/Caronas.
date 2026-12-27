@@ -34,7 +34,9 @@
   };
   ['WebSocket', 'EventSource', 'RTCPeerConnection'].forEach(function (nome) {
     if (!(nome in window)) return;
-    window[nome] = function (endereco) { anotar(nome, endereco || ''); throw new Error('Bloqueado no Lite Teste'); };
+    // Onde a prévia fica, o próprio endereço já pode ter trancado alguma delas: aí não dá para trocar, nem precisa
+    try { window[nome] = function (endereco) { anotar(nome, endereco || ''); throw new Error('Bloqueado no Lite Teste'); }; }
+    catch (e) { console.info('[Lite Teste] já trancado:', nome); }
   });
   if (navigator.sendBeacon) navigator.sendBeacon = function (endereco) { anotar('sendBeacon', endereco); return false; };
 
