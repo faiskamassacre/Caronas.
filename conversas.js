@@ -484,7 +484,11 @@ async function abrirConversa(idDaReserva, semHistorico, lugar) {
   $('chat-nome').textContent = c.outra.nome;
   $('chat-subtitulo').textContent = c.papel + ', ' + c.rota;
   const d = new Date(c.viagem.data_hora);
-  $('cartao-rota').replaceChildren(blocoDaRota(nomeDoLugar(c.trecho.origem), nomeDoLugar(c.trecho.destino)));
+  {
+    const rota = blocoDaRota(nomeDoLugar(c.trecho.origem), nomeDoLugar(c.trecho.destino));
+    $('cartao-rota').className = rota.className;
+    $('cartao-rota').replaceChildren(...rota.children);
+  }
   $('cartao-hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   // A situação só aparece quando não é a esperada: cancelada, encerrada ou concluída
   const situacao = textoDaSituacao(c);
@@ -1055,6 +1059,15 @@ function ajeitarRolagem() {
   else if (estavaNoFim) acompanharNovas();
   anotarVistas();
 }
+// Pouca altura (teclado aberto, celular deitado): o cartão da viagem encolhe para uma linha e, no
+// extremo, sai. Conta em letras (rem), porque com a letra Extra tudo ocupa mais: 30 são 480 px na letra normal.
+function medirAltura() {
+  const letras = window.innerHeight / parseFloat(getComputedStyle(document.documentElement).fontSize);
+  $('tela-chat').classList.toggle('apertada', letras <= 30);
+  $('tela-chat').classList.toggle('sem-cartao', letras <= 19.5);
+}
+medirAltura();
+window.addEventListener('resize', medirAltura);   // antes de ajeitarRolagem, que usa a altura nova
 window.addEventListener('resize', ajeitarRolagem);
 if (window.ResizeObserver) {
   const tamanhos = new ResizeObserver(ajeitarRolagem);   // roda antes de a tela ser desenhada

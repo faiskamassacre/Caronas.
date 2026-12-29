@@ -112,7 +112,7 @@ html.alto-contraste .lc09 .lc-cartao { border: 1px solid #8a8a8a; }
 .lc09 .lc-titulo h2 { margin: 0; font-size: 1.32rem; font-weight: 800; line-height: 1.25; }
 
 /* Origem em cima do destino */
-.lc09 .lc-rota { position: relative; min-width: 0; padding-left: 1.55rem; font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
+.lc09 .lc-rota { position: relative; min-width: 0; padding-left: 1.55rem; font-size: min(1.2rem, 8vw); font-weight: 800; line-height: 1.25; }
 .lc09 .lc-rota p { position: relative; margin: 0; overflow-wrap: break-word; }
 .lc09 .lc-rota p + p { margin-top: .42rem; }
 .lc09 .lc-rota p::before { content: ""; position: absolute; left: -1.55rem; top: .625em; width: .72rem; height: .72rem; box-sizing: border-box; transform: translateY(-50%); z-index: 1; }
@@ -306,17 +306,18 @@ html.fonte-extra .tela-mural .lc-topo { gap: .3rem; }
 
 /* ===================== 5B e 6A · Viagens ===================== */
 .lc09 .lc-eu { display: inline-flex; min-width: 2.75rem; min-height: 2.75rem; align-items: center; margin-right: -.1rem; }
-.lc09 .lc-eu img { width: 2.55rem; height: 2.55rem; border-radius: 50%; object-fit: cover; }
-.tela-viagens .vt-mais { width: 2.85rem; height: 2.85rem; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: 1.5rem; padding: 0; }
+.lc09 .lc-eu { flex-shrink: 0; }
+.lc09 .lc-eu img { width: min(2.55rem, 52px); height: min(2.55rem, 52px); border-radius: 50%; object-fit: cover; }
+.tela-viagens .vt-mais { flex-shrink: 0; width: var(--lc-alvo); height: var(--lc-alvo); display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: 1.5rem; padding: 0; }
 .lc09 .vt-titulo { margin: 1.75rem .1rem .85rem; font-size: 1.32rem; font-weight: 800; line-height: 1.25; }
-.tela-viagens .vt-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.tela-viagens .vt-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .tela-viagens .vt-lista > li { min-width: 0; }
-.tela-viagens .vt-lista .lc-cartao { padding: 1.35rem 1.05rem 1.1rem; }
+.tela-viagens .vt-lista .lc-cartao { padding: 1.35rem var(--lc-dentro) 1.1rem; }
 .tela-viagens .lc-rota p + p { margin-top: .6rem; }
 .tela-viagens .lc-rota p + p::after { height: calc(100% + .6rem); }
 .tela-viagens .lc-lado .lc-hora { margin-bottom: .55rem; }
 .tela-viagens .lc-divisa { margin: 1rem .1rem .9rem; }
-.tela-viagens .lc-pessoa { gap: .8rem; }
+.tela-viagens .lc-pessoa { column-gap: .8rem; }
 .tela-viagens .lc-pessoa img { width: 3.15rem; height: 3.15rem; }
 .tela-viagens .lc-pessoa strong { font-size: 1.08rem; margin-bottom: .1rem; }
 .tela-viagens .lc-pessoa small { font-size: .92rem; }
@@ -326,7 +327,7 @@ html.fonte-extra .tela-mural .lc-topo { gap: .3rem; }
 .tela-viagens .vt-nota { margin: .6rem 0 0; font-size: .92rem; color: #d3d4d8; overflow-wrap: anywhere; }
 .tela-viagens .lc-divisa + .vt-nota { margin-top: 0; }
 .tela-viagens .vt-destaque { font-weight: 800; color: #fff; }
-.tela-viagens .vt-dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); gap: .65rem; margin-top: 1.25rem; }
+.tela-viagens .vt-dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr)); gap: .65rem; margin-top: 1.25rem; }
 .tela-viagens .vt-dois .lc-botao { padding: .5rem .6rem; }
 .tela-viagens .vt-embaixo { display: flex; justify-content: center; margin: .1rem 0 .4rem; }
 .tela-viagens .vt-proposta { margin-top: 1.1rem; }
@@ -336,7 +337,7 @@ html.fonte-extra .tela-mural .lc-topo { gap: .3rem; }
 .tela-viagens .cartao-apontado { border: 0; }
 .tela-viagens .vt-atalhos { padding: .35rem 1rem; }
 .tela-viagens #lista-avaliar { list-style: none; margin: 0; padding: 0; }
-.tela-viagens .vt-atalho { display: flex; align-items: center; gap: .8rem; min-height: 4.15rem; text-decoration: none; color: #fff; }
+.tela-viagens .vt-atalho { display: flex; align-items: center; gap: min(.8rem, 4vw); min-height: 4.15rem; text-decoration: none; color: #fff; }
 .tela-viagens .vt-atalho > span:nth-child(2) { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: .5rem 0; }
 .tela-viagens .vt-atalho strong { font-size: 1.05rem; font-weight: 800; }
 .tela-viagens .vt-atalho small { font-size: .92rem; font-weight: 700; color: var(--lc-suave); }
@@ -358,25 +359,28 @@ html.fonte-extra:has(.tela-mensagens) { font-size: 20.8px; }
 .tela-mensagens .tela-lista { background: var(--lc-fundo); overflow: visible; min-height: 0; }
 .tela-mensagens .lista-container { max-width: 36rem; padding: 0 var(--lc-lado) 1.6rem; }
 .tela-mensagens .busca-wrap { margin: 1.05rem 0 0; }
-.tela-mensagens .busca-input { min-height: 3.15rem; border: 0; border-radius: 1rem; background: var(--lc-cartao); box-shadow: none; font-size: 1rem; font-weight: 400; padding-left: 2.9rem; color: #fff; }
+.tela-mensagens .busca-input { min-height: 3.15rem; border: 0; border-radius: 1rem; background: var(--lc-cartao); box-shadow: none; font-size: 1rem; font-weight: 400; padding-left: min(2.9rem, 48px); color: #fff; }
 .tela-mensagens .busca-input:focus { box-shadow: 0 0 0 2px var(--lc-amarelo); }
-.tela-mensagens .busca-icone { color: #e3e3e6; left: .9rem; }
+.tela-mensagens .busca-icone { color: #e3e3e6; left: min(.9rem, 16px); }
 .tela-mensagens .vt-titulo { margin: 1.6rem 0 .9rem; font-size: 1.22rem; }
 .tela-mensagens .lista-conversas { gap: 0; border-top: 1px solid var(--lc-linha); }
 .tela-mensagens .lista-conversas:empty { border: 0; }
-.tela-mensagens .card-conversa { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; gap: .8rem; align-items: stretch; color: #fff; }
+.tela-mensagens .card-conversa { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; gap: min(.8rem, 4vw); align-items: stretch; color: #fff; }
 .tela-mensagens .card-conversa:active { background: rgba(255, 255, 255, .05); transform: none; }
-.tela-mensagens .card-conversa .avatar-wrap { align-self: center; width: 3.2rem; height: 3.2rem; }
+.tela-mensagens .card-conversa .avatar-wrap { align-self: center; width: min(3.2rem, 18vw); height: min(3.2rem, 18vw); }
 .tela-mensagens .avatar-circulo { width: 100%; height: 100%; border: 0; box-shadow: none; background: var(--lc-cartao-claro); }
 .tela-mensagens .conversa-centro { padding: .8rem 0 .85rem; border-bottom: 1px solid var(--lc-linha); line-height: 1.35; }
-.tela-mensagens .conversa-nome { font-size: 1.08rem; font-weight: 800; }
+.tela-mensagens .conversa-linha-topo { flex-wrap: wrap; gap: 0 .5rem; }
+.tela-mensagens .conversa-nome { flex: 1 0 auto; width: min-content; max-width: 100%; font-size: 1.08rem; font-weight: 800; overflow-wrap: break-word; }
+.tela-mensagens .conversa-hora { margin-left: auto; }
+.tela-mensagens .conversa-rota-texto { overflow-wrap: break-word; }
 .tela-mensagens .conversa-hora { font-size: .82rem; font-weight: 700; color: #d3d4d8; }
 .tela-mensagens .nao-lida .conversa-hora { color: var(--lc-amarelo); }
 .tela-mensagens .conversa-linha-base { margin-top: 0; min-height: 1.45rem; }
 .tela-mensagens .conversa-previa { font-size: .98rem; color: #d3d4d8; }
 .tela-mensagens .card-conversa.nao-lida .conversa-previa { color: #fff; font-weight: 800; }
 .tela-mensagens .conversa-rota-texto { font-size: .85rem; font-weight: 700; color: var(--lc-suave); }
-.tela-mensagens .badge-nao-lida { min-width: 1.45rem; height: 1.45rem; padding: 0 .35rem; font-size: .88rem; box-shadow: none; }
+.tela-mensagens .badge-nao-lida { flex-shrink: 0; min-width: 1.45rem; height: 1.45rem; padding: 0 .35rem; font-size: .88rem; box-shadow: none; }
 .tela-mensagens .ms-cadeado { display: flex; gap: .7rem; align-items: center; margin: 1.05rem .2rem 0; font-size: .9rem; line-height: 1.45; color: #c9cad0; }
 .tela-mensagens .ms-cadeado .icone { font-size: 1.15rem; }
 .tela-mensagens .estado-vazio { background: var(--lc-cartao); border: 0; border-radius: 1.25rem; margin-top: 0; }
@@ -386,13 +390,12 @@ html.fonte-extra:has(.tela-mensagens) { font-size: 20.8px; }
 .tela-mensagens .tela-chat { background: var(--lc-fundo); }
 .tela-mensagens .chat-topo { background: #18191b; border-bottom: 1px solid #323337; padding: max(.45rem, env(safe-area-inset-top)) .45rem .45rem; }
 .tela-mensagens .chat-topo-inner { max-width: 36rem; gap: .5rem; }
-.tela-mensagens .avatar-wrap.pequeno { width: 2.8rem; height: 2.8rem; }
-.tela-mensagens .chat-pessoa-nome { font-size: 1.18rem; font-weight: 800; padding-left: .25rem; }
+.tela-mensagens .avatar-wrap.pequeno { width: min(2.8rem, 56px); height: min(2.8rem, 56px); }
+.tela-mensagens .chat-pessoa-nome { overflow-wrap: break-word; font-size: min(1.18rem, 6.2vw); font-weight: 800; padding-left: .25rem; }
 .tela-mensagens .chat-banner-wrap { max-width: 36rem; margin: .85rem auto .2rem; padding: 0 var(--lc-lado); }
-.tela-mensagens .chat-banner-viagem { width: 100%; display: flex; align-items: center; gap: .7rem; padding: 1rem .85rem 1rem 1rem; border: 0; box-shadow: none; background: var(--lc-cartao); color: #fff; font: inherit; text-align: left; }
+.tela-mensagens .chat-banner-viagem { width: 100%; display: flex; align-items: center; gap: min(.7rem, 3vw); padding: 1rem min(.85rem, 4vw) 1rem min(1rem, 5vw); border: 0; box-shadow: none; background: var(--lc-cartao); color: #fff; font: inherit; text-align: left; }
 .tela-mensagens .chat-banner-viagem:active { background: #2e2f32; }
-.tela-mensagens .chat-banner-viagem > span:first-child { flex: 1 1 0; min-width: min-content; }
-html.fonte-extra .tela-mensagens .chat-banner-viagem { gap: .4rem; }
+.tela-mensagens .chat-banner-viagem > .lc-linha { flex: 1; min-width: 0; align-items: center; }
 .tela-mensagens .chat-banner-viagem .lc-rota { font-size: 1.05rem; }
 .tela-mensagens .chat-banner-viagem .lc-rota p + p { margin-top: .32rem; }
 .tela-mensagens .chat-banner-viagem .lc-lado > span { display: block; }
@@ -412,14 +415,14 @@ html.fonte-extra .tela-mensagens .chat-banner-viagem { gap: .4rem; }
 .tela-mensagens .enviada .msg-meta, .tela-mensagens .enviada .msg-checks { color: #3d3410; }
 .tela-mensagens .msg-checks .icone { font-size: 1.05rem; }
 .tela-mensagens .bolha .chip-rapido { margin-bottom: .3rem; }
-.tela-mensagens .chat-rodape { background: #18191b; border-top: 1px solid #323337; padding: .55rem 1rem max(.6rem, env(safe-area-inset-bottom)); }
+.tela-mensagens .chat-rodape { background: #18191b; border-top: 1px solid #323337; padding: min(.55rem, 10px) min(1rem, 4.5vw) max(min(.6rem, 10px), env(safe-area-inset-bottom)); }
 .tela-mensagens .chat-rodape-inner { max-width: 36rem; }
 .tela-mensagens .compositor-linha { gap: 0; min-height: 3.55rem; padding: .35rem .4rem .35rem .3rem; border-radius: 99px; background: #28292c; }
 .tela-mensagens .compositor-linha:focus-within { box-shadow: 0 0 0 2px var(--lc-amarelo); }
-.tela-mensagens .btn-icone-input { width: 2.85rem; height: 2.75rem; color: var(--lc-amarelo); font-size: 1.45rem; }
-.tela-mensagens .input-msg { min-height: 2.75rem; margin: 0 .5rem 0 .2rem; padding: 0 0 0 .75rem; border-left: 1px solid #55565b; border-radius: 0; font-size: 1.05rem; color: #fff; }
+.tela-mensagens .btn-icone-input { flex-shrink: 0; width: var(--lc-alvo); height: var(--lc-alvo); color: var(--lc-amarelo); font-size: min(1.45rem, 30px); }
+.tela-mensagens .input-msg { min-width: 0; min-height: 2.75rem; margin: 0 .5rem 0 .2rem; padding: 0 0 0 .75rem; border-left: 1px solid #55565b; border-radius: 0; font-size: 1.05rem; color: #fff; }
 .tela-mensagens .input-msg:focus-visible, .tela-mensagens .busca-input:focus-visible { outline: none; }   /* o contorno fica na barra inteira */
-.tela-mensagens .btn-enviar { width: 2.8rem; height: 2.8rem; font-size: 1.35rem; box-shadow: none; }
+.tela-mensagens .btn-enviar { flex-shrink: 0; width: var(--lc-alvo); height: var(--lc-alvo); font-size: min(1.35rem, 28px); box-shadow: none; }
 .tela-mensagens .modal-card { background: #1f2022; max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .tela-mensagens .modal-sub { font-size: .92rem; color: #d3d4d8; }
 .tela-mensagens .chips-rapidos { flex-wrap: wrap; overflow: visible; }
@@ -427,8 +430,27 @@ html.fonte-extra .tela-mensagens .chat-banner-viagem { gap: .4rem; }
 .tela-mensagens .item-acao-modal { min-height: 3rem; background: var(--lc-cartao); font-weight: 700; font-size: .98rem; }
 .tela-mensagens .chat-fechada, .tela-mensagens .nao-enviada { background: var(--lc-cartao); font-size: .92rem; }
 .tela-mensagens .chat-esqueleto span, .tela-mensagens .chat-esqueleto span:nth-child(even) { background: #202124; }
-@media (max-height: 480px) { .tela-mensagens .chat-banner-viagem { padding: .45rem .85rem; } .tela-mensagens .chat-banner-wrap { margin-top: .4rem; } }
-@media (max-height: 380px) { .tela-mensagens .chat-banner-wrap { display: none; } }   /* teclado aberto em tela pequena */
+/* Pouca altura (teclado aberto, celular deitado): primeiro o cartão da viagem encolhe para uma linha,
+   "Gandu → Itabuna 07:30", e continua abrindo os detalhes. Só some quando não sobraria lugar para ler
+   as mensagens. Quem decide é medirAltura, em conversas.js, pela altura contada em letras. */
+.tela-mensagens .novas-abaixo { max-width: calc(100vw - 2rem); }
+.tela-mensagens .apertada .chat-topo { padding-top: max(2px, env(safe-area-inset-top)); padding-bottom: 2px; }
+.tela-mensagens .apertada .chat-banner-wrap { margin: .35rem auto 0; }
+.tela-mensagens .apertada .chat-banner-viagem { min-height: 44px; padding: .3rem min(.85rem, 4vw); border-radius: .9rem; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-rota { padding-left: 0; font-size: min(1rem, 5.6vw); min-width: 0; flex-shrink: 1; width: auto; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-rota p { display: inline; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-rota p::before { content: none; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-rota p + p::after { content: none; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-rota p + p::before { content: " → "; position: static; display: inline; width: auto; height: auto; margin: 0; background: none; transform: none; color: var(--lc-amarelo); }
+.tela-mensagens .apertada .chat-banner-viagem .lc-linha { flex-wrap: nowrap; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-lado { flex: 0 0 auto; }
+.tela-mensagens .apertada .chat-banner-viagem .lc-lado .lc-hora { margin: 0; font-size: 1.05rem; }
+.tela-mensagens .apertada #cartao-dia { display: none; }
+.tela-mensagens .apertada .divisor-dia { margin: .2rem 0 .5rem; }
+.tela-mensagens .apertada .chat-rodape { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+.tela-mensagens .apertada .compositor-linha { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+.tela-mensagens .sem-cartao .chat-banner-wrap { display: none; }
+@media (max-height: 480px) { .tela-mensagens:has(#input-busca:focus) #barra-baixo { display: none; } }   /* teclado aberto: a busca fica com o espaço */
 
 /* ---------- 9A e 13: Meu perfil e perfil de outra pessoa ---------- */
 .tela-perfil .menu-perfil { max-width: none; padding: 0 0 calc(104px + env(safe-area-inset-bottom)); display: block; }
