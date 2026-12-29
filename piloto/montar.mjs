@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const app = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const saida = path.resolve(process.argv[2] || '');
@@ -26,6 +27,14 @@ fs.writeFileSync(path.join(saida, 'manifest.webmanifest'), JSON.stringify({
   icons: [{ src: 'icons/icone-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icons/icone-512.png', sizes: '512x512', type: 'image/png' }]
 }, null, 2));
 
+// A revisão aparece em "Opções do teste" e em revisao.txt, para ninguém confundir um piloto com outro
+let revisao = 'sem git';
+try {
+  const git = (...a) => execFileSync('git', ['-C', app, ...a], { encoding: 'utf8' }).trim();
+  revisao = git('rev-parse', '--short=7', 'HEAD') + (git('status', '--porcelain') ? ' com mudanças' : '');
+} catch (erro) { console.log('Sem a revisão do git:', erro.message); }
+fs.writeFileSync(path.join(saida, 'revisao.txt'), 'LC-09.3 · ' + revisao + '\n');
+
 function trocar(texto, de, para, onde) {
   if (!texto.includes(de)) throw new Error('Não achei "' + de + '" em ' + onde);
   return texto.split(de).join(para);
@@ -41,6 +50,7 @@ for (const nome of fs.readdirSync(saida).filter((n) => n.endsWith('.html'))) {
   t = t.replaceAll('<script src="lib/supabase.js"></script>', '<script src="piloto/dados.js"></script>\n  <script src="piloto/simulador.js"></script>');
   // Os mapas da internet não carregam aqui: fica o desenho que já vem com o app
   t = t.replace(/\s*<script src="lib\/leaflet\/leaflet\.js"><\/script>/, '').replace(/\s*<link rel="stylesheet" href="lib\/leaflet\/leaflet\.css">/, '');
+  if (nome === 'teste.html') t = trocar(t, '%REVISAO%', revisao, nome);
   if (nome === 'index.html') t = t.replace(/<\/title>/, '</title>\n  <meta name="claude:search" content="Versão de teste do Lite Caronas com as 13 telas novas: Início, Mural, detalhes da viagem, Viagens, Mensagens, Perfil, Histórico e Notificações. Os dados são fictícios e ficam só no navegador. Nada aqui se liga ao aplicativo publicado.">');
   fs.writeFileSync(arquivo, t);
 }
