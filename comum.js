@@ -1332,6 +1332,8 @@ function rateioPorVaga(valor) { return Number(valor) ? rateioCurto(valor) + ' po
 function blocoDaRota(origem, destino) {
   const bloco = document.createElement('div');
   bloco.className = 'lc-rota';
+  // Nome comprido, como "Vila Operária 4 (Michelin)", ganha mais largura antes de quebrar em linhas
+  if (Math.max(String(origem).length, String(destino).length) > 16) bloco.classList.add('lc-comprida');
   [['De ', origem], ['Para ', destino]].forEach(function (ponta) {
     const p = document.createElement('p');
     const s = document.createElement('span');

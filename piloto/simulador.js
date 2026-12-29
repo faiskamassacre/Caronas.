@@ -35,7 +35,7 @@
 
   LiteTeste.reiniciar = function (situacao) {
     b = LiteTeste.sementes();
-    if (situacao) LiteTeste.situacoes[situacao](b);
+    if (situacao) situacao.split('+').forEach(function (s) { LiteTeste.situacoes[s](b); });
     guardar();
     // Só o que é do teste e do app neste endereço. O app de verdade mora em outro endereço.
     Object.keys(localStorage).filter(function (k) { return /^(lite_(rascunhos|lugar|historico|fotos|listas|favoritos|enderecos|repetir|envio|preferencias)|caronas-)/.test(k); })

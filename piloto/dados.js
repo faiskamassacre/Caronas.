@@ -135,8 +135,20 @@
     };
   };
 
-  // Situações prontas, para comparar com cada página do PDF
+  // Situações prontas, para comparar com cada página do PDF. Dá para somar: 'pdf-confirmada+nomes-longos'
   window.LiteTeste.situacoes = {
+    // Os nomes de lugar mais compridos do app e rateio de três algarismos, em todas as telas
+    'nomes-longos': function (b) {
+      [['Gandu', 'Vila Operária 4 (Michelin)', 'Camamu'], ['Itabuna', 'Dandara dos Palmares', 'Camamu']].forEach(function (t) {
+        const camamu = b.lugar.find(function (l) { return l.nome === t[2]; }).id;
+        Object.assign(b.lugar.find(function (l) { return l.nome === t[0]; }), { nome: t[1], tipo: 'povoado', cidade_de_referencia: camamu });
+      });
+      b.viagem.forEach(function (v) { if (v.preco_vaga) v.preco_vaga = v.preco_vaga * 10 + 5.5; });
+      b.reserva.forEach(function (r) { if (r.valor_proposto) r.valor_proposto = r.valor_proposto * 10 + 5.5; });
+      b.perfil.find(function (p) { return p.id === MARIANA; }).nome = 'Mariana Aparecida dos Santos Nascimento';
+    },
+    // Como no app de verdade: sem cidade no perfil e sem total de viagens dos outros
+    'sem-fontes': function (b) { b.ilustrativo = {}; },
     // Perfil da Ana sem viagem publicada, e sem reserva confirmada entre vocês
     'ana-sem-viagem': function (b) { b.viagem = b.viagem.filter(function (v) { return v.motorista !== ANA || new Date(v.data_hora) < ZERO || b.reserva.some(function (r) { return r.viagem === v.id; }); }); b.viagem.forEach(function (v) { if (v.motorista === ANA) v.vagas_livres = 0; }); },
     'ana-sem-reserva': function (b) { b.reserva.forEach(function (r) { const v = b.viagem.find(function (x) { return x.id === r.viagem; }); if (v && r.situacao === 'aceita' && (v.motorista === ANA || r.passageiro === ANA)) r.situacao = 'recusada'; }); },

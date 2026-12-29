@@ -304,3 +304,11 @@ async function mostrarPedidoGravado(erroDoEnvio) {
   else await mostrarAviso('Seu pedido não chegou', 'A conexão caiu antes. O que você escreveu continua aqui: toque de novo em "Enviar pedido de vaga".');
   return false;
 }
+
+// O rodapé do "Pedir vaga" fica preso embaixo, menos quando a letra está tão grande que ele taparia a viagem
+(function () {
+  const pe = document.querySelector('.vg-pe');
+  const conferir = function () { pe.classList.toggle('vg-solto', pe.offsetHeight > innerHeight * .34); };
+  if ('ResizeObserver' in window) new ResizeObserver(conferir).observe(pe);
+  window.addEventListener('resize', conferir);
+})();

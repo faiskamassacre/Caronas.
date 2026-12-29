@@ -343,8 +343,22 @@ function mostrarRotaNaBusca(filtro) {
     : filtro.origem ? 'Saindo de ' + nomeDoLugar(filtro.origem) : filtro.destino ? 'Para ' + nomeDoLugar(filtro.destino) : '';
   $('busca').placeholder = rota || 'Buscar origem ou destino';
   $('busca').classList.toggle('com-rota', !!rota);
+  // Rota que não cabe na caixa aparece inteira embaixo dela (o leitor de tela já a ouve no campo)
+  $('mb-rota').textContent = rota;
+  conferirRotaNaBusca();
   $('busca').setAttribute('aria-label', 'Buscar origem ou destino' + (rota ? '. Rota nos filtros: ' + rota.replace('→', 'para') : ''));
 }
+
+function conferirRotaNaBusca() {
+  const campo = $('busca');
+  const regua = document.createElement('canvas').getContext('2d');
+  const estilo = getComputedStyle(campo);
+  regua.font = '800 ' + estilo.fontSize + ' ' + estilo.fontFamily;
+  $('mb-rota').hidden = !campo.classList.contains('com-rota') || !campo.clientWidth ||
+    regua.measureText(campo.placeholder).width + parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight) <= campo.clientWidth;
+}
+window.addEventListener('resize', conferirRotaNaBusca);
+document.fonts.ready.then(conferirRotaNaBusca);
 
 function lerFiltro() {
   const texto = TIPO === 'coisas' ? '' : $('busca').value.trim();
