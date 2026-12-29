@@ -1016,7 +1016,7 @@ const iconesBarra = {
   lugar.innerHTML = itens.map(function (i) {
     const ativa = i[0] === lugar.dataset.ativa;
     return '<a class="barra-item' + (ativa ? ' ativa' : '') + '" href="' + i[1] + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
-      '<span class="barra-icone">' + iconesBarra[i[0]] + '</span>' + i[2] +
+      '<span class="barra-icone" aria-hidden="true">' + iconesBarra[i[0]] + '</span>' + i[2] +
       (i[3] ? '<span id="' + i[3] + '" class="contador-bolinha" hidden></span>' : '') + '</a>';
   }).join('');
   document.body.classList.add('com-barra');

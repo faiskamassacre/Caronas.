@@ -374,7 +374,7 @@ async function prepararBotoesDeOutraPessoa(perfil) {
   if (error) throw error;
   mostrarBloqueio(!!data);
   $('botao-mensagem').onclick = function () { abrirMensagem(perfil.nome.split(' ')[0]); };
-  $('mensagem-tentar').onclick = function () { conferirMensagem(); };
+  $('mensagem-tentar').onclick = function () { $('mensagem-recado').focus({ preventScroll: true }); conferirMensagem(); };
   conferirMensagem();
   $('botao-denunciar').onclick = function () { denunciarPessoa(perfil); };
   $('botao-bloquear').onclick = async function () {

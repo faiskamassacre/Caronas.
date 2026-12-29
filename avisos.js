@@ -39,7 +39,7 @@ function recadoDeFalha(id, erro, oQue, tentar) {
   botao.type = 'button';
   botao.className = 'link-botao';
   botao.textContent = 'Tentar de novo';
-  botao.addEventListener('click', function () { recado.textContent = 'Carregando...'; tentar(); });
+  botao.addEventListener('click', function () { recado.textContent = 'Carregando...'; recado.tabIndex = -1; recado.focus({ preventScroll: true }); tentar(); });
   recado.appendChild(botao);
   recado.hidden = false;
 }
@@ -154,6 +154,7 @@ $('marcar-todos').addEventListener('click', async function () {
   botao.disabled = false;
   if (error) { mostrarErro(error); return; }
   await carregar();
+  if (botao.hidden) $('novas-titulo').focus({ preventScroll: true });   // o botão saiu: o foco fica no bloco dele
   atualizarBolinhas();
 });
 
