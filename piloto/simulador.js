@@ -43,8 +43,19 @@
     ['lite_lugar_na_conversa', 'lite_lugar_no_mural', 'lite_retrato_do_perfil', 'lite_depois_de_entrar'].forEach(function (k) { sessionStorage.removeItem(k); });
     localStorage.removeItem('lite_teste_sem_sinal');
     localStorage.removeItem('lite_teste_falha_alertas');
+    localStorage.removeItem('lite_teste_falha_reservas');
     LiteTeste.reiniciarRelogio();
   };
+
+  // O atalho 10B de teste.html abre em "Concluídas", como no PDF. Vale só nessa chegada: no app, o Histórico
+  // sempre abre em "Todas".
+  document.addEventListener('DOMContentLoaded', function () {
+    const filtro = sessionStorage.getItem('lite_teste_filtro');
+    if (!filtro || !/historico-viagens\.html$/.test(location.pathname)) return;
+    sessionStorage.removeItem('lite_teste_filtro');
+    const chip = document.querySelector('.chip-filtro[data-filtro="' + filtro + '"]');
+    if (chip) chip.click();
+  });
 
   const achar = function (t, id) { return b[t].find(function (x) { return x.id === Number(id) || x.id === id; }); };
   const nomeDe = function (id) { return (achar('perfil', id) || {}).nome || 'Pessoa'; };
@@ -201,6 +212,7 @@
     if (!navigator.onLine) return semSinal();
     try {
       if (c.tabela === 'alerta_viagem' && localStorage.getItem('lite_teste_falha_alertas') === '1') throw Object.assign(new Error('Falha simulada nos alertas'), { code: 'TESTE' });
+      if (c.tabela === 'reserva' && localStorage.getItem('lite_teste_falha_reservas') === '1') throw Object.assign(new Error('Falha simulada nas reservas'), { code: 'TESTE' });
       if (deFuncao) {
         const r = deFuncao();
         if (!r || !r.linhas) return { data: r === undefined ? null : r, error: null, count: null };

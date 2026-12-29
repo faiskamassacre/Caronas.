@@ -62,7 +62,11 @@
     <p id="publicada-falhou" class="pf-recado" role="status" hidden>Não consegui ver se há viagem publicada. <button type="button" class="link-botao" id="publicada-tentar">Tentar de novo</button></p>
     <!-- Sem viagem publicada, o veículo continua na tela -->
     <div id="so-veiculo" class="lc-cartao pf-so-veiculo" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg><span></span></div>
-    <button type="button" class="lc-botao lc-amarelo" id="botao-mensagem"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#message-circle"></use></svg>Mensagem</button>
+    <!-- "Mensagem" só aparece como ação quando existe uma conversa liberada entre as duas pessoas -->
+    <div id="mensagem" class="pf-mensagem">
+    <p id="mensagem-recado" class="pf-recado" role="status"><span>Conferindo se vocês têm uma conversa...</span> <button type="button" class="link-botao" id="mensagem-tentar" hidden>Tentar de novo</button></p>
+    <button type="button" class="lc-botao lc-amarelo" id="botao-mensagem" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#message-circle"></use></svg>Mensagem</button>
+    </div>
     <div class="pf-dois">
       <button type="button" class="lc-texto" id="botao-bloquear"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ban"></use></svg><span id="texto-bloquear">Bloquear</span></button>
       <button type="button" class="lc-texto" id="botao-denunciar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg>Denunciar</button>

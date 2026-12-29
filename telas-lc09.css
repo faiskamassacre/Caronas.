@@ -456,36 +456,35 @@ html.fonte-extra:has(.tela-mensagens) { font-size: 20.8px; }
 .tela-perfil .menu-perfil { max-width: none; padding: 0 0 calc(104px + env(safe-area-inset-bottom)); display: block; }
 .tela-perfil .so-de-outra, .tela-perfil.de-outra .so-meu { display: none; }
 .tela-perfil.de-outra .so-de-outra { display: inline-flex; }
-.tela-perfil .pf-capa { height: 8.4rem; background: linear-gradient(160deg, #303136, #1f2023); }
+.tela-perfil .pf-capa { height: min(8.4rem, 175px); background: linear-gradient(160deg, #303136, #1f2023); }
 .tela-perfil .pf-capa-linha { display: flex; align-items: center; justify-content: space-between; max-width: 36rem; margin: 0 auto; box-sizing: border-box;
   padding: max(.7rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) 0 max(.75rem, env(safe-area-inset-left)); }
 .tela-perfil .pf-logo { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .5rem; }
 .tela-perfil .pf-dourado { color: var(--lc-amarelo); }
-.tela-perfil .pf-cabeca { text-align: center; margin-top: -3.7rem; }
-.tela-perfil .pf-foto { display: block; width: 7rem; height: 7rem; box-sizing: border-box; margin: 0 auto; border: 5px solid var(--lc-fundo); border-radius: 50%; object-fit: cover; background: var(--lc-cartao-claro); }
-.tela-perfil .pf-inicial { display: flex; align-items: center; justify-content: center; color: var(--lc-amarelo); font-size: 2.6rem; font-weight: 800; }
-.tela-perfil .pf-cabeca h1 { margin: .55rem 0 0; font-size: 1.85rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.tela-perfil .pf-cabeca { text-align: center; margin-top: max(-3.7rem, -77px); }
+.tela-perfil .pf-foto { display: block; width: min(7rem, 146px); height: min(7rem, 146px); box-sizing: border-box; margin: 0 auto; border: 5px solid var(--lc-fundo); border-radius: 50%; object-fit: cover; background: var(--lc-cartao-claro); }
+.tela-perfil .pf-inicial { display: flex; align-items: center; justify-content: center; color: var(--lc-amarelo); font-size: min(2.6rem, 64px); font-weight: 800; }
+.tela-perfil .pf-cabeca h1 { margin: .55rem 0 0; font-size: var(--lc-h1); font-weight: 800; line-height: 1.15; overflow-wrap: break-word; }
 .tela-perfil .pf-cidade { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: .4rem 0 0; color: var(--lc-suave); font-weight: 700; }
 .tela-perfil.de-outra .pf-cidade .icone { display: none; }
-.tela-perfil .pf-numeros { display: flex; justify-content: center; margin: 1rem 0 0; }
-.tela-perfil .pf-numeros p { flex: 0 1 7rem; min-width: 0; margin: 0; padding: 0 .4rem; display: flex; flex-direction: column; }
+.tela-perfil .pf-numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 0; margin: 1rem 0 0; }
+.tela-perfil .pf-numeros p { flex: 1 0 auto; width: min-content; max-width: 7rem; box-sizing: border-box; margin: 0; padding: 0 min(.4rem, 2vw); display: flex; flex-direction: column; }
 .tela-perfil .pf-numeros p + p { border-left: 1px solid var(--lc-contorno); }
 .tela-perfil .pf-numeros strong { font-size: 1.25rem; font-weight: 800; line-height: 1.3; white-space: nowrap; }
 .tela-perfil .pf-numeros strong .icone { color: var(--lc-amarelo); width: .9em; height: .9em; vertical-align: -.08em; margin-right: .25em; }
-.tela-perfil .pf-numeros p > span { color: var(--lc-suave); font-size: .85rem; font-weight: 700; }
+.tela-perfil .pf-numeros p > span { color: var(--lc-suave); font-size: min(.85rem, 5vw); font-weight: 700; }
 .tela-perfil .pf-bio { margin: 1rem auto 0; max-width: 26rem; line-height: 1.45; overflow-wrap: anywhere; }
 .tela-perfil .pf-recado { margin: .8rem 0; color: var(--lc-suave); text-align: center; font-weight: 700; }
 .tela-perfil .pf-recado .link-botao { min-height: 2.75rem; color: var(--lc-amarelo); }
 .tela-perfil .pf-preferencias { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .8rem 0 0; padding: 0; list-style: none; }
 .tela-perfil .pf-preferencias li { padding: .3rem .75rem; border-radius: 99px; background: var(--lc-cartao); font-size: .85rem; font-weight: 700; }
-.tela-perfil .pf-lista { list-style: none; margin: 1.3rem 0 0; padding: .3rem .9rem; }
+.tela-perfil .pf-lista { list-style: none; margin: 1.3rem 0 0; padding: .3rem min(.9rem, 4.5vw); }
 .tela-perfil .pf-lista li + li { border-top: 1px solid var(--lc-linha); }
-.tela-perfil .pf-linha { display: flex; align-items: center; gap: .8rem; min-height: 3.6rem; padding: .3rem 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 800; text-decoration: none; }
-.tela-perfil .pf-linha .pf-texto { flex: 1; min-width: 0; }
-html.fonte-extra .tela-perfil .pf-linha { gap: .5rem; font-size: 1rem; }
-.tela-perfil .pf-linha > .icone { color: var(--lc-suave); font-size: 1.3rem; }
+.tela-perfil .pf-linha { display: flex; align-items: center; gap: min(.8rem, 3.6vw); min-height: 3.6rem; padding: .3rem 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 800; text-decoration: none; }
+.tela-perfil .pf-linha .pf-texto { flex: 1; min-width: 0; font-size: min(1em, 5.7vw); overflow-wrap: break-word; }
+.tela-perfil .pf-linha > .icone { color: var(--lc-suave); font-size: min(1.3rem, 22px); }
 .tela-perfil .pf-azulejo { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px; background: var(--lc-cartao-claro); color: var(--lc-amarelo); font-size: 1.35rem; }
-.tela-perfil .pf-linha .contador-bolinha { position: static; display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .4rem; box-sizing: border-box; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: .9rem; font-weight: 800; }
+.tela-perfil .pf-linha .contador-bolinha { position: static; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: min(1.6rem, 34px); height: min(1.6rem, 34px); padding: 0 .3rem; box-sizing: border-box; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: min(.9rem, 19px); font-weight: 800; }
 .tela-perfil .pf-mais { margin-top: .5rem; }
 .tela-perfil .pf-mais > summary { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; list-style: none; cursor: pointer; font-weight: 800; }
 .tela-perfil .pf-mais > summary::-webkit-details-marker { display: none; }
@@ -501,10 +500,12 @@ html.fonte-extra .tela-perfil .pf-linha { gap: .5rem; font-size: 1rem; }
 .tela-perfil #publicada .lc-cartao { padding-bottom: .55rem; }
 .tela-perfil #publicada .lc-divisa { margin-bottom: .4rem; }
 .tela-perfil .pf-so-veiculo { display: flex; align-items: center; gap: .6rem; margin-top: 1.3rem; font-weight: 700; }
-.tela-perfil #botao-mensagem { margin-top: 1.1rem; }
-.tela-perfil .pf-dois { display: grid; grid-template-columns: 1fr 1fr; margin-top: .5rem; }
+.tela-perfil .pf-mensagem { display: flex; flex-direction: column; justify-content: center; min-height: 3.1rem; margin-top: 1.1rem; }
+.tela-perfil .pf-mensagem .pf-recado { margin: 0; line-height: 1.4; }
+.tela-perfil .pf-dois { display: flex; flex-wrap: wrap; margin-top: .5rem; }
+.tela-perfil .pf-dois > * { flex: 1 1 auto; min-width: 45%; }
 .tela-perfil .pf-dois > * + * { border-left: 1px solid var(--lc-contorno); }
-.tela-perfil.bloqueada #botao-mensagem, .tela-perfil.bloqueada #publicada, .tela-perfil.bloqueada #publicada-falhou { display: none; }
+.tela-perfil.bloqueada #mensagem, .tela-perfil.bloqueada #publicada, .tela-perfil.bloqueada #publicada-falhou { display: none; }
 .tela-perfil .item-menu.botao-perigo { justify-content: flex-start; min-height: 3.6rem; padding: 0 16px; border: 0; border-radius: 0; font-size: 1rem; font-weight: 500; text-align: left; }
 .tela-perfil .menu-perfil .icone { width: 1em; height: 1em; color: inherit; }
 .tela-perfil .menu-perfil .item-menu .icone { width: 1.35rem; height: 1.35rem; }
@@ -515,20 +516,21 @@ html.fonte-extra .tela-perfil .pf-linha { gap: .5rem; font-size: 1rem; }
 body.tela-historico { background: var(--lc-fundo); font-family: "Figtree", sans-serif; }
 .tela-historico .hv-topo { justify-content: space-between; }
 .tela-historico .hv-topo .botao-voltar { margin-left: -.55rem; }
-.tela-historico h1 { margin: .6rem 0 .9rem; font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
-.tela-historico .barra-filtros { display: flex; flex-wrap: nowrap; gap: .3rem; overflow-x: auto; border-bottom: 1px solid var(--lc-linha); scrollbar-width: none; }
-.tela-historico .chip-filtro { flex: 1 0 auto; min-height: 2.9rem; min-width: 2.75rem; padding: 0 .6rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--lc-suave); font: 700 1rem/1.2 "Figtree", sans-serif; }
+.tela-historico h1 { margin: .6rem 0 .9rem; font-size: min(1.9rem, 9.5vw); font-weight: 800; line-height: 1.15; }
+/* Os três filtros sempre à vista: com letra enorme quebram em linhas, em vez de rolar escondidos */
+.tela-historico .barra-filtros, html.fonte-grande .tela-historico .barra-filtros, html.fonte-extra .tela-historico .barra-filtros { display: flex; flex-wrap: wrap; gap: 0 min(.3rem, 1vw); overflow: visible; border-bottom: 1px solid var(--lc-linha); }
+.tela-historico .chip-filtro { flex: 1 0 auto; min-height: 2.9rem; min-width: 2.75rem; padding: 0 min(.6rem, 1.6vw); border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--lc-suave); font: 700 min(1rem, 5vw)/1.2 "Figtree", sans-serif; }
 .tela-historico .chip-filtro.ativo { border-bottom-color: var(--lc-amarelo); color: var(--lc-amarelo); font-weight: 800; }
 .tela-historico .chip-filtro:focus-visible { outline-offset: -3px; }
 .tela-historico .titulo-mes { margin: 1.4rem 0 .6rem; font-size: 1.15rem; font-weight: 800; }
-.tela-historico .lista-viagens { display: grid; gap: .8rem; }
-.tela-historico .card-viagem { padding: 1rem 1.05rem .85rem; border-radius: 1.25rem; background: var(--lc-cartao); cursor: pointer; }
+.tela-historico .lista-viagens { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.tela-historico .card-viagem { padding: 1rem var(--lc-dentro) .85rem; border-radius: 1.25rem; background: var(--lc-cartao); cursor: pointer; }
 .tela-historico .card-viagem .lc-divisa { margin: .8rem 0 .65rem; }
 .tela-historico .card-viagem .hv-dia { color: var(--lc-amarelo); font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
 .tela-historico .hv-pe { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; min-height: 2.75rem; }
 .tela-historico .hv-pe .mini-avatar { width: 2.5rem; height: 2.5rem; }
-.tela-historico .hv-quem { flex: 1 1 4.9rem; min-width: 0; line-height: 1.35; }
-.tela-historico .hv-quem strong { display: block; font-weight: 800; overflow-wrap: anywhere; }
+.tela-historico .hv-quem { flex: 1 0 auto; width: min-content; min-width: min(100%, 4.9rem); max-width: 100%; line-height: 1.35; }
+.tela-historico .hv-quem strong { display: block; font-weight: 800; overflow-wrap: break-word; }
 .tela-historico .hv-quem small { display: block; color: var(--lc-suave); font-size: .85rem; font-weight: 700; }
 .tela-historico .hv-avaliar, .tela-historico .hv-detalhes { margin-left: auto; }
 .tela-historico .hv-avaliar { display: inline-flex; align-items: center; gap: .4rem; flex-shrink: 0; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 99px; background: var(--lc-amarelo); color: var(--lc-escuro); font: 800 .95rem/1 "Figtree", sans-serif; }
@@ -536,23 +538,22 @@ body.tela-historico { background: var(--lc-fundo); font-family: "Figtree", sans-
 .tela-historico .rodape-prazo { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 1.6rem 0 0; color: var(--lc-suave); font-size: .9rem; font-weight: 700; }
 .tela-historico .estado-vazio { margin-top: 1.5rem; }
 
-html.fonte-grande .tela-historico .barra-filtros, html.fonte-extra .tela-historico .barra-filtros { flex-wrap: nowrap; }
-html.fonte-extra .tela-historico .chip-filtro { padding: 0 .25rem; font-size: .92rem; }
 
 /* ---------- 11B: avaliar ---------- */
-.tela-historico #modal-avaliar { align-items: flex-end; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .72); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tela-historico #modal-avaliar { align-items: flex-end; padding: min(1rem, 16px) min(1rem, 16px) max(min(1rem, 16px), env(safe-area-inset-bottom)); background: rgba(0, 0, 0, .72); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .tela-historico #modal-avaliar .modal-card { width: 100%; max-width: 36rem; max-height: 100%; overflow-y: auto; border: 1px solid #44454b; border-radius: 1.6rem; background: #1a1b1d; }
 .tela-historico #modal-avaliar .modal-card::before { display: none; }
-.tela-historico #modal-avaliar .modal-conteudo { padding: .6rem 1.2rem 1.2rem; text-align: center; }
+.tela-historico #modal-avaliar .modal-conteudo { padding: .6rem min(1.2rem, 5vw) 1.2rem; text-align: center; }
 .tela-historico .hv-puxador { display: block; width: 2.6rem; height: .3rem; margin: 0 auto .7rem; border-radius: 9px; background: #6d6e75; }
 .tela-historico .hv-topo-janela { display: flex; align-items: center; justify-content: space-between; text-align: left; }
-.tela-historico .hv-topo-janela h2 { margin: 0; font-size: 1.45rem; font-weight: 800; }
-.tela-historico .hv-fechar { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--lc-cartao-claro); color: #fff; font-size: 1.35rem; }
-.tela-historico .hv-foto { display: flex; align-items: center; justify-content: center; width: 6rem; height: 6rem; margin: 1rem auto .7rem; border-radius: 50%; overflow: hidden; background: var(--lc-cartao-claro); color: var(--lc-amarelo); font-size: 2rem; font-weight: 800; }
-.tela-historico .avaliar-quem { margin: 0; font-size: 1.45rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.tela-historico .hv-topo-janela h2 { min-width: 0; margin: 0; font-size: min(1.45rem, 8vw); font-weight: 800; }
+.tela-historico .hv-fechar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: var(--lc-alvo); height: var(--lc-alvo); padding: 0; border: 0; border-radius: 50%; background: var(--lc-cartao-claro); color: #fff; font-size: min(1.35rem, 28px); }
+.tela-historico .hv-foto { display: flex; align-items: center; justify-content: center; width: min(6rem, 26vw, 18vh); height: min(6rem, 26vw, 18vh); margin: .8rem auto .7rem; border-radius: 50%; overflow: hidden; background: var(--lc-cartao-claro); color: var(--lc-amarelo); font-size: 2rem; font-weight: 800; }
+.tela-historico .avaliar-quem { margin: 0; font-size: min(1.45rem, 8vw); font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
 .tela-historico .avaliar-sub { margin: .3rem 0 0; color: var(--lc-suave); font-weight: 700; line-height: 1.4; white-space: pre-line; }
-.tela-historico .estrelas-wrap { display: flex; justify-content: center; gap: .3rem; margin: 1.1rem 0 .4rem; }
-.tela-historico .estrela-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 3.4rem; min-width: 2.75rem; height: 3.4rem; padding: 0; border: 0; border-radius: .7rem; background: none; color: #a4a5ac; font-size: 2.5rem; }
+/* Cinco estrelas de no mínimo 44 px numa linha só: 220 px, que cabem na janela de 320 com folga */
+.tela-historico .estrelas-wrap { display: flex; justify-content: center; gap: 0; margin: 1.1rem 0 .4rem; }
+.tela-historico .estrela-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 3.7rem; min-width: 44px; height: clamp(44px, 3.4rem, 72px); padding: 0; border: 0; border-radius: .7rem; background: none; color: #a4a5ac; font-size: min(2.5rem, 12.5vw); }
 .tela-historico .estrela-btn.ativa { color: var(--lc-amarelo); }
 .tela-historico .avaliar-significado { margin: 0 0 1.2rem; font-weight: 800; }
 
@@ -564,22 +565,23 @@ html.fonte-extra .tela-historico .chip-filtro { padding: 0 .25rem; font-size: .9
 .tela-avisos .lc-titulo h2 { display: flex; align-items: center; gap: .55rem; }
 .tela-avisos .av-numero { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55rem; height: 1.55rem; padding: 0 .4rem; box-sizing: border-box; border-radius: 99px; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: .9rem; font-weight: 800; }
 .tela-avisos #alertas { margin-top: 2.2rem; scroll-margin-top: 1rem; }
-.tela-avisos .av-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.tela-avisos .av-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .tela-avisos .av-recado { margin: .3rem 0; color: var(--lc-suave); font-weight: 700; line-height: 1.45; }
 .tela-avisos .av-recado .link-botao { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--lc-amarelo); }
-.tela-avisos .av-aviso { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 5.2rem; border: 0; color: #fff; font: inherit; text-align: left; text-decoration: none; }
+.tela-avisos .av-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem min(.8rem, 4vw); width: 100%; min-height: 5.2rem; border: 0; color: #fff; font: inherit; text-align: left; text-decoration: none; }
 .tela-avisos .av-aviso:active { background: #2e2f32; }
-.tela-avisos .av-figura { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; overflow: hidden; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: 1.45rem; }
+.tela-avisos .av-figura { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: min(2.9rem, 60px); height: min(2.9rem, 60px); border-radius: 50%; overflow: hidden; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: 1.45rem; }
 .tela-avisos .av-figura img { width: 100%; height: 100%; object-fit: cover; }
-.tela-avisos .av-corpo { flex: 1; min-width: 0; line-height: 1.4; }
+.tela-avisos .av-corpo { flex: 1 0 auto; width: min-content; min-width: min(100%, 7rem); max-width: 100%; line-height: 1.4; }
 .tela-avisos .av-corpo strong { display: block; font-weight: 800; }
-.tela-avisos .av-corpo > span { display: block; margin-top: .15rem; color: #dcdde1; overflow-wrap: anywhere; }
-.tela-avisos .av-aviso small { align-self: flex-start; flex-shrink: 0; margin-top: .3rem; color: var(--lc-suave); font-size: .85rem; font-weight: 700; }
+.tela-avisos .av-corpo > span { display: block; margin-top: .15rem; color: #dcdde1; overflow-wrap: break-word; }
+.tela-avisos .av-aviso small { margin-left: auto; align-self: flex-start; flex-shrink: 0; margin-top: .3rem; color: var(--lc-suave); font-size: .85rem; font-weight: 700; }
 .tela-avisos .av-aviso.lido .av-figura { background: var(--lc-cartao-claro); color: #fff; }
-.tela-avisos .av-alerta { display: flex; align-items: stretch; padding: 0 0 0 1.05rem; }
-.tela-avisos .av-alerta .lc-linha { flex: 1; min-width: 0; flex-wrap: wrap; gap: .3rem .8rem; padding: 1rem .8rem 1rem 0; align-items: center; }
+.tela-avisos .av-alerta { display: flex; align-items: stretch; padding: 0 0 0 var(--lc-dentro); }
+.tela-avisos .av-alerta .lc-rota { font-size: min(1.2rem, 6.4vw); }
+.tela-avisos .av-alerta .lc-linha { flex: 1; min-width: 0; flex-wrap: wrap; gap: .3rem .8rem; padding: 1rem min(.8rem, 3vw) 1rem 0; align-items: center; }
 .tela-avisos .av-alerta .lc-lado { margin-left: auto; }
 .tela-avisos .av-alerta .av-dia { color: var(--lc-amarelo); font-size: 1.15rem; font-weight: 800; }
 .tela-avisos .av-alerta.passou .av-dia { color: var(--lc-suave); }
-.tela-avisos .av-lixeira { position: relative; flex-shrink: 0; width: 3.1rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0 1.25rem 1.25rem 0; background: none; color: #fff; font-size: 1.35rem; }
+.tela-avisos .av-lixeira { position: relative; flex-shrink: 0; width: min(3.1rem, 56px); min-height: 2.75rem; padding: 0; border: 0; border-radius: 0 1.25rem 1.25rem 0; background: none; color: #fff; font-size: min(1.35rem, 28px); }
 .tela-avisos .av-lixeira::before { content: ""; position: absolute; left: 0; top: 28%; bottom: 28%; border-left: 1px solid var(--lc-contorno); }

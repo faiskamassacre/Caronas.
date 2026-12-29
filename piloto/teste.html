@@ -42,6 +42,10 @@
     <button class="botao" id="alertas"></button>
     <button class="botao" id="sem-viagem">Perfil da Ana sem viagem publicada</button>
     <button class="botao" id="sem-reserva">Perfil da Ana sem reserva confirmada</button>
+    <button class="botao" id="varias">Perfil da Ana com duas conversas</button>
+    <button class="botao" id="longos">Nomes de lugar compridos em todas as telas</button>
+    <button class="botao" id="sem-fontes">Perfis sem cidade e sem total de viagens, como no app de verdade</button>
+    <button class="botao" id="reservas"></button>
     <button class="botao" id="login"></button>
 
     <h2>Sair do teste</h2>
@@ -54,7 +58,7 @@
       ['3A', 'Detalhes da viagem', 'viagem.html?id=101'], ['4A', 'Sem resultados', 'mural.html?tipo=viagens&origem=4&destino=7&data=2026-12-26'],
       ['5B', 'Viagens · Para responder', 'minhas-viagens.html', 'pdf-responder'], ['6A', 'Viagens · Confirmadas', 'minhas-viagens.html', 'pdf-confirmada'],
       ['7C', 'Mensagens', 'conversas.html', 'pdf-confirmada'], ['8C', 'Conversa', 'conversas.html?reserva=302', 'pdf-confirmada'],
-      ['9A', 'Meu perfil', 'perfil.html'], ['10B', 'Histórico de viagens', 'historico-viagens.html', 'pdf-confirmada'],
+      ['9A', 'Meu perfil', 'perfil.html'], ['10B', 'Histórico de viagens', 'historico-viagens.html', 'pdf-confirmada', 'concluidas'],
       ['11B', 'Avaliar viagem', 'historico-viagens.html?avaliar=304', 'pdf-confirmada'], ['12', 'Notificações', 'avisos.html'],
       ['13', 'Perfil público', 'perfil.html?id=00000000-0000-4000-8000-000000000002', 'pdf-perfil']];
     const $ = function (id) { return document.getElementById(id); };
@@ -63,23 +67,27 @@
       const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b');
       n.textContent = t[0];
       b.append(n, t[1]);
-      b.onclick = function () { logar(); LiteTeste.reiniciar(t[3]); location.href = t[2]; };
+      b.onclick = function () { logar(); LiteTeste.reiniciar(t[3]); if (t[4]) sessionStorage.setItem('lite_teste_filtro', t[4]); location.href = t[2]; };
       li.append(b);
       $('telas').append(li);
     });
     $('continuar').onclick = function () { location.href = 'index.html'; };
     $('zerar').onclick = function () { logar(); LiteTeste.reiniciar(); pintar(); LiteTeste.recado('Pronto: os dados do teste voltaram ao começo.'); };
     $('ana').onclick = function () { LiteTeste.recado(LiteTeste.mensagemDaAna() ? 'Ana mandou uma mensagem. Veja o número em Mensagens.' : 'Não há conversa aberta com a Ana. Reinicie os dados do teste.'); };
-    [['sem-viagem', 'ana-sem-viagem'], ['sem-reserva', 'ana-sem-reserva']].forEach(function (s) {
+    [['sem-viagem', 'ana-sem-viagem'], ['sem-reserva', 'ana-sem-reserva'], ['varias', 'ana-varias']].forEach(function (s) {
       $(s[0]).onclick = function () { logar(); LiteTeste.reiniciar(s[1]); location.href = 'perfil.html?id=00000000-0000-4000-8000-000000000002'; };
     });
+    $('longos').onclick = function () { logar(); LiteTeste.reiniciar('pdf-confirmada+nomes-longos'); location.href = 'index.html'; };
+    $('sem-fontes').onclick = function () { logar(); LiteTeste.reiniciar('sem-fontes'); location.href = 'perfil.html'; };
     function virar(chave) { const ligado = localStorage.getItem(chave) === '1'; localStorage.setItem(chave, ligado ? '' : '1'); pintar(); }
     $('sinal').onclick = function () { virar('lite_teste_sem_sinal'); };
     $('alertas').onclick = function () { virar('lite_teste_falha_alertas'); };
+    $('reservas').onclick = function () { virar('lite_teste_falha_reservas'); };
     $('login').onclick = function () { if (localStorage.getItem('sb-simulador-auth-token')) LiteTeste.sair(); else LiteTeste.entrar(); pintar(); };
     function pintar() {
       $('sinal').textContent = localStorage.getItem('lite_teste_sem_sinal') === '1' ? 'Religar a internet do teste' : 'Fazer de conta que caiu a internet';
       $('alertas').textContent = localStorage.getItem('lite_teste_falha_alertas') === '1' ? 'Consertar os alertas de viagem' : 'Fazer os alertas de viagem falharem';
+      $('reservas').textContent = localStorage.getItem('lite_teste_falha_reservas') === '1' ? 'Consertar as reservas' : 'Fazer a consulta das reservas falhar';
       $('login').textContent = localStorage.getItem('sb-simulador-auth-token') ? 'Ver o app sem ter entrado' : 'Entrar de novo como Mateus';
     }
     pintar();

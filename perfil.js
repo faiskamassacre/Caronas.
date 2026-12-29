@@ -241,11 +241,42 @@ async function conversasComAPessoa() {
     return (r.passageiro === eu.usuario.id && v.motorista === ID_PEDIDO) || (r.passageiro === ID_PEDIDO && v.motorista === eu.usuario.id);
   }).sort(function (a, b) { return new Date(a.viagem.data_hora) - new Date(b.viagem.data_hora); });
 }
+// Os quatro casos: conferindo, com conversa, sem reserva e consulta que falhou. O último não pode
+// parecer "sem reserva". O botão só existe na tela no segundo.
+function pintarMensagem(estado) {
+  $('mensagem').dataset.estado = estado;
+  $('botao-mensagem').hidden = estado !== 'tem';
+  $('mensagem-recado').hidden = estado === 'tem';
+  $('mensagem-tentar').hidden = estado !== 'falhou';
+  $('mensagem-recado').firstElementChild.textContent = {
+    conferindo: 'Conferindo se vocês têm uma conversa...',
+    sem: 'A conversa fica disponível quando uma reserva entre vocês é confirmada.',
+    falhou: 'Não consegui conferir se há conversa entre vocês.',
+    tem: ''
+  }[estado];
+}
+let vezDaMensagem = 0;
+async function conferirMensagem(quieto) {
+  const minha = ++vezDaMensagem;
+  if (!quieto) pintarMensagem('conferindo');
+  let estado;
+  try { estado = (await conversasComAPessoa()).length ? 'tem' : 'sem'; }
+  catch (erro) { console.log(erro); estado = 'falhou'; }
+  if (minha !== vezDaMensagem || (quieto && estado === 'falhou')) return;
+  pintarMensagem(estado);
+}
+// Quem volta para esta tela encontra o estado de agora: a reserva pode ter mudado
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && !EH_MEU && /^(tem|sem)$/.test($('mensagem').dataset.estado || '')) conferirMensagem(true);
+});
+
 async function abrirMensagem(nome) {
   if (!navigator.onLine) { await mostrarAviso('Sem internet', 'Precisa de internet para fazer isso.'); return; }
   try {
     const [conversas, lugares] = await Promise.all([conversasComAPessoa(), carregarLugares()]);
     if (!conversas.length) {
+      vezDaMensagem++;
+      pintarMensagem('sem');
       await mostrarAviso('Conversa indisponível', 'A conversa com ' + nome + ' fica disponível quando uma reserva entre vocês é confirmada.');
       return;
     }
@@ -343,6 +374,8 @@ async function prepararBotoesDeOutraPessoa(perfil) {
   if (error) throw error;
   mostrarBloqueio(!!data);
   $('botao-mensagem').onclick = function () { abrirMensagem(perfil.nome.split(' ')[0]); };
+  $('mensagem-tentar').onclick = function () { conferirMensagem(); };
+  conferirMensagem();
   $('botao-denunciar').onclick = function () { denunciarPessoa(perfil); };
   $('botao-bloquear').onclick = async function () {
     const bloqueado = $('botao-bloquear').dataset.bloqueado === 'sim';

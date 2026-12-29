@@ -152,6 +152,12 @@
     // Perfil da Ana sem viagem publicada, e sem reserva confirmada entre vocês
     'ana-sem-viagem': function (b) { b.viagem = b.viagem.filter(function (v) { return v.motorista !== ANA || new Date(v.data_hora) < ZERO || b.reserva.some(function (r) { return r.viagem === v.id; }); }); b.viagem.forEach(function (v) { if (v.motorista === ANA) v.vagas_livres = 0; }); },
     'ana-sem-reserva': function (b) { b.reserva.forEach(function (r) { const v = b.viagem.find(function (x) { return x.id === r.viagem; }); if (v && r.situacao === 'aceita' && (v.motorista === ANA || r.passageiro === ANA)) r.situacao = 'recusada'; }); },
+    // Duas conversas liberadas com a Ana, em viagens diferentes: "Mensagem" precisa perguntar qual
+    'ana-varias': function (b) {
+      const v = b.viagem.find(function (x) { return x.motorista === ANA && new Date(x.data_hora) > ZERO && !b.reserva.some(function (r) { return r.viagem === x.id && r.situacao === 'aceita'; }); });
+      b.reserva.push({ id: 330, viagem: v.id, passageiro: EU, pedido_mural: null, vagas: 1, valor_proposto: 12, proposto_por: 'passageiro', contrapropostas_feitas: 0,
+        situacao: 'aceita', cancelada_por: null, cancelada_em: null, faltou: null, observacoes: null, origem: null, destino: null, criada_em: em(-1, '18:00') });
+    },
     'pdf-responder': function (b) {   // 5B: a oferta da Ana para hoje, sem outra confirmada
       b.reserva = b.reserva.filter(function (r) { return ![302, 303, 306].includes(r.id); });
       b.reserva.find(function (r) { return r.id === 301; }).viagem = 101;
