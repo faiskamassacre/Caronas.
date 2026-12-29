@@ -50,6 +50,10 @@
 #barra-baixo .ativa #contador-reservas { display: none; }   /* a própria tela já mostra o que espera resposta */
 @media (min-width: 700px) { .barra-baixo#barra-baixo { padding-left: calc(50% - 20rem) !important; padding-right: calc(50% - 20rem) !important; } }
 
+/* O navegador do Android também pode aumentar só o texto. Nestas peças, que já são grandes ou têm lugar
+   contado, ele não passa do teto; o texto de leitura continua crescendo à vontade. */
+#barra-baixo, .contador-bolinha, .lc09 .lc-topo h1, .lc09 .chat-topo, .tela-perfil .pf-numeros, .tela-inicio .lc-pino { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 /* ===================== Base das telas ===================== */
 body.lc09 {
   --fundo: var(--lc-fundo); --cartao: var(--lc-cartao); --texto: var(--lc-texto); --texto-suave: var(--lc-suave); --borda: var(--lc-linha);
@@ -330,8 +334,8 @@ html.fonte-extra .tela-mural .lc-topo { gap: .3rem; }
 .tela-viagens .vt-nota { margin: .6rem 0 0; font-size: .92rem; color: #d3d4d8; overflow-wrap: anywhere; }
 .tela-viagens .lc-divisa + .vt-nota { margin-top: 0; }
 .tela-viagens .vt-destaque { font-weight: 800; color: #fff; }
-.tela-viagens .vt-dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr)); gap: .65rem; margin-top: 1.25rem; }
-.tela-viagens .vt-dois .lc-botao { padding: .5rem .6rem; }
+.tela-viagens .vt-dois { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.25rem; }
+.tela-viagens .vt-dois .lc-botao { flex: 1 0 min(100%, 8.2rem); width: auto; min-width: min-content; max-width: 100%; padding: .5rem .6rem; }
 .tela-viagens .vt-embaixo { display: flex; justify-content: center; margin: .1rem 0 .4rem; }
 .tela-viagens .vt-proposta { margin-top: 1.1rem; }
 .tela-viagens .lista-botoes { margin-top: 1.1rem; display: grid; gap: .6rem; }
@@ -483,8 +487,8 @@ html.fonte-extra:has(.tela-mensagens) { font-size: 20.8px; }
 .tela-perfil .pf-preferencias li { padding: .3rem .75rem; border-radius: 99px; background: var(--lc-cartao); font-size: .85rem; font-weight: 700; }
 .tela-perfil .pf-lista { list-style: none; margin: 1.3rem 0 0; padding: .3rem min(.9rem, 4.5vw); }
 .tela-perfil .pf-lista li + li { border-top: 1px solid var(--lc-linha); }
-.tela-perfil .pf-linha { display: flex; align-items: center; gap: min(.8rem, 3.6vw); min-height: 3.6rem; padding: .3rem 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 800; text-decoration: none; }
-.tela-perfil .pf-linha .pf-texto { flex: 1; min-width: 0; font-size: min(1em, 5.7vw); overflow-wrap: break-word; }
+.tela-perfil .pf-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem min(.8rem, 3.6vw); min-height: 3.6rem; padding: .3rem 0; box-sizing: border-box; font-size: 1.05rem; font-weight: 800; text-decoration: none; }
+.tela-perfil .pf-linha .pf-texto { flex: 1 0 auto; width: min-content; max-width: 100%; font-size: min(1em, 5.7vw); overflow-wrap: break-word; }
 .tela-perfil .pf-linha > .icone { color: var(--lc-suave); font-size: min(1.3rem, 22px); }
 .tela-perfil .pf-azulejo { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px; background: var(--lc-cartao-claro); color: var(--lc-amarelo); font-size: 1.35rem; }
 .tela-perfil .pf-linha .contador-bolinha { position: static; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: min(1.6rem, 34px); height: min(1.6rem, 34px); padding: 0 .3rem; box-sizing: border-box; background: var(--lc-amarelo); color: var(--lc-escuro); font-size: min(.9rem, 19px); font-weight: 800; }
