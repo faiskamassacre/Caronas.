@@ -30,6 +30,7 @@ async function comecar() {
   try {
     if (!eu) eu = await exigirCadastro();
     if (!eu) return;
+    porFoto($('minha-foto'), eu.perfil.foto);
     if (!lugares.length) lugares = await carregarLugares();
     await lerTudo();
     irParaOCartaoPedido();
@@ -37,12 +38,21 @@ async function comecar() {
     console.error(erro);
     mostrarSituacaoDaLista(navigator.onLine ? 'Não consegui carregar suas viagens agora.'
       : 'Sem internet agora. Quando o sinal voltar, suas viagens carregam sozinhas.', true);
-    $('apresentacao').hidden = false;
   }
 }
 $('tentar').addEventListener('click', comecar);
 window.addEventListener('online', function () { if (!$('tentar').hidden) comecar(); });
 comecar();
+
+$('nova').addEventListener('click', async function () {
+  const ir = await mostrarAviso('O que você quer fazer?', '', [
+    { texto: 'Oferecer carona', valor: 'viagem-nova.html', principal: true, icone: 'car' },
+    { texto: 'Publicar pedido', valor: 'pedido-novo.html', icone: 'clipboard-list' },
+    { texto: 'Procurar carona', valor: 'mural.html?tipo=viagens', icone: 'search' },
+    { texto: 'Voltar', valor: false }
+  ]);
+  if (ir) location.href = ir;
+});
 
 // minhas-viagens.html?pedido=ID ou ?recusada=ID (reserva): leva até aquele cartão, uma vez
 let cartaoJaMostrado = false;
@@ -145,10 +155,8 @@ async function lerTudo(doBanco) {
     console.log('coisas:', erro);
   }
 
-  $('vazio').hidden = mostrarSecoes() > 0;
-  // Primeiro o que espera resposta e as confirmadas; a foto vem depois (ou no topo, se não houver)
-  $('primeiro').hidden = $('secao-responder').hidden && $('secao-aceitas').hidden;
-  $('apresentacao').hidden = false;
+  $('apresentacao').hidden = mostrarSecoes() > 0;
+  $('para-avaliar').hidden = false;   // o Histórico fica sempre à mão
   mostrarSituacaoDaLista('');
 }
 
@@ -217,8 +225,8 @@ async function conferirNotas() {
       return r.viagem.motorista === eu.usuario.id ? r.passageiro : r.viagem.motorista;
     }), true));
     reservasNaTela.forEach(function (r) {
-      const legenda = document.querySelector('#reserva-' + r.id + ' .cartao-pessoa small');
-      if (legenda) legenda.textContent = legendaDaReserva(r, r.viagem.motorista === eu.usuario.id, grupoDaReserva(r, new Date()));
+      const legenda = document.querySelector('#reserva-' + r.id + ' .lc-pessoa small');
+      if (legenda) porLegenda(legenda, r, r.viagem.motorista === eu.usuario.id);
     });
   } catch (erro) { console.log(erro); }   // a lista de antes continua, e o banco recusa nota repetida
 }
@@ -283,60 +291,109 @@ function textoDoEmbarque(v, trecho) {
 
 // ---------- Cartão de reserva ----------
 
-function legendaDaReserva(r, souMotorista, grupo) {
+function porLegenda(onde, r, souMotorista) {
   const outra = souMotorista ? r.passageiro_perfil : r.viagem.perfil;
-  return (souMotorista ? 'Passageiro na sua viagem' : 'Motorista') +
-    (grupo === 'responder' || grupo === 'esperando' ? ' · ' + textoDaPessoa(niveis[outra && outra.id]) : '');
+  porNota(onde, niveis[outra && outra.id], true);
+  if (souMotorista) onde.append(' · Passageiro');
+}
+
+// Rota à esquerda; hora e dia à direita. Vale para reservas, viagens e pedidos.
+function rotaEQuando(rota, hora, dia) {
+  const linha = document.createElement('div');
+  linha.className = 'lc-linha';
+  const lado = document.createElement('div');
+  lado.className = 'lc-lado';
+  texto(lado, 'lc-hora', hora);
+  texto(lado, '', dia);
+  linha.append(blocoDaRota(nomeDoLugar(rota.origem), nomeDoLugar(rota.destino)), lado);
+  return linha;
+}
+function divisa() {
+  const hr = document.createElement('hr');
+  hr.className = 'lc-divisa';
+  return hr;
+}
+// "2 vagas × R$ 12" e "Total de R$ 24". Zero combinado é "Sem rateio"; sem valor, "A combinar"
+function contaDaReserva(r) {
+  const linha = document.createElement('p');
+  linha.className = 'vt-conta';
+  const conta = document.createElement('span');
+  const total = document.createElement('strong');
+  const temValor = Number(r.valor_proposto) > 0;
+  conta.textContent = textoDasVagas(r.vagas) + (temValor ? ' × ' + rateioCurto(r.valor_proposto) : '');
+  total.textContent = temValor ? 'Total de ' + rateioCurto(totalDoRateio(r.valor_proposto, r.vagas)) : rateioCurto(r.valor_proposto);
+  linha.append(conta, total);
+  return linha;
+}
+function doisBotoes(pai) {
+  const caixa = document.createElement('div');
+  caixa.className = 'vt-dois';
+  pai.appendChild(caixa);
+  return caixa;
+}
+// O que fica embaixo do cartão, separado das ações principais
+function embaixo(li) {
+  const caixa = document.createElement('div');
+  caixa.className = 'vt-embaixo';
+  li.appendChild(caixa);
+  return caixa;
 }
 
 function cartaoReserva(r, souMotorista, grupo) {
   const v = r.viagem;
   const outra = souMotorista ? r.passageiro_perfil : v.perfil;
-  const li = cartaoComPessoa(outra, legendaDaReserva(r, souMotorista, grupo));
+  if (grupo === 'avaliar') return linhaParaAvaliar(r, outra);
+  const li = document.createElement('li');
   li.id = 'reserva-' + r.id;
+  const cartao = document.createElement('div');
+  cartao.className = 'lc-cartao';
+  li.appendChild(cartao);
 
-  texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
+  cartao.appendChild(rotaEQuando(v, new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), diaDaSemanaCurto(v.data_hora)));
   // Quem não vai na viagem inteira: mostra onde embarca e onde desce
   const trecho = trechoDaReserva(r);
   if (trecho.parcial) {
-    texto(li, 'cartao-parada destaque-parada', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
+    texto(cartao, 'vt-nota vt-destaque', (souMotorista ? 'Trecho do passageiro: ' : 'Seu trecho: ') +
       nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino));
   }
-  texto(li, 'cartao-info', diaEHora(v.data_hora) + ' · ' + textoDasVagas(r.vagas));
-  if (r.situacao === 'aceita') {
-    texto(li, 'cartao-info', textoDoEmbarque(v, trecho));
-    if (v.veiculo) texto(li, 'cartao-info', textoVeiculo(v.veiculo));
+  if (r.situacao === 'aceita' && trecho.embarcaNoCaminho) texto(cartao, 'vt-nota', textoDoEmbarque(v, trecho));
+
+  if (outra) {
+    cartao.appendChild(divisa());
+    const pessoa = document.createElement('a');
+    pessoa.className = 'lc-pessoa';
+    pessoa.href = 'perfil.html?id=' + outra.id;
+    pessoa.innerHTML = '<img alt="" width="50" height="50"><span><strong></strong><small></small></span>';
+    porFoto(pessoa.querySelector('img'), outra.foto);
+    pessoa.querySelector('strong').textContent = outra.nome;
+    porLegenda(pessoa.querySelector('small'), r, souMotorista);
+    cartao.appendChild(pessoa);
   }
-  if (r.observacoes) texto(li, 'cartao-obs', '“' + r.observacoes + '”');
+  cartao.appendChild(divisa());
+  cartao.appendChild(contaDaReserva(r));
+  if (r.observacoes) texto(cartao, 'vt-nota', '“' + r.observacoes + '”');
+  if (r.situacao === 'contraproposta') {
+    texto(cartao, 'vt-nota', (grupo === 'responder' ? primeiroNome(outra) + ' fez' : 'Você fez') + ' uma contraproposta.');
+  }
 
-  const valor = textoDoValor(r.valor_proposto, r.vagas);
-  const quemPropos = r.proposto_por === 'motorista' ? (souMotorista ? 'Você' : 'O motorista') : (souMotorista ? 'O passageiro' : 'Você');
-  if (r.situacao === 'aceita' || r.situacao === 'nao_apareceu') texto(li, 'cartao-preco', 'Combinado: ' + valor);
-  else if (r.situacao === 'contraproposta') texto(li, 'cartao-preco', 'Contraproposta: ' + valor + ' (' + quemPropos.toLowerCase() + ')');
-  else texto(li, 'cartao-preco', quemPropos + (quemPropos === 'Você' ? ' propôs: ' : ' propõe: ') + valor);
+  if (grupo === 'esperando') texto(cartao, 'vt-nota', 'Esperando ' + primeiroNome(outra) + ' responder.');
+  if (grupo === 'passadas') {
+    texto(cartao, 'vt-nota vt-destaque', situacaoPassada(r));
+    const recado = !minhasNotas[r.id] && textoDoPrazo(r);
+    if (recado) texto(cartao, 'vt-nota prazo-da-avaliacao', recado);
+  }
 
-  if (grupo === 'esperando') texto(li, 'cartao-situacao', 'Esperando ' + primeiroNome(outra) + ' responder.');
-  if (grupo === 'passadas') texto(li, 'cartao-situacao', situacaoPassada(r));
-  if (grupo === 'avaliar') texto(li, 'cartao-situacao', 'Viagem concluída ✅');
-  const recado = (grupo === 'passadas' || grupo === 'avaliar') && !minhasNotas[r.id] && textoDoPrazo(r);
-  if (recado) texto(li, 'cartao-info prazo-da-avaliacao', recado);
-
-  // Botões
-  if (grupo === 'responder') li.appendChild(botoesDeResposta(r));
+  if (grupo === 'responder') botoesDeResposta(r, li, cartao);
 
   if (grupo === 'aceitas') {
-    const caixa = caixaDeBotoes(li);
-    caixa.appendChild(botao(['message-circle', 'Conversar no app'], 'botao-ok', function () { location.href = 'conversa.html?reserva=' + r.id; }));
-    caixa.appendChild(botao(['phone', 'Conversar no WhatsApp'], 'botao-ok botao-whatsapp', function () { conversar(r, outra, souMotorista); }));
-    // Onde o passageiro embarca
-    const gps = botaoDoGps(trecho.origem, lugares, trecho.embarcaNoCaminho ? null : v.ponto_encontro, 'botao-secundario botao-gps');
-    if (gps) caixa.appendChild(gps);
-    caixa.appendChild(botao('Cancelar reserva', 'botao-perigo', function () { cancelarReserva(r, true); }));
-    li.appendChild(caixaDeSeguranca(r, souMotorista, outra));
+    const dois = doisBotoes(cartao);
+    dois.appendChild(botao(['shield', 'Segurança'], 'lc-botao lc-contornado', function () { abrirSeguranca(r, souMotorista, outra); }));
+    dois.appendChild(botao(['message-circle', 'Conversar'], 'lc-botao lc-amarelo', function () { location.href = 'conversas.html?reserva=' + r.id; }));
+    embaixo(li).appendChild(botao(['circle-x', 'Cancelar reserva'], 'lc-texto', function () { cancelarReserva(r, true); }));
   }
 
   if (grupo === 'esperando') {
-    caixaDeBotoes(li).appendChild(botao(souMotorista ? 'Retirar oferta' : 'Desistir do pedido', 'botao-perigo',
+    embaixo(li).appendChild(botao(['circle-x', souMotorista ? 'Retirar oferta' : 'Desistir do pedido'], 'lc-texto',
       function () { cancelarReserva(r, false); }));
   }
 
@@ -347,35 +404,41 @@ function cartaoReserva(r, souMotorista, grupo) {
     outraCarona.href = 'mural.html?tipo=viagens&origem=' + trecho.origem + '&destino=' + trecho.destino +
       '&data=' + dataLocal(new Date(v.data_hora));
     comIcone(outraCarona, 'search', 'Procurar outra carona');
-    caixaDeBotoes(li).appendChild(outraCarona);
+    caixaDeBotoes(cartao).appendChild(outraCarona);
   }
 
-  if (grupo === 'avaliar') li.appendChild(formularioDeEstrelas(r, outra, souMotorista));
-
-  // Conversa de viagens que já passaram: só para ler
-  if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
-    const ver = document.createElement('a');
-    ver.className = 'link-botao';
-    ver.href = 'conversa.html?reserva=' + r.id;
-    comIcone(ver, 'message-circle', 'Ver a conversa');
-    li.appendChild(ver);
-  }
-
-  // Durante a viagem (até 24 horas depois da saída) a segurança continua à mão
-  if (grupo === 'passadas' && r.situacao === 'aceita' && !v.cancelada_em &&
-      new Date() <= new Date(new Date(v.data_hora).getTime() + 24 * 3600000)) {
-    li.appendChild(caixaDeSeguranca(r, souMotorista, outra));
-  }
-
-  if ((grupo === 'passadas' || grupo === 'avaliar') && r.situacao === 'aceita') {
+  if (grupo === 'passadas' && r.situacao === 'aceita') {
     const saida = new Date(v.data_hora);
-    const limite = new Date(saida.getTime() + 24 * 3600000);
-    if (new Date() >= saida && new Date() <= limite) {
-      caixaDeBotoes(li).appendChild(botao(
-        (souMotorista ? primeiroNome(outra) : 'O motorista') + ' não apareceu', 'botao-perigo',
+    // Durante a viagem (até 24 horas depois da saída) a segurança continua à mão
+    const recente = new Date() <= new Date(saida.getTime() + 24 * 3600000);
+    const caixa = recente && !v.cancelada_em ? doisBotoes(cartao) : null;
+    if (caixa) caixa.appendChild(botao(['shield', 'Segurança'], 'lc-botao lc-contornado', function () { abrirSeguranca(r, souMotorista, outra); }));
+    // Conversa de viagens que já passaram: só para ler
+    const ver = document.createElement('a');
+    ver.className = caixa ? 'lc-botao lc-contornado' : 'lc-texto';
+    ver.href = 'conversas.html?reserva=' + r.id;
+    comIcone(ver, 'message-circle', caixa ? 'Conversa' : 'Ver a conversa');
+    (caixa || cartao).appendChild(ver);
+    if (recente && new Date() >= saida) {
+      embaixo(li).appendChild(botao(['user-x', (souMotorista ? primeiroNome(outra) : 'O motorista') + ' não apareceu'], 'lc-texto',
         function () { naoApareceu(r, outra); }));
     }
   }
+  return li;
+}
+
+// "Para avaliar": a linha abre o Histórico com o painel da nota daquela reserva
+function linhaParaAvaliar(r, outra) {
+  const li = document.createElement('li');
+  li.id = 'reserva-' + r.id;
+  const trecho = trechoDaReserva(r);
+  const a = document.createElement('a');
+  a.className = 'vt-atalho';
+  a.href = 'historico-viagens.html?avaliar=' + r.id;
+  a.innerHTML = '<span class="vt-bola vt-estrela">' + icone('estrela-cheia') + '</span><span><strong></strong><small></small></span>' + icone('chevron-right');
+  a.querySelector('strong').textContent = nomeDoLugar(trecho.origem) + ' a ' + nomeDoLugar(trecho.destino);
+  a.querySelector('small').textContent = diaEMes(r.viagem.data_hora) + ' · Avaliar ' + primeiroNome(outra);
+  li.appendChild(a);
   return li;
 }
 
@@ -410,27 +473,28 @@ async function emergencia() {
   if (escolha) location.href = 'tel:' + escolha;
 }
 
-function caixaDeSeguranca(r, souMotorista, outra) {
+// Segurança da viagem: ponto e veículo, família, chegada, GPS e emergência
+async function abrirSeguranca(r, souMotorista, outra) {
   const v = r.viagem;
-  const caixa = document.createElement('div');
-  caixa.className = 'seguranca';
-  const titulo = document.createElement('p');
-  titulo.className = 'seguranca-titulo';
-  comIcone(titulo, 'shield-check', 'Segurança');
-  caixa.appendChild(titulo);
-
-  const botoes = document.createElement('div');
-  botoes.className = 'lista-botoes';
-  botoes.appendChild(botao(['users', 'Enviar para minha família'], 'botao-secundario', function () {
-    compartilharNoWhatsApp(textoParaFamilia(r, souMotorista, outra));
-  }));
-  botoes.appendChild(botao(['circle-check', 'Cheguei bem'], 'botao-secundario', function () {
-    const chegada = souMotorista ? v.destino : trechoDaReserva(r).destino;
-    compartilharNoWhatsApp('Cheguei bem em ' + nomeDoLugar(chegada) + '! ✅\n(Viagem pelo Lite Caronas)');
-  }));
-  botoes.appendChild(botao(['siren', 'Emergência: 190 ou 192'], 'botao-perigo botao-emergencia', emergencia));
-  caixa.appendChild(botoes);
-  return caixa;
+  const trecho = trechoDaReserva(r);
+  // Onde o passageiro embarca
+  const gps = botaoDoGps(trecho.origem, lugares, trecho.embarcaNoCaminho ? null : v.ponto_encontro);
+  const escolha = await mostrarAviso('Segurança', [
+    textoDoEmbarque(v, trecho) + '.',
+    v.veiculo ? 'Veículo: ' + nomeDoVeiculo(v.veiculo) + '.' : null
+  ].filter(Boolean).map(function (t) { return t.replace('..', '.'); }), [
+    { texto: 'Enviar para minha família', valor: 'familia', principal: true, icone: 'users' },
+    { texto: 'Cheguei bem', valor: 'cheguei', icone: 'circle-check' },
+    gps && { texto: 'Abrir no GPS', valor: 'gps', icone: 'navigation' },
+    { texto: 'Emergência: 190 ou 192', valor: 'emergencia', icone: 'siren', perigo: true },
+    { texto: 'Voltar', valor: false }
+  ].filter(Boolean));
+  if (escolha === 'familia') compartilharNoWhatsApp(textoParaFamilia(r, souMotorista, outra));
+  if (escolha === 'cheguei') {
+    compartilharNoWhatsApp('Cheguei bem em ' + nomeDoLugar(souMotorista ? v.destino : trecho.destino) + '! ✅\n(Viagem pelo Lite Caronas)');
+  }
+  if (escolha === 'gps') window.open(gps.href, '_blank', 'noopener');
+  if (escolha === 'emergencia') emergencia();
 }
 
 function situacaoPassada(r) {
@@ -523,20 +587,22 @@ function formularioDeEstrelas(r, outra, souMotorista, enviarNota) {
 
 function cartaoMinhaViagem(v, passageiros) {
   const li = document.createElement('li');
-  li.className = 'cartao';
-  texto(li, 'cartao-rota', nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino));
-  if (v.paradas && v.paradas.length) texto(li, 'cartao-parada', 'Passa por: ' + v.paradas.map(nomeDoLugar).join(', '));
-  texto(li, 'cartao-info', diaEHora(v.data_hora));
-  texto(li, 'cartao-info', (v.vagas_total - v.vagas_livres) + ' de ' + v.vagas_total + ' vagas ocupadas');
-  texto(li, 'cartao-info', 'Passageiros: ' + (passageiros.length
-    ? passageiros.map(function (r) { 
+  const cartao = document.createElement('div');
+  cartao.className = 'lc-cartao';
+  li.appendChild(cartao);
+  cartao.appendChild(rotaEQuando(v, new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), diaDaSemanaCurto(v.data_hora)));
+  if (v.paradas && v.paradas.length) texto(cartao, 'vt-nota', 'Passa por: ' + v.paradas.map(nomeDoLugar).join(', '));
+  cartao.appendChild(divisa());
+  texto(cartao, 'vt-nota', (v.vagas_total - v.vagas_livres) + ' de ' + v.vagas_total + ' vagas ocupadas · ' + rateioPorVaga(v.preco_vaga));
+  texto(cartao, 'vt-nota', 'Passageiros: ' + (passageiros.length
+    ? passageiros.map(function (r) {
         const t = trechoDaReserva(r);
         return (r.passageiro_perfil ? r.passageiro_perfil.nome : '?') + ' (' + r.vagas + ')' +
           (t.parcial ? ' de ' + nomeDoLugar(t.origem) + ' até ' + nomeDoLugar(t.destino) : '');
       }).join(', ')
     : 'nenhum ainda'));
 
-  const caixa = caixaDeBotoes(li);
+  const caixa = caixaDeBotoes(cartao);
   const ver = document.createElement('a');
   ver.className = 'botao-secundario botao-link';
   ver.href = 'mural.html?tipo=pedidos&origem=' + v.origem + '&destino=' + v.destino + '&data=' + dataLocal(new Date(v.data_hora));
@@ -550,7 +616,7 @@ function cartaoMinhaViagem(v, passageiros) {
   caixa.appendChild(botao(['share-2', 'Compartilhar minha viagem'], 'botao-secundario', function () {
     compartilharViagem(v.id, nomeDoLugar(v.origem) + ' → ' + nomeDoLugar(v.destino), v.data_hora);
   }));
-  caixa.appendChild(botao('Cancelar viagem', 'botao-perigo', function () { cancelarViagem(v, passageiros.length); }));
+  embaixo(li).appendChild(botao(['circle-x', 'Cancelar viagem'], 'lc-texto', function () { cancelarViagem(v, passageiros.length); }));
   return li;
 }
 
@@ -559,33 +625,38 @@ function cartaoMinhaViagem(v, passageiros) {
 function cartaoPedido(p) {
   const li = document.createElement('li');
   li.id = 'pedido-' + p.id;
-  li.className = 'cartao';
-  texto(li, 'cartao-rota', nomeDoLugar(p.origem) + ' → ' + nomeDoLugar(p.destino));
-  texto(li, 'cartao-info', new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }) +
-    ' · ' + textoDasVagas(p.vagas));
-  texto(li, 'cartao-preco', (p.valor_oferecido != null ? 'Ofereço ' : '') + textoDoValor(p.valor_oferecido, p.vagas));
-  texto(li, 'cartao-situacao', 'Esperando ofertas dos motoristas.');
-  const caixa = caixaDeBotoes(li);
+  const cartao = document.createElement('div');
+  cartao.className = 'lc-cartao';
+  li.appendChild(cartao);
+  cartao.appendChild(rotaEQuando(p, diaEMes(p.data + 'T12:00'), maiuscula(new Date(p.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' }))));
+  cartao.appendChild(divisa());
+  cartao.appendChild(contaDaReserva({ vagas: p.vagas, valor_proposto: p.valor_oferecido }));
+  texto(cartao, 'vt-nota', 'Esperando ofertas dos motoristas.');
+  const caixa = caixaDeBotoes(cartao);
   const procurar = document.createElement('a');
   procurar.className = 'botao-secundario botao-link';
   procurar.href = 'mural.html?tipo=viagens&origem=' + p.origem + '&destino=' + p.destino + '&data=' + p.data;
-  procurar.textContent = 'Procurar viagens';
+  comIcone(procurar, 'search', 'Procurar viagens');
   caixa.appendChild(procurar);
-  caixa.appendChild(botao('Cancelar pedido', 'botao-perigo', function () { cancelarPedido(p); }));
+  embaixo(li).appendChild(botao(['circle-x', 'Cancelar pedido'], 'lc-texto', function () { cancelarPedido(p); }));
   return li;
 }
 
 // ---------- Aceitar, recusar, contraproposta ----------
 
-function botoesDeResposta(r) {
-  const caixa = document.createElement('div');
-  caixa.className = 'lista-botoes botoes-resposta';
-  const aceitar = botao('Aceitar', 'botao-ok', function () { confirmarAceite(r); });
-  caixa.appendChild(aceitar);
+// Recusar e Aceitar lado a lado no cartão; "Propor outro valor" embaixo dele
+function botoesDeResposta(r, li, cartao) {
+  const dois = doisBotoes(cartao);
+  const recusar = botao('Recusar', 'lc-botao lc-contornado', async function () {
+    const certeza = await mostrarAviso('Recusar?', 'A outra pessoa vai ver que você recusou.',
+      [{ texto: 'Sim, recusar', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
+    if (certeza) responder(r, 'recusar');
+  });
+  dois.append(recusar, botao('Aceitar', 'lc-botao lc-amarelo', function () { confirmarAceite(r); }));
 
   if (r.contrapropostas_feitas < 1) {
     const form = document.createElement('form');
-    form.className = 'formulario';
+    form.className = 'formulario vt-proposta';
     form.hidden = true;
     const rotulo = document.createElement('label');
     rotulo.className = 'campo';
@@ -617,25 +688,18 @@ function botoesDeResposta(r) {
       if (valor === null || Number.isNaN(valor)) { mostrarAviso('Falta o valor', 'Escreva o novo valor por vaga.'); return; }
       responder(r, 'contraproposta', valor);
     });
-    const contra = botao('Contraproposta', 'botao-secundario', function () { editar(true); campo.focus(); });
+    const contra = botao(['coins', 'Propor outro valor'], 'lc-texto', function () { editar(true); campo.focus(); });
+    const caixa = embaixo(li);
     // Enquanto escreve outro valor, some o "Aceitar", que vale para o valor antigo, e o "Recusar"
     const editar = function (sim) {
       form.hidden = !sim;
-      [aceitar, contra, recusar].forEach(function (b) { b.hidden = sim; });
+      dois.hidden = caixa.hidden = sim;
       campo.value = valorNoCampo(r.valor_proposto);
       mostrarTotal();
     };
     caixa.appendChild(contra);
-    caixa.appendChild(form);
+    cartao.appendChild(form);
   }
-
-  const recusar = botao('Recusar', 'botao-perigo', async function () {
-    const certeza = await mostrarAviso('Recusar?', 'A outra pessoa vai ver que você recusou.',
-      [{ texto: 'Sim, recusar', valor: true, principal: true }, { texto: 'Voltar', valor: false }]);
-    if (certeza) responder(r, 'recusar');
-  });
-  caixa.appendChild(recusar);
-  return caixa;
 }
 
 // Aceitar um valor sempre passa por aqui: trecho, vagas, valor por vaga e total
@@ -647,7 +711,7 @@ async function confirmarAceite(r) {
     textoDasVagas(r.vagas) + (semValor ? '' : ' × ' + dinheiro(r.valor_proposto) + ' por vaga'),
     { forte: semValor ? 'Valor a combinar entre vocês' : 'Total do rateio de ' + dinheiro(totalDoRateio(r.valor_proposto, r.vagas)) }
   ], [{ texto: 'Voltar', valor: false }, { texto: 'Confirmar carona', valor: true, principal: true }]);
-  if (certeza) await chamar(function () { return aceitarNoBanco(r, trecho); }, null, 'Reserva confirmada! Agora vocês podem conversar pelo app ou pelo WhatsApp.');
+  if (certeza) await chamar(function () { return aceitarNoBanco(r, trecho); }, null, 'Reserva confirmada! Agora vocês podem conversar pelo app.');
 }
 
 // O banco só aceita se a proposta ainda for a que estava na tela
@@ -742,26 +806,4 @@ async function cancelarPedido(p) {
     await mostrarErro(erro);
   }
   carregar();
-}
-
-// ---------- WhatsApp ----------
-
-async function conversar(r, outra, souMotorista) {
-  try {
-    const { data, error } = await banco.rpc('telefone_de', { outra: outra.id });
-    if (error) throw error;
-    if (!data) { mostrarAviso('Sem telefone', 'Essa pessoa ainda não cadastrou o WhatsApp.'); return; }
-    const v = r.viagem;
-    const meuNome = eu.perfil.nome.split(' ')[0];
-    const trecho = trechoDaReserva(r);
-    const rota = nomeDoLugar(trecho.origem) + ' → ' + nomeDoLugar(trecho.destino);
-    const mensagem = 'Oi, ' + primeiroNome(outra) + '! Aqui é ' + meuNome + ', do Lite Caronas. ' +
-      (souMotorista ? 'Aceitei sua reserva: ' : 'Minha reserva está confirmada: ') + rota + ', ' + quandoPorExtenso(v.data_hora) +
-      (trecho.embarcaNoCaminho
-        ? ' (saída de ' + nomeDoLugar(v.origem) + '). Vamos combinar o ponto e a hora em ' + nomeDoLugar(trecho.origem) + '?'
-        : '. Ponto de encontro: ' + (v.ponto_encontro || 'a combinar') + '.');
-    abrirWhatsApp(data, mensagem);
-  } catch (erro) {
-    mostrarErro(erro);
-  }
 }

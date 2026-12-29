@@ -4,41 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Detalhes da viagem · Lite Caronas</title>
-  <meta name="theme-color" content="#111111">
+  <meta name="theme-color" content="#101113">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="telas-lc09.css">
 </head>
-<body>
-  <header class="topo topo-com-voltar">
-    <a class="voltar" href="javascript:history.back()" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
+<body class="tela-viva lc09 tela-viagem">
+  <header class="lc-topo lc-topo-centro">
+    <a class="lc-icone-botao" href="javascript:history.back()" aria-label="Voltar"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></a>
     <h1>Detalhes da viagem</h1>
+    <button type="button" id="compartilhar" class="lc-icone-botao" aria-label="Compartilhar viagem" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#share-2"></use></svg></button>
   </header>
 
-  <main class="pagina">
+  <main class="lc-coluna">
     <p id="carregando" class="destaque" role="status">Carregando...</p>
 
     <a id="procurar-outra" class="botao-secundario botao-link" href="mural.html?tipo=viagens" hidden>Procurar outra viagem</a>
 
     <section id="conteudo" hidden>
-      <a id="pessoa" class="cartao-perfil cartao-pessoa-grande">
-        <img id="foto" class="foto-grande" src="icons/sem-foto.svg" alt="" width="120" height="120">
-        <h2 id="nome"></h2>
-        <p class="nota" id="nota">&nbsp;</p>
-        <p class="miudo">Toque para ver o perfil</p>
+      <div class="lc-linha vg-rota">
+        <div id="rota"></div>
+        <div class="lc-lado"><p id="hora" class="lc-hora"></p><p id="dia"></p></div>
+      </div>
+
+      <div class="lc-cartao vg-numeros">
+        <p>Disponíveis <strong id="vagas-livres"></strong></p>
+        <p>Rateio por vaga <strong id="rateio"></strong></p>
+      </div>
+
+      <a id="pessoa" class="lc-pessoa vg-pessoa">
+        <img id="foto" src="icons/sem-foto.svg" alt="" width="48" height="48">
+        <span><strong id="nome"></strong><small id="nota">&nbsp;</small></span>
+        <span class="lc-texto lc-dourado vg-ver">Ver perfil <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg></span>
       </a>
 
-      <dl id="detalhes" class="resumo-lista"></dl>
+      <dl class="vg-dados">
+        <div class="vg-veiculo"><dt><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#car"></use></svg>Veículo</dt><dd id="veiculo"></dd></div>
+        <div class="vg-ponto"><dt><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#map-pin"></use></svg>Ponto de encontro</dt><dd><strong id="ponto"></strong><span id="ponto-resto"></span></dd></div>
+      </dl>
 
-      <p id="minha-reserva" class="aviso-faixa" hidden></p>
-      <button id="pedir-vaga" class="botao-ok">Pedir vaga</button>
-      <button id="compartilhar" class="botao-secundario" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#share-2"></use></svg> Compartilhar viagem</button>
-      <button id="denunciar" class="botao-link-simples" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg> Denunciar esta viagem</button>
+      <!-- Caminho, carga, observações, tempo e GPS. Já vem aberto quando traz algo que muda a decisão -->
+      <details id="mais" class="vg-mais">
+        <summary><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#info"></use></svg>Mais informações<svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-down"></use></svg></summary>
+        <dl id="detalhes" class="resumo-lista"></dl>
+      </details>
+      <button id="denunciar" type="button" class="lc-texto" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#flag"></use></svg>Denunciar esta viagem</button>
+
+      <div class="vg-pe">
+        <p id="depende"></p>
+        <p id="minha-reserva" hidden></p>
+        <button id="pedir-vaga" type="button" class="lc-botao lc-amarelo">Pedir vaga</button>
+      </div>
     </section>
 
     <!-- Formulário de pedir vaga -->
     <form id="formulario" class="formulario" hidden novalidate>
-      <h2 class="titulo-secao">Pedir vaga</h2>
+      <h2 class="vg-form-titulo">Pedir vaga</h2>
       <!-- Só aparece quando a viagem passa por outros lugares -->
       <div id="caixa-trecho" class="formulario" hidden>
         <label class="campo">
@@ -75,13 +97,13 @@
     </form>
 
     <!-- O pedido já existia (por exemplo, a resposta do primeiro envio se perdeu) -->
-    <section id="ja-enviado" class="cartao-perfil" hidden>
+    <section id="ja-enviado" class="lc-cartao vg-pronto" hidden>
       <h2>Seu pedido já foi enviado</h2>
       <p id="ja-enviado-texto"></p>
       <a class="botao-ok botao-link" href="minhas-viagens.html">Ver em Minhas viagens</a>
     </section>
 
-    <section id="enviado" class="cartao-perfil" hidden>
+    <section id="enviado" class="lc-cartao vg-pronto" hidden>
       <p class="icone-grande icone-sucesso" aria-hidden="true"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#circle-check-big"></use></svg></p>
       <h2>Pedido enviado!</h2>
       <p>O motorista vai aceitar, recusar ou fazer uma contraproposta. Acompanhe em Minhas viagens.</p>

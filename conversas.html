@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Conversas - Lite Caronas</title>
   <meta name="theme-color" content="#0A0A0C">
   <link rel="manifest" href="manifest.webmanifest">
@@ -1191,36 +1191,17 @@
     // Antes de a tela ser desenhada: o endereço já diz se é para abrir uma conversa
     if (/[?&]reserva=[1-9]/.test(location.search)) document.documentElement.classList.add('abrindo-conversa');
   </script>
+  <link rel="stylesheet" href="telas-lc09.css">
 </head>
-<body class="tela-viva">
+<body class="tela-viva lc09 tela-mensagens">
   <!-- ==========================================================
        TELA 1: LISTA DE CONVERSAS
        ========================================================== -->
   <div class="tela-lista" id="tela-lista">
-    <div class="hero-brilho-bg" aria-hidden="true">
-      <svg viewBox="0 0 420 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMin slice">
-        <defs>
-          <radialGradient id="brilhoTopoDir" cx="84%" cy="16%" r="54%">
-            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0.22"/>
-            <stop offset="48%" stop-color="#C88E1A" stop-opacity="0.07"/>
-            <stop offset="100%" stop-color="#0A0A0C" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="curvaLuz" x1="210" y1="0" x2="420" y2="165" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FFD23F" stop-opacity="0"/>
-            <stop offset="52%" stop-color="#FFD23F" stop-opacity="0.34"/>
-            <stop offset="100%" stop-color="#FFD23F" stop-opacity="0.14"/>
-          </linearGradient>
-        </defs>
-        <rect width="420" height="220" fill="url(#brilhoTopoDir)"/>
-        <path d="M210 -12 Q272 115 435 154" stroke="url(#curvaLuz)" stroke-width="1.3" fill="none"/>
-        <path d="M250 -10 Q305 88 435 128" stroke="url(#curvaLuz)" stroke-width="26" stroke-opacity="0.12" fill="none"/>
-      </svg>
-    </div>
-
-    <main class="lista-container">
-      <header class="cabecalho-conversas">
-        <h1>Conversas</h1>
-        <p>Com quem vai viajar com você</p>
+    <main class="lista-container lc-coluna">
+      <header class="lc-topo">
+        <a class="lc-eu" href="perfil.html" aria-label="Meu perfil"><img id="minha-foto" src="icons/sem-foto.svg" alt="" width="40" height="40"></a>
+        <h1>Mensagens</h1>
       </header>
 
       <div class="busca-wrap">
@@ -1230,7 +1211,7 @@
             <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
           </svg>
         </span>
-        <input type="search" id="input-busca" class="busca-input" placeholder="Buscar conversas..." autocomplete="off" aria-label="Buscar conversas">
+        <input type="search" id="input-busca" class="busca-input" placeholder="Buscar conversa" autocomplete="off" aria-label="Buscar conversa">
         <button type="button" id="btn-limpar-busca" class="btn-limpar-busca oculto" aria-label="Limpar busca">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1239,6 +1220,7 @@
         </button>
       </div>
 
+      <h2 class="vt-titulo">Conversas</h2>
       <p class="carregando-lista" id="carregando" role="status">Carregando...</p>
       <p class="lista-parada" id="lista-parada" role="status" hidden>Não consegui atualizar. Pode haver mensagem mais nova.
         <button type="button" class="chip-rapido" id="tentar-lista">Tentar de novo</button></p>
@@ -1249,6 +1231,7 @@
         <h3>Nenhuma conversa encontrada</h3>
         <p id="estado-vazio-texto">Tente buscar por outro nome, cidade ou trecho da viagem.</p>
       </div>
+      <p class="ms-cadeado"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#lock"></use></svg><span>A conversa fica disponível quando a reserva é confirmada.</span></p>
     </main>
 
     <nav id="barra-baixo" data-ativa="conversas"></nav>
@@ -1260,47 +1243,26 @@
   <section class="tela-chat" id="tela-chat" aria-hidden="true" aria-labelledby="chat-nome">
     <header class="chat-topo">
       <div class="chat-topo-inner">
-        <button type="button" class="btn-circulo" id="btn-voltar-lista" aria-label="Voltar para conversas">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6"></path>
-          </svg>
-        </button>
+        <button type="button" class="lc-icone-botao" id="btn-voltar-lista" aria-label="Voltar para conversas"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#arrow-left"></use></svg></button>
 
         <div class="avatar-wrap pequeno" id="chat-avatar-wrap"></div>
 
         <div class="chat-pessoa-info">
           <div class="chat-pessoa-nome" id="chat-nome" role="heading" aria-level="1" tabindex="-1">&nbsp;</div>
-          <div class="chat-pessoa-rota" id="chat-subtitulo">&nbsp;</div>
+          <div class="so-leitor" id="chat-subtitulo"></div>
         </div>
 
-        <button type="button" class="btn-circulo dourado" id="btn-ligar-contato" aria-label="Opções de contato">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.6 19.6 0 0 1-8.6-3.1 19.2 19.2 0 0 1-6-6A19.6 19.6 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path>
-          </svg>
-        </button>
+        <button type="button" class="lc-icone-botao" id="btn-mais-opcoes" aria-label="Mais opções" aria-haspopup="dialog"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#ellipsis"></use></svg></button>
       </div>
     </header>
 
     <div class="chat-banner-wrap">
-      <div class="chat-banner-viagem">
-        <div class="banner-linha-1">
-          <div class="banner-rota-titulo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12l1.6-4.6A2 2 0 0 1 8.5 6h7a2 2 0 0 1 1.9 1.4L19 12"></path>
-              <rect x="3.5" y="12" width="17" height="5.5" rx="2"></rect>
-            </svg>
-            <span id="banner-titulo">Carona hoje · Origem → Destino</span>
-          </div>
-          <span class="badge-status" id="banner-status">Confirmada</span>
-        </div>
-        <div class="banner-linha-2">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
-            <line x1="2" y1="10" x2="22" y2="10"></line>
-          </svg>
-          <span id="banner-pagamento">Valor: R$ 15,00 · Pagamento direto entre motorista e passageiro</span>
-        </div>
-      </div>
+      <!-- Cartão da viagem: o toque abre os detalhes dela -->
+      <button type="button" class="chat-banner-viagem lc-cartao" id="cartao-da-viagem">
+        <span class="lc-linha"><span id="cartao-rota" class="lc-rota"></span>
+        <span class="lc-lado"><span class="lc-hora" id="cartao-hora"></span><span id="cartao-dia"></span></span></span>
+        <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-right"></use></svg>
+      </button>
     </div>
 
     <p class="so-leitor" id="abrindo-aviso" role="status"></p>
@@ -1319,36 +1281,10 @@
           <span id="limite-frase"></span> <span aria-hidden="true">Pode enviar de novo em <strong id="limite-relogio"></strong></span>
         </p>
         <p class="so-leitor" id="limite-leitor" role="status"></p>
-        <div class="chips-rapidos" role="group" aria-label="Respostas rápidas">
-          <button type="button" class="chip-rapido" data-rapida="Tô a caminho!">Tô a caminho</button>
-          <button type="button" class="chip-rapido" data-rapida="Cheguei no ponto de encontro.">Cheguei no ponto</button>
-          <button type="button" class="chip-rapido" data-rapida="Vou atrasar uns minutos.">Vou atrasar</button>
-        </div>
-
         <form class="compositor-linha" id="form-enviar" autocomplete="off">
-          <button type="button" class="btn-comp-esq" id="btn-mais-opcoes" aria-label="Mais opções">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-
-          <div class="input-box">
-            <input type="text" id="input-mensagem" class="input-msg" placeholder="Digite uma mensagem..." maxlength="600" aria-label="Digite uma mensagem">
-            <button type="button" class="btn-icone-input" id="btn-foto" aria-label="Enviar foto">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.6-2h4.8L16 7h3a2 2 0 0 1 2 2v9z"></path>
-                <circle cx="12" cy="13.2" r="3.2"></circle>
-              </svg>
-            </button>
-          </div>
-
-          <button type="submit" class="btn-enviar" aria-label="Enviar mensagem">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
+          <button type="button" class="btn-icone-input" id="btn-foto" aria-label="Enviar foto"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#camera"></use></svg></button>
+          <input type="text" id="input-mensagem" class="input-msg" placeholder="Mensagem" maxlength="600" aria-label="Mensagem">
+          <button type="submit" class="btn-enviar" aria-label="Enviar mensagem"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#send"></use></svg></button>
         </form>
         <input type="file" id="input-foto-file" accept="image/*" class="oculto">
         <input type="file" id="input-foto-camera" accept="image/*" capture="environment" class="oculto">
@@ -1370,10 +1306,18 @@
           </svg>
         </button>
       </div>
+      <p class="modal-sub" id="banner-pagamento"></p>
+      <div class="chips-rapidos" role="group" aria-label="Respostas rápidas">
+          <button type="button" class="chip-rapido" data-rapida="Tô a caminho!">Tô a caminho</button>
+          <button type="button" class="chip-rapido" data-rapida="Cheguei no ponto de encontro.">Cheguei no ponto</button>
+          <button type="button" class="chip-rapido" data-rapida="Vou atrasar uns minutos.">Vou atrasar</button>
+        </div>
+
       <div class="lista-acoes-modal">
         <button type="button" class="item-acao-modal" id="acao-ponto-encontro">Enviar ponto de encontro</button>
         <button type="button" class="item-acao-modal" id="acao-enviar-foto-menu">Enviar foto da galeria</button>
         <button type="button" class="item-acao-modal" id="acao-tirar-foto-menu">Tirar foto agora</button>
+        <button type="button" class="item-acao-modal" id="btn-ligar-contato">Ligar ou abrir o WhatsApp</button>
         <button type="button" class="item-acao-modal" id="acao-ver-viagem">Ver viagem</button>
         <a href="#" class="item-acao-modal" id="acao-ver-perfil">Ver perfil da pessoa</a>
       </div>

@@ -9,17 +9,15 @@
   <link rel="icon" href="icons/icone-192.png" type="image/png">
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="mural-black.css">
+  <link rel="stylesheet" href="telas-lc09.css">
 </head>
-<body class="mural-black">
-  <header class="mb-topo">
-    <div class="mb-linha">
-      <a href="./" aria-label="Início"><img src="imagens/logo-lite-linha.svg" width="88" alt="Lite"></a>
-      <a href="avisos.html" aria-label="Notificações"><svg class="icone" aria-hidden="true"><use href="icons/icones.svg#bell"></use></svg></a>
-    </div>
-    <div class="mb-linha">
-      <h1>Mural</h1>
-      <button id="mb-publicar" aria-haspopup="dialog">＋ Publicar</button>
-    </div>
+<body class="mural-black tela-viva lc09 tela-mural">
+  <div class="lc-coluna">
+  <header class="lc-topo">
+    <a class="lc-estrada" href="./" aria-label="Início"><img src="imagens/estrada-lite.svg" width="30" height="15" alt=""></a>
+    <h1>Mural</h1>
+    <button id="mb-publicar" class="lc-botao lc-amarelo" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#plus"></use></svg>Publicar</button>
+    <a class="lc-icone-botao lc-sino" href="avisos.html" aria-label="Notificações" aria-describedby="contador-avisos"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg><span id="contador-avisos" class="contador-bolinha" hidden></span></a>
     <dialog id="mb-opcoes" aria-labelledby="mb-titulo">
       <form method="dialog" class="mb-linha">
         <h2 id="mb-titulo">Publicar</h2>
@@ -31,7 +29,7 @@
     </dialog>
   </header>
 
-  <main class="pagina">
+  <main>
     <!-- Abas: viagens, pedidos de carona e coisas para levar -->
     <nav class="abas" id="abas" aria-label="O que mostrar">
       <a data-tipo="viagens" href="mural.html?tipo=viagens">Viagens</a>
@@ -47,7 +45,7 @@
         <input id="busca" type="search" placeholder="Buscar origem ou destino" autocomplete="off" maxlength="60" enterkeyhint="search">
       </label>
         <button type="button" id="mb-filtros" aria-controls="mb-painel" aria-expanded="false" aria-label="Filtros">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20M7 2v6M17 9v6M8 16v6"/></svg>
+          <svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#filtros"></use></svg>
         </button>
       </div>
       <div id="mb-painel" hidden>
@@ -75,12 +73,17 @@
         </select>
         <small id="ordem-explica"></small>
       </label>
-        <button type="button" id="mb-limpar" class="link-botao">Limpar filtros</button>
+        <button type="button" id="mb-ver" class="lc-botao lc-amarelo">Ver resultado</button>
       </div>
     </form>
-    <div class="mb-linha">
-      <h2 id="titulo">Próximas viagens</h2>
-      <button type="button" id="mb-dia" aria-controls="mb-painel">Todos os dias ⌄</button>
+    <p id="mb-rota" aria-hidden="true" hidden></p>
+    <div class="mb-linha mb-resumo">
+      <button type="button" id="mb-dia" class="lc-texto" aria-controls="mb-painel" aria-expanded="false"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#calendar"></use></svg><span id="mb-dia-texto">Todos os dias</span><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#chevron-down"></use></svg></button>
+      <button type="button" id="mb-limpar" class="lc-texto" hidden>Limpar filtros</button>
+    </div>
+    <div class="lc-titulo" id="mb-cabeca">
+      <h2 id="titulo" tabindex="-1">Próximas viagens</h2>
+      <button type="button" id="mb-avise" class="lc-texto lc-dourado" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg>Me avise</button>
     </div>
     <p id="subtitulo" class="so-leitor"></p>
 
@@ -96,25 +99,20 @@
       <button type="button" id="estado-botao" class="botao-secundario" hidden></button>
     </div>
 
-    <!-- Fim do mural de motoristas: alerta de viagem -->
-    <section id="caixa-alerta" class="caixa-alerta" hidden aria-labelledby="alerta-titulo">
-      <h2 id="alerta-titulo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell"></use></svg> Me avise quando tiver viagem</h2>
-      <p id="alerta-texto" class="nota"></p>
-      <button type="button" id="criar-alerta" class="botao-ok">Me avise</button>
-      <a class="link-botao" href="avisos.html#alertas">Ver meus alertas</a>
+    <!-- Nenhuma viagem na busca: primeiro o "Me avise" -->
+    <section id="caixa-alerta" class="lc-cartao mb-sem-viagem" hidden aria-labelledby="alerta-titulo">
+      <span class="mb-sino" aria-hidden="true"><svg class="icone"><use href="icons/icones.svg#bell"></use></svg></span>
+      <h2 id="alerta-titulo">Nenhuma viagem</h2>
+      <p id="alerta-texto"></p>
+      <button type="button" id="criar-alerta" class="lc-botao lc-amarelo"><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#bell-ring"></use></svg>Me avise</button>
     </section>
-    <a id="publicar-pedido" class="botao-secundario botao-link" href="pedido-novo.html" hidden>
-      Não achei. Publicar meu pedido
-    </a>
+    <a id="publicar-pedido" class="lc-texto mb-fim" href="pedido-novo.html" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#plus"></use></svg>Publicar pedido</a>
     <!-- Fim do mural de coisas -->
-    <a id="publicar-coisa" class="botao-secundario botao-link so-leva-pra-mim" href="coisa-nova.html" hidden>
-      Mandar uma coisa
-    </a>
+    <a id="publicar-coisa" class="lc-texto mb-fim so-leva-pra-mim" href="coisa-nova.html" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#plus"></use></svg>Mandar uma coisa</a>
     <!-- Fim do mural de passageiros -->
-    <a id="publicar-viagem" class="botao-secundario botao-link" href="viagem-nova.html" hidden>
-      Publicar minha viagem
-    </a>
+    <a id="publicar-viagem" class="lc-texto mb-fim" href="viagem-nova.html" hidden><svg class="icone" aria-hidden="true" focusable="false"><use href="icons/icones.svg#plus"></use></svg>Publicar viagem</a>
   </main>
+  </div>
 
   <!-- Barra de baixo -->
   <nav id="barra-baixo" data-ativa="mural"></nav>

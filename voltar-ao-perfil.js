@@ -3,11 +3,13 @@
 // a tela como deixou e o "voltar" do Android não passa duas vezes pelo mesmo lugar. Quem abriu a
 // tela direto (atalho, link) vai para o Perfil, que toma o lugar dela no histórico.
 // Fica separado de comum.js porque Suporte e Idioma não usam aquele arquivo.
-function voltarAoPerfil() {
+// Uma seta com data-tambem="outra-tela.html" também volta para aquela tela, quando foi ela que abriu esta.
+function voltarAoPerfil(tambem) {
   const perfil = new URL('perfil.html', location.href);
   function ehOPerfil(endereco) {
     if (!endereco) return false;
     const e = new URL(endereco);
+    if (tambem && e.pathname === new URL(tambem, location.href).pathname) return true;
     return e.pathname === perfil.pathname && !e.searchParams.get('id');  // com id, é o de outra pessoa
   }
   if (window.navigation && window.navigation.currentEntry) {
@@ -28,5 +30,5 @@ document.addEventListener('click', function (e) {
   const seta = e.target.closest && e.target.closest('a.botao-voltar[href="perfil.html"]');
   if (!seta || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  voltarAoPerfil();
+  voltarAoPerfil(seta.dataset.tambem);
 });

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-painel="1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Opções do teste · Lite Caronas</title>
+  <style>
+    @font-face { font-family: "Figtree"; font-weight: 400; src: url("fontes/figtree-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Figtree"; font-weight: 700; src: url("fontes/figtree-latin-700-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Figtree"; font-weight: 800; src: url("fontes/figtree-latin-800-normal.woff2") format("woff2"); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101113; color: #fff; font: 400 16px/1.45 "Figtree", system-ui, sans-serif; }
+    main { max-width: 36rem; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { font-size: 28px; font-weight: 800; margin: 0 0 6px; }
+    h2 { font-size: 20px; font-weight: 800; margin: 32px 0 12px; }
+    p { margin: 0 0 12px; color: #c9cad0; }
+    ul { list-style: none; margin: 0; padding: 0; background: #242527; border-radius: 20px; overflow: hidden; }
+    li + li { border-top: 1px solid #3a3b3e; }
+    li button { width: 100%; min-height: 52px; padding: 12px 18px; display: flex; align-items: center; gap: 14px; background: none; border: 0; color: #fff; font: 700 16px/1.3 "Figtree", sans-serif; text-align: left; }
+    li b { color: #ffd23f; min-width: 2.6rem; }
+    .botao { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 12px; padding: 10px 18px; border-radius: 99px; border: 1px solid #77787d; background: none; color: #fff; font: 800 16px/1.2 "Figtree", sans-serif; text-decoration: none; }
+    .amarelo { background: #ffd23f; border-color: #ffd23f; color: #111; }
+    :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+    li button:active, .botao:active { opacity: .75; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lite Teste</h1>
+    <p><strong>LC-09.3 · revisão %REVISAO%</strong></p>
+    <p>Tudo aqui é fictício e fica só neste navegador. Este teste não tem ligação com o Lite Caronas de verdade nem com o banco dele.</p>
+    <p>O relógio do teste começa no sábado, 26/12/2026, às 06:42, como no PDF.</p>
+    <button class="botao amarelo" id="continuar">Usar o app</button>
+    <button class="botao" id="zerar">Reiniciar os dados do teste</button>
+
+    <h2>As 13 telas do PDF</h2>
+    <p>Cada linha reinicia os dados e abre a tela na mesma situação do PDF.</p>
+    <ul id="telas"></ul>
+
+    <h2>Situações</h2>
+    <button class="botao" id="ana">Ana manda uma mensagem agora</button>
+    <button class="botao" id="sinal"></button>
+    <button class="botao" id="alertas"></button>
+    <button class="botao" id="sem-viagem">Perfil da Ana sem viagem publicada</button>
+    <button class="botao" id="sem-reserva">Perfil da Ana sem reserva confirmada</button>
+    <button class="botao" id="varias">Perfil da Ana com duas conversas</button>
+    <button class="botao" id="longos">Nomes de lugar compridos em todas as telas</button>
+    <button class="botao" id="sem-fontes">Perfis sem cidade e sem total de viagens, como no app de verdade</button>
+    <button class="botao" id="reservas"></button>
+    <button class="botao" id="login"></button>
+
+    <h2>Sair do teste</h2>
+    <p>Feche esta aba. O app instalado continua como estava, porque mora em outro endereço.</p>
+  </main>
+  <script src="piloto/dados.js"></script>
+  <script src="piloto/simulador.js"></script>
+  <script>
+    const TELAS = [['1A', 'Início', 'index.html'], ['2A', 'Mural', 'mural.html?tipo=viagens&origem=4&destino=5&data=2026-12-26'],
+      ['3A', 'Detalhes da viagem', 'viagem.html?id=101'], ['4A', 'Sem resultados', 'mural.html?tipo=viagens&origem=4&destino=7&data=2026-12-26'],
+      ['5B', 'Viagens · Para responder', 'minhas-viagens.html', 'pdf-responder'], ['6A', 'Viagens · Confirmadas', 'minhas-viagens.html', 'pdf-confirmada'],
+      ['7C', 'Mensagens', 'conversas.html', 'pdf-confirmada'], ['8C', 'Conversa', 'conversas.html?reserva=302', 'pdf-confirmada'],
+      ['9A', 'Meu perfil', 'perfil.html'], ['10B', 'Histórico de viagens', 'historico-viagens.html', 'pdf-confirmada', 'concluidas'],
+      ['11B', 'Avaliar viagem', 'historico-viagens.html?avaliar=304', 'pdf-confirmada'], ['12', 'Notificações', 'avisos.html'],
+      ['13', 'Perfil público', 'perfil.html?id=00000000-0000-4000-8000-000000000002', 'pdf-perfil']];
+    const $ = function (id) { return document.getElementById(id); };
+    function logar() { if (!localStorage.getItem('sb-simulador-auth-token')) LiteTeste.entrar(); }
+    TELAS.forEach(function (t) {
+      const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b');
+      n.textContent = t[0];
+      b.append(n, t[1]);
+      b.onclick = function () { logar(); LiteTeste.reiniciar(t[3]); if (t[4]) sessionStorage.setItem('lite_teste_filtro', t[4]); location.href = t[2]; };
+      li.append(b);
+      $('telas').append(li);
+    });
+    $('continuar').onclick = function () { location.href = 'index.html'; };
+    $('zerar').onclick = function () { logar(); LiteTeste.reiniciar(); pintar(); LiteTeste.recado('Pronto: os dados do teste voltaram ao começo.'); };
+    $('ana').onclick = function () { LiteTeste.recado(LiteTeste.mensagemDaAna() ? 'Ana mandou uma mensagem. Veja o número em Mensagens.' : 'Não há conversa aberta com a Ana. Reinicie os dados do teste.'); };
+    [['sem-viagem', 'ana-sem-viagem'], ['sem-reserva', 'ana-sem-reserva'], ['varias', 'ana-varias']].forEach(function (s) {
+      $(s[0]).onclick = function () { logar(); LiteTeste.reiniciar(s[1]); location.href = 'perfil.html?id=00000000-0000-4000-8000-000000000002'; };
+    });
+    $('longos').onclick = function () { logar(); LiteTeste.reiniciar('pdf-confirmada+nomes-longos'); location.href = 'index.html'; };
+    $('sem-fontes').onclick = function () { logar(); LiteTeste.reiniciar('sem-fontes'); location.href = 'perfil.html'; };
+    function virar(chave) { const ligado = localStorage.getItem(chave) === '1'; localStorage.setItem(chave, ligado ? '' : '1'); pintar(); }
+    $('sinal').onclick = function () { virar('lite_teste_sem_sinal'); };
+    $('alertas').onclick = function () { virar('lite_teste_falha_alertas'); };
+    $('reservas').onclick = function () { virar('lite_teste_falha_reservas'); };
+    $('login').onclick = function () { if (localStorage.getItem('sb-simulador-auth-token')) LiteTeste.sair(); else LiteTeste.entrar(); pintar(); };
+    function pintar() {
+      $('sinal').textContent = localStorage.getItem('lite_teste_sem_sinal') === '1' ? 'Religar a internet do teste' : 'Fazer de conta que caiu a internet';
+      $('alertas').textContent = localStorage.getItem('lite_teste_falha_alertas') === '1' ? 'Consertar os alertas de viagem' : 'Fazer os alertas de viagem falharem';
+      $('reservas').textContent = localStorage.getItem('lite_teste_falha_reservas') === '1' ? 'Consertar as reservas' : 'Fazer a consulta das reservas falhar';
+      $('login').textContent = localStorage.getItem('sb-simulador-auth-token') ? 'Ver o app sem ter entrado' : 'Entrar de novo como Mateus';
+    }
+    pintar();
+  </script>
+</body>
+</html>

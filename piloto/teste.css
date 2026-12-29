@@ -1,0 +1,12 @@
+/* Faixa e recados do Lite Teste. Só vai no pacote de teste. */
+#lite-teste-faixa {
+  position: relative; z-index: 40; flex: none; width: 100%; box-sizing: border-box; height: 30px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #0b0b0c; color: #bfc0c6; font: 700 12px/1 "Figtree", system-ui, sans-serif; white-space: nowrap; overflow: hidden;
+}
+#lite-teste-faixa a { color: #ffd23f; text-decoration: none; padding: 9px 0 9px 24px; }
+#lite-teste-recado {
+  position: fixed; left: 16px; right: 16px; bottom: 96px; z-index: 99999; max-width: 26rem; margin: 0 auto; padding: 14px 18px; border-radius: 16px;
+  background: #fff; color: #111; font: 700 15px/1.35 "Figtree", system-ui, sans-serif; text-align: center; box-shadow: 0 8px 30px #000a;
+}
+/* A conversa e as janelas de tela cheia começam embaixo da faixa: o teste fica sempre marcado */
+.tela-chat { top: 30px !important; }

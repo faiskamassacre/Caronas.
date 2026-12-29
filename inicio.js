@@ -20,8 +20,13 @@ async function abrirInicio() {
     return;
   }
   document.getElementById('saudacao').textContent = 'Olá, ' + perfil.nome.split(' ')[0] + '!';
+  // O banco não tem a cidade da pessoa: sem esse dado, o lugar dela fica fora da tela
+  if (perfil.cidade_de_agora) {
+    document.querySelector('#cidade-atual > span').textContent = perfil.cidade_de_agora;
+    document.getElementById('cidade-atual').hidden = false;
+  }
   // Daqui em diante, o que falhar não mexe na saudação nem nas outras partes
-  ouvirAvisos(usuario);      // avisos com o app aberto (as bolinhas ficam no ícone do Perfil)
+  ouvirAvisos(usuario);      // avisos com o app aberto (o número fica no sino)
   mostrarSaindoHoje(usuario);
   // Avisos com o app fechado: convite (se ainda não respondeu) e conferência diária
   prepararConviteDoPush().catch(function (erro) { console.log(erro); });
@@ -120,7 +125,7 @@ async function mostrarSaindoHoje(usuario) {
     const fim = new Date(agora); fim.setHours(23, 59, 59, 999);
     const [r, lugares] = await Promise.all([
       banco.from('viagem')
-        .select('id, motorista, origem, destino, data_hora, vagas_livres, preco_vaga, perfil(nome)')
+        .select('id, motorista, origem, destino, data_hora, vagas_livres, preco_vaga, perfil(nome, foto)')
         .is('cancelada_em', null).gt('vagas_livres', 0)
         .gte('data_hora', agora.toISOString()).lt('data_hora', fim.toISOString())
         .order('data_hora').limit(3),
@@ -129,20 +134,23 @@ async function mostrarSaindoHoje(usuario) {
     if (r.error) throw r.error;
     const nome = function (id) { return nomeComCidade(lugares.find(function (l) { return l.id === id; }), lugares); };
     const lista = document.getElementById('lista-hoje');
+    document.getElementById('ver-todas').href = 'mural.html?tipo=viagens&data=' + dataLocal(agora);
     lista.innerHTML = '';
     (r.data || []).forEach(function (v) {
       const a = document.createElement('a');
-      a.className = 'menu-item';
+      a.className = 'lc-saida';
       a.href = 'viagem.html?id=' + v.id;
-      const hora = new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const quem = v.motorista === usuario.id ? 'Você' : (v.perfil ? v.perfil.nome.split(' ')[0] : '');
-      const vagas = v.vagas_livres + (v.vagas_livres === 1 ? ' vaga' : ' vagas');
-      a.innerHTML = '<span class="menu-icone">' + icone('car') + '</span>' +
-        '<span class="menu-texto"><span class="menu-titulo"></span><small></small></span>' +
-        '<span class="hoje-preco"></span>';
-      a.querySelector('.menu-titulo').textContent = nome(v.origem) + ' → ' + nome(v.destino);
-      a.querySelector('small').textContent = [hora, quem, vagas].filter(Boolean).join(' · ');
-      a.querySelector('.hoje-preco').textContent = dinheiro(v.preco_vaga);
+      const minha = v.motorista === usuario.id;
+      a.innerHTML = '<span class="lc-hora"></span><span><strong></strong><small></small></span><img alt="" width="34" height="34">';
+      a.querySelector('.lc-hora').textContent = new Date(v.data_hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const rota = a.querySelector('strong');
+      rota.innerHTML = '<span></span>' + icone('arrow-right') + '<span class="so-leitor"> para </span><span></span>';
+      rota.firstChild.textContent = nome(v.origem);
+      rota.lastChild.textContent = nome(v.destino);
+      a.querySelector('small').textContent = textoDasVagas(v.vagas_livres) + ' · ' + rateioPorVaga(v.preco_vaga) + (minha ? ' · Você dirige' : '');
+      const foto = a.querySelector('img');
+      foto.alt = minha ? 'Você' : (v.perfil ? v.perfil.nome : '');
+      porFoto(foto, v.perfil && v.perfil.foto);
       lista.appendChild(a);
     });
     if (!lista.children.length) {
